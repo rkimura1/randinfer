@@ -1,0 +1,133 @@
+#' Internal function to check whether dRMST is estimable.
+#' If not, one or both Kaplan–Meier curves are extended horizontally up to \code{tau},
+#' following the method 2 proposed by Horiguchi and Uno (2020).
+#' @keywords internal
+check_rmst <- function (time, event, arm, tau = NULL){
+
+  if (sum(arm == 1) == 0 | sum(arm == 0) == 0) {
+    tmp.time <- time
+    tmp.tau <- tau
+    case <- 3
+    note <- "at least one group does not contain any subjects"
+  } else {
+    t0max = max(time[arm==0])
+    t1max = max(time[arm==1])
+
+    event_t0max <- min(event[time == t0max & arm == 0])
+    event_t1max <- min(event[time == t1max & arm == 1])
+
+    long_tmax = max(t0max, t1max)
+    short_tmax = min(t0max, t1max)
+
+    if (tau <= short_tmax){
+      case <- 0
+      note <- "OK"
+      tmp.time <- time
+      tmp.tau <- tau
+    }
+    if (short_tmax < tau & tau <= long_tmax){
+      if (t0max < t1max){
+        if (event_t0max == 1){
+          case <- 0
+          note <- "OK"
+          tmp.time <- time
+        }
+        if (event_t0max == 0){
+          case <- 1
+          note <- sprintf("the KM plot in arm=0 was extended to tau")
+          tmp.time <- time
+          i <- which(time == t0max & arm == 0 & event == 0)[1]
+          tmp.time[i] <- tau
+        }
+      }
+      if (t1max <= t0max){
+        if (event_t1max == 1){
+          case <- 0
+          note <- "OK"
+          tmp.time <- time
+        }
+        if (event_t1max == 0){
+          case <- 1
+          note <- sprintf("the KM plot in arm=1 was extended to tau")
+          tmp.time <- time
+          i <- which(time == t1max & arm == 1 & event == 0)[1]
+          tmp.time[i] <- tau
+        }
+      }
+      tmp.tau <- tau
+    }
+    if (long_tmax < tau){
+      if (t0max < t1max){
+        if (event_t0max == 1 & event_t1max == 1){
+          case <- 2
+          note <- sprintf("since the longest observed events were shorter than tau, it was set to the longest observed time")
+          tmp.time <- time
+          tmp.tau <- long_tmax
+        }
+        if (event_t0max == 1 & event_t1max == 0){
+          case <- 1
+          note <- sprintf("the KM plot in arm=1 was extended to tau")
+          tmp.time <- time
+          i <- which(time == t1max & arm == 1 & event == 0)[1]
+          tmp.time[i] <- tau
+          tmp.tau <- tau
+        }
+        if (event_t0max == 0 & event_t1max == 1){
+          case <- 1
+          note <- sprintf("the KM plot in arm=0 was extended to tau")
+          tmp.time <- time
+          i <- which(time == t0max & arm == 0 & event == 0)[1]
+          tmp.time[i] <- tau
+          tmp.tau <- tau
+        }
+        if (event_t0max == 0 & event_t1max == 0){
+          case <- 1
+          note <- sprintf("the KM plots were extended to tau")
+          tmp.time <- time
+          i1 <- which(time == t1max & arm == 1 & event == 0)[1]
+          i0 <- which(time == t0max & arm == 0 & event == 0)[1]
+          tmp.time[i1] <- tau
+          tmp.time[i0] <- tau
+          tmp.tau <- tau
+        }
+      }
+      if (t1max <= t0max){
+        if (event_t0max == 1 & event_t1max == 1){
+          case <- 2
+          note <- paste("since the longest observed events were shorter than tau, it was set to the longest observed time")
+          tmp.time <- time
+          tmp.tau <- long_tmax
+        }
+        if (event_t1max == 1 & event_t0max == 0){
+          case <- 1
+          note <- paste("the KM plot in arm=0 was extended to tau")
+          tmp.time <- time
+          i <- which(time == t0max & arm == 0 & event == 0)[1]
+          tmp.time[i] <- tau
+          tmp.tau <- tau
+        }
+        if (event_t1max == 0 & event_t0max == 1){
+          case <- 1
+          note <- paste("the KM plot in arm=1 was extended to tau")
+          tmp.time <- time
+          i <- which(time == t1max & arm == 1 & event == 0)[1]
+          tmp.time[i] <- tau
+          tmp.tau <- tau
+        }
+        if (event_t0max == 0 & event_t1max == 0){
+          case <- 1
+          note <- paste("the KM plots were extended to tau")
+          tmp.time <- time
+          i1 <- which(time == t1max & arm == 1 & event == 0)[1]
+          i0 <- which(time == t0max & arm == 0 & event == 0)[1]
+          tmp.time[i1] <- tau
+          tmp.time[i0] <- tau
+          tmp.tau <- tau
+        }
+      }
+    }
+
+  }
+
+  list(time = tmp.time, tau = tmp.tau, case = case, note = note)
+}
