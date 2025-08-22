@@ -42,14 +42,15 @@ print.rerand <- function(x, ...){
   }
 
   cat("\n")
-  cat("the number of re-randomization:", round(x$m, 3), "\n")
+  cat("re-randomizations:", round(x$m, 3), "\n")
   cat("\n")
 
   cat("Notes:\n")
   if (x$zstat == TRUE){
-    cat("The pvalue was calculated based on randomization test using Z statistics.\n")
+    cat("* The pvalue was calculated based on randomization test using Z statistics.\n")
   }else{
-    cat("The pvalue was calculated based on randomization test using Estimates itself or log-rank score.\n")
+    cat("* The pvalue was calculated based on randomization test\n")
+    cat("  using Estimates itself or log-rank score.\n")
   }
 
   if (x$estimand == "str_drmst"){

@@ -314,6 +314,7 @@ rerandtest <- function(data, time, event, trt0, cov, strat_formula, m=10000, p=0
   result$gamma <- if (!is.null(gamma)) gamma else NA_real_
 
   result$estimate <- stat_trt0
+  result$rerand_trt1 <- trt1
 
   if (is.null(margin)){
     result$margin <- NA_real_
