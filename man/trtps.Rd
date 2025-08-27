@@ -11,7 +11,7 @@ trtps(formula, data, ntrt, p = 0.9)
 
 \item{data}{A \code{data.frame} containing the covariates specified in the formula.}
 
-\item{ntrt}{An integer specifying the number of treatment arms.}
+\item{ntrt}{An integer specifying the number of treatment assignments.}
 
 \item{p}{A numeric value in the interval (0, 1], specifying the probability of assigning a subject to the treatment group that minimizes covariate imbalance. Default is 0.9.}
 }
@@ -19,7 +19,7 @@ trtps(formula, data, ntrt, p = 0.9)
 An integer vector of treatment assignments of length equal to the number of rows in \code{data}.
 }
 \description{
-This function performs covariate-adaptive treatment assignment using the minimization method,
+This function generates covariate-adaptive treatment assignment using the minimization method,
 following the approach of Pocock and Simon. It uses biased-coin probabilities
 to allocate subjects to treatment groups while minimizing covariate imbalance across groups.
 }

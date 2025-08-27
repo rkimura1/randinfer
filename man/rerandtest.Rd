@@ -12,7 +12,9 @@ rerandtest(
   cov,
   strat_formula,
   m = 10000,
+  rand = c("simple", "strblock", "minimization"),
   p = 0.7,
+  bsize = 4,
   est = c("adj_drmst", "str_drmst", "adj_loghr", "str_loghr", "str_maxcombo",
     "str_logrank"),
   w = c("n", "invvar", "equal"),
@@ -39,8 +41,18 @@ rerandtest(
 
 \item{m}{An integer specifying the number of re-randomization to perform (default is 10000).}
 
+\item{rand}{A character string specifying which randomization method to use.
+Options include: \code{"simple"} (default), \code{"strblock"}, and \code{"minimization"}.}
+
 \item{p}{A numeric value between 0 and 1 specifying the allocation probability for
-reducing the total imbalance under minimization (default is \code{0.9}).}
+reducing the total imbalance under minimization (default is \code{0.9}).
+This argument is used only when \code{rand = "ps"}.}
+
+\item{bsize}{A positive integer or a vector of positive integers specifying
+the block size(s). If a vector is provided, the block size for each block
+is randomly chosen from the vector. The actual block size is calculated as
+\code{ntrt * bsize}. Default is \code{4}. This argument is used only when
+\code{rand = "strblock"}.}
 
 \item{est}{A character string specifying which test statistics to compute. Options include:
 \code{"adj_drmst"} (default), \code{"str_drmst"}, \code{"str_logrank"}, \code{"adj_loghr"},
@@ -109,21 +121,22 @@ covmat <- data.frame(c1, c2, c3)
 # superiority test based on stratified dRMST using equal weights
 # (i.e., the average of dRMSTs across strata)
 a1 <- rerandtest(data=df, time=outcome, event=event, trt0=trt0, cov=covmat,
-           strat_formula=~c1+c2+c3, est="str_drmst", w="equal", m=100, tau=30)
+                 rand="minimization", strat_formula=~c1+c2+c3,
+                 est="str_drmst", w="equal", m=500, tau=30)
 print(a1)
+# randomization-based 95\% confidence interval
+rbci(trt0=trt0, trt1=a1$rerand_trt1, rdist=a1$rdist, sobs=a1$estimate,
+     l.init=-30, u.init=30)
+
 # non-inferiority test with margin = 2 based on stratified dRMST using inverse-variance weights
 a2 <- rerandtest(data=df, time=outcome, event=event, trt0=trt0, cov=covmat, margin=2,
-           strat_formula=~c1+c2+c3, est="str_drmst", w="invvar", m=100, tau=30)
+                 rand="minimization", strat_formula=~c1+c2+c3,
+                 est="str_drmst", w="invvar", m=100, tau=30)
 print(a2)
-# superiority test based on stratified maxcombo test
-a3 <- rerandtest(data=df, time=outcome, event=event, trt0=trt0, cov=covmat,
-           strat_formula=~c1+c2+c3, est="str_maxcombo",
-           rho = c(0, 1, 1, 0), gamma = c(0, 0, 1, 1), m=100)
-print(a3)
 
-# check the re-randomization distibutions
-hist(a1$rerand_dist)
-hist(a2$ninf_rerand_dist1) # modified GW method
-hist(a2$ninf_rerand_dist2, add=TRUE) # simple method
+# check the re-randomization distributions
+hist(a1$rdist)
+hist(a2$ninf_rdist1) # modified GW method
+hist(a2$ninf_rdist2, add=TRUE) # simple method
 
 }

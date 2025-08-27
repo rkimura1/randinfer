@@ -11,8 +11,16 @@
 #' @param cov A data.frame containing covariate vectors to be adjusted by randomization and/or anaylyses.
 #' @param strat_formula A formula specifying the stratification factors used in \code{trtps} (e.g., \code{~ c1 + c2 + c3}).
 #' @param m An integer specifying the number of re-randomization to perform (default is 10000).
+#' @param rand A character string specifying which randomization method to use.
+#'  Options include: \code{"simple"} (default), \code{"strblock"}, and \code{"minimization"}.
 #' @param p A numeric value between 0 and 1 specifying the allocation probability for
-#' reducing the total imbalance under minimization (default is \code{0.9}).
+#'   reducing the total imbalance under minimization (default is \code{0.9}).
+#'   This argument is used only when \code{rand = "ps"}.
+#' @param bsize A positive integer or a vector of positive integers specifying
+#'   the block size(s). If a vector is provided, the block size for each block
+#'   is randomly chosen from the vector. The actual block size is calculated as
+#'   \code{ntrt * bsize}. Default is \code{4}. This argument is used only when
+#'   \code{rand = "strblock"}.
 #' @param est A character string specifying which test statistics to compute. Options include:
 #'  \code{"adj_drmst"} (default), \code{"str_drmst"}, \code{"str_logrank"}, \code{"adj_loghr"},
 #'  \code{"str_loghr"}, and \code{"str_maxcombo"}.
@@ -69,30 +77,34 @@
 #' # superiority test based on stratified dRMST using equal weights
 #' # (i.e., the average of dRMSTs across strata)
 #' a1 <- rerandtest(data=df, time=outcome, event=event, trt0=trt0, cov=covmat,
-#'            strat_formula=~c1+c2+c3, est="str_drmst", w="equal", m=100, tau=30)
+#'                  rand="minimization", strat_formula=~c1+c2+c3,
+#'                  est="str_drmst", w="equal", m=500, tau=30)
 #' print(a1)
+#' # randomization-based 95% confidence interval
+#' rbci(trt0=trt0, trt1=a1$rerand_trt1, rdist=a1$rdist, sobs=a1$estimate,
+#'      l.init=-30, u.init=30)
+#'
 #' # non-inferiority test with margin = 2 based on stratified dRMST using inverse-variance weights
 #' a2 <- rerandtest(data=df, time=outcome, event=event, trt0=trt0, cov=covmat, margin=2,
-#'            strat_formula=~c1+c2+c3, est="str_drmst", w="invvar", m=100, tau=30)
+#'                  rand="minimization", strat_formula=~c1+c2+c3,
+#'                  est="str_drmst", w="invvar", m=100, tau=30)
 #' print(a2)
-#' # superiority test based on stratified maxcombo test
-#' a3 <- rerandtest(data=df, time=outcome, event=event, trt0=trt0, cov=covmat,
-#'            strat_formula=~c1+c2+c3, est="str_maxcombo",
-#'            rho = c(0, 1, 1, 0), gamma = c(0, 0, 1, 1), m=100)
-#' print(a3)
 #'
-#' # check the re-randomization distibutions
-#' hist(a1$rerand_dist)
-#' hist(a2$ninf_rerand_dist1) # modified GW method
-#' hist(a2$ninf_rerand_dist2, add=TRUE) # simple method
+#' # check the re-randomization distributions
+#' hist(a1$rdist)
+#' hist(a2$ninf_rdist1) # modified GW method
+#' hist(a2$ninf_rdist2, add=TRUE) # simple method
 #'
 
 #' @export
-rerandtest <- function(data, time, event, trt0, cov, strat_formula, m=10000, p=0.7,
+rerandtest <- function(data, time, event, trt0, cov, strat_formula, m=10000,
+                       rand=c("simple", "strblock", "minimization"),
+                       p=0.7, bsize=4,
                        est=c("adj_drmst", "str_drmst", "adj_loghr", "str_loghr", "str_maxcombo", "str_logrank"),
                        w=c("n", "invvar", "equal"),
                        zstat=FALSE, tau = NULL, rho = NULL, gamma = NULL, margin=NULL, seed=123){
 
+  rand <- match.arg(rand)
   est <- match.arg(est)
   w <- match.arg(w)
 
@@ -141,8 +153,19 @@ rerandtest <- function(data, time, event, trt0, cov, strat_formula, m=10000, p=0
   nstrata <- max(strata)
   n <- nrow(data)
   trt1 <- matrix(NA, n, m)
-  for (i in 1:m) {
-      trt1[, i] <- trtps(strat_formula, data = cov, ntrt = 2, p = p)
+
+  if (rand == "simple"){
+    for (i in 1:m) {
+      trt1[, i] <- sample(trt0, replace = FALSE)
+    }
+  } else if (rand == "strblock"){
+    for (i in 1:m) {
+      trt1[, i] <- sbrand(cov=cov, bsize=bsize, ntrt=2)$trt
+    }
+  } else if (rand == "minimization"){
+    for (i in 1:m) {
+      trt1[, i] <- trtps(strat_formula, data=cov, ntrt=2, p=p)
+    }
   }
 
   if (est == "adj_drmst"){
@@ -318,15 +341,17 @@ rerandtest <- function(data, time, event, trt0, cov, strat_formula, m=10000, p=0
 
   if (is.null(margin)){
     result$margin <- NA_real_
-    result$rerand_dist <- stat_trt1
-    result$ninf_rerand_dist1 <- NA_real_
-    result$ninf_rerand_dist2 <- NA_real_
+    result$chg_ratio <- NA_real_
+    result$rdist <- stat_trt1
+    result$ninf_rdist1 <- NA_real_
+    result$ninf_rdist2 <- NA_real_
     result$pval <- pval
   } else{
     result$margin <- margin
-    result$rerand_dist <- NA_real_
-    result$ninf_rerand_dist1 <- stat_trt1_shift1
-    result$ninf_rerand_dist2 <- stat_trt1_shift2
+    result$chg_ratio <- chg_ratio
+    result$rdist <- stat_trt1
+    result$ninf_rdist1 <- stat_trt1_shift1
+    result$ninf_rdist2 <- stat_trt1_shift2
     result$pval <- c(pval1, pval2)
   }
   result$strata <- strata
@@ -349,6 +374,6 @@ rerandtest <- function(data, time, event, trt0, cov, strat_formula, m=10000, p=0
     result$case_trt1 <- NA_real_
   }
 
-  class(result) <- "rerand"
+  class(result) <- "rerandtest"
   result
 }

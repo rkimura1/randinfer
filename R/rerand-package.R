@@ -8,11 +8,14 @@
 #' This package provides following functions:
 #' \itemize{
 #'   \item \code{\link{trtps}}: generates assignments based on Pocock-Simon covariate-adaptive randomization
+#'   \item \code{\link{sbrand}} : generates treatment assignments based on stratified block randomization.
 #'   \item \code{\link{rerandtest}}: performs randomization test for survival outcome
+#'   \item \code{\link{rbci}}: provides randomization-based confidence interval for survival outcome
 #' }
 #'
 #' @author
-#' Ryusei Kimura
+#' Ryusei Kimura, Kengo Nagashima, Shogo Nomura
+#'
 #' @name rerand-package
 #' @rdname rerand-package
 #' @docType package

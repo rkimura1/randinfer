@@ -1,15 +1,14 @@
 #' Print method to summarize the output.
-#' @param x An object of class 'rerand'.
+#' @param x An object of class 'rerandtest'.
 #' @param ... Further arguments passed to or from other methods.
 #' @exportS3Method
-print.rerand <- function(x, ...){
+print.rerandtest <- function(x, ...){
   cat("========= Summary =========\n")
 
   if (x$estimand == "str_maxcombo"){
     cat("maximum of Z statistics for stratified maxcombo test:", round(x$estimate, 3), "\n")
     # cat("FH class of G(rho, gamma)")
     cat("rho:", x$rho, ",","gamma", x$gamma,"\n")
-
 
   }else {
     if (x$zstat == TRUE){
@@ -41,10 +40,7 @@ print.rerand <- function(x, ...){
     cat("margin:", round(x$margin, 1), "\n")
   }
 
-  cat("\n")
   cat("re-randomizations:", round(x$m, 3), "\n")
-  cat("\n")
-
   cat("Notes:\n")
   if (x$zstat == TRUE){
     cat("* The pvalue was calculated based on randomization test using Z statistics.\n")
