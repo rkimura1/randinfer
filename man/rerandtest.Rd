@@ -18,11 +18,12 @@ rerandtest(
   est = c("adj_drmst", "str_drmst", "adj_loghr", "str_loghr", "str_maxcombo",
     "str_logrank"),
   w = c("n", "invvar", "equal"),
+  alternative = c("greater", "less", "two.sided", "all"),
   zstat = FALSE,
   tau = NULL,
   rho = NULL,
   gamma = NULL,
-  margin = NULL,
+  margin = 0,
   seed = 123
 )
 }
@@ -54,15 +55,33 @@ is randomly chosen from the vector. The actual block size is calculated as
 \code{ntrt * bsize}. Default is \code{4}. This argument is used only when
 \code{rand = "strblock"}.}
 
-\item{est}{A character string specifying which test statistics to compute. Options include:
-\code{"adj_drmst"} (default), \code{"str_drmst"}, \code{"str_logrank"}, \code{"adj_loghr"},
-\code{"str_loghr"}, and \code{"str_maxcombo"}.}
+\item{est}{Character string specifying which test statistic to compute.
+Options include:
+\itemize{
+\item \code{"adj_drmst"}: adjusted difference in RMST using IPCW (default).
+\item \code{"str_drmst"}: stratified difference in RMST.
+\item \code{"str_logrank"}: stratified log-rank score.
+\item \code{"adj_loghr"}: adjusted log-hazard ratio.
+\item \code{"str_loghr"}: stratified log-hazard ratio.
+\item \code{"str_maxcombo"}: stratified max-combo test statistic.
+}}
 
-\item{w}{A character string specifying the weight for calculating the stratified dRMST.
-Options include: \code{"n"} (standardization, default), \code{"invvar"} (invarse of variance),
-and \code{"equal"} (see, Hasegawa et al. (2020)).}
+\item{w}{Character string specifying the weight for calculating the stratified dRMST.
+Options include:
+\itemize{
+\item \code{"n"}: standardization (default).
+\item \code{"invvar"}: inverse of variance weighting.
+\item \code{"equal"}: equal weights (see Hasegawa et al. 2020).
+}}
 
-\item{zstat}{Logical; if \code{TRUE}, Z statistics are used for re-randomization test and
+\item{alternative}{Character string specifying the alternative hypothesis.
+Options include:
+\itemize{
+\item \code{"greater"}: upper one-sided test.
+\item \code{"less"}: lower one-sided test.
+\item \code{"two.sided"}: two-sided test.
+\item \code{"all"}: returns all three p-values (upper, lower, and two-sided).
+}#' @param zstat Logical; if \code{TRUE}, Z statistics are used for re-randomization test and
 returned instead of estimates (default is \code{FALSE}).}
 
 \item{tau}{A numeric value specifying the truncation time for RMST calculation.
@@ -72,12 +91,14 @@ Required only when \code{est} is \code{"adj_drmst"} or \code{"str_drmst"}.}
 used in the stratified MaxCombo test. Required only when \code{est = "str_maxcombo"}.
 If unspecified, the default values are \code{rho = c(0, 1, 1, 0)} and \code{gamma = c(0, 0, 1, 1)}.}
 
-\item{margin}{A numeric value specifying the non-inferiority margin for the chosen estimand.
+\item{margin}{A non-negative numeric value specifying the margin for the chosen estimand.
 Applicable only when \code{est} is one of \code{"adj_drmst"}, \code{"str_drmst"},
-\code{"adj_loghr"}, or \code{"str_loghr"}. The scale of the margin must match the scale of
-the selected estimand; it is not transformed internally. For example, if \code{est = "adj_loghr"},
-the margin should be on the log-hazard ratio scale. If \code{zstat = TRUE}, the margin must be
-on the Z-statistic scale. The absolute value of \code{margin} is used internally.}
+\code{"adj_loghr"}, or \code{"str_loghr"}.
+The scale of the margin must match the scale of the selected estimand.
+For example, if \code{est = "adj_loghr"}, the margin should be on the log-hazard
+ratio scale. If \code{zstat = TRUE}, the margin must be on the Z-statistic scale.
+When \code{margin = 0}, the procedure corresponds to a superiority test;
+when \code{margin > 0}, it corresponds to a non-inferiority test.}
 
 \item{seed}{An integer seed for reproducibility (default is \code{123}).}
 }

@@ -1,5 +1,4 @@
 # デバッグ用、そのうちtestthat使うかも
-
 set.seed(1234)
 n <- 500
 # Generate covariates and treatment assignment
@@ -32,13 +31,18 @@ outcome <- ifelse(ctime < etime, ctime, etime)
 event <- ifelse(ctime < etime, 0, 1)
 df <- data.frame(trt0, c1, c2, c3, event, outcome)
 
-# superiority test based on stratified dRMST using equal weights
-# (i.e., the average of dRMSTs across strata)
+
 a <- rerandtest(data=df, time=outcome, event=event, trt0=trt0, cov=covmat, rand = "minimization",
                  strat_formula=~c1+c2+c3, est="str_drmst", w="equal", m=500, tau=30)
 a
 rbci(trt0=trt0, trt1=a$rerand_trt1, rdist=a$rdist, l.init=-30, u.init=30,
      sobs=a$estimate, print.log=FALSE)
+
+b <- rerandtest(data=df, time=outcome, event=event, trt0=trt0, cov=covmat, rand = "simple",
+                strat_formula=~c1+c2+c3, est="adj_drmst", margin = 0.5,
+                alternative="all", m=100, tau=30)
+b
+
 
 # # #
 # k <- rbci(trt0=trt0, trt1=a$rerand_trt1, rdist=a$rdist, l.init=-30, u.init=30,

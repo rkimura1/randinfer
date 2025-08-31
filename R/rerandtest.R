@@ -21,25 +21,45 @@
 #'   is randomly chosen from the vector. The actual block size is calculated as
 #'   \code{ntrt * bsize}. Default is \code{4}. This argument is used only when
 #'   \code{rand = "strblock"}.
-#' @param est A character string specifying which test statistics to compute. Options include:
-#'  \code{"adj_drmst"} (default), \code{"str_drmst"}, \code{"str_logrank"}, \code{"adj_loghr"},
-#'  \code{"str_loghr"}, and \code{"str_maxcombo"}.
-#' @param w A character string specifying the weight for calculating the stratified dRMST.
-#'  Options include: \code{"n"} (standardization, default), \code{"invvar"} (invarse of variance),
-#'  and \code{"equal"} (see, Hasegawa et al. (2020)).
-#' @param zstat Logical; if \code{TRUE}, Z statistics are used for re-randomization test and
+#' @param est Character string specifying which test statistic to compute.
+#'   Options include:
+#'   \itemize{
+#'     \item \code{"adj_drmst"}: adjusted difference in RMST using IPCW (default).
+#'     \item \code{"str_drmst"}: stratified difference in RMST.
+#'     \item \code{"str_logrank"}: stratified log-rank score.
+#'     \item \code{"adj_loghr"}: adjusted log-hazard ratio.
+#'     \item \code{"str_loghr"}: stratified log-hazard ratio.
+#'     \item \code{"str_maxcombo"}: stratified max-combo test statistic.
+#'   }
+#' @param w Character string specifying the weight for calculating the stratified dRMST.
+#'   Options include:
+#'   \itemize{
+#'     \item \code{"n"}: standardization (default).
+#'     \item \code{"invvar"}: inverse of variance weighting.
+#'     \item \code{"equal"}: equal weights (see Hasegawa et al. 2020).
+#'   }
+#' @param alternative Character string specifying the alternative hypothesis.
+#'   Options include:
+#'   \itemize{
+#'     \item \code{"greater"}: upper one-sided test.
+#'     \item \code{"less"}: lower one-sided test.
+#'     \item \code{"two.sided"}: two-sided test.
+#'     \item \code{"all"}: returns all three p-values (upper, lower, and two-sided).
+#'   }#' @param zstat Logical; if \code{TRUE}, Z statistics are used for re-randomization test and
 #'  returned instead of estimates (default is \code{FALSE}).
 #' @param tau A numeric value specifying the truncation time for RMST calculation.
 #'  Required only when \code{est} is \code{"adj_drmst"} or \code{"str_drmst"}.
 #' @param rho,gamma Numeric vectors specifying the Fleming–Harrington-type weights
 #'  used in the stratified MaxCombo test. Required only when \code{est = "str_maxcombo"}.
 #'  If unspecified, the default values are \code{rho = c(0, 1, 1, 0)} and \code{gamma = c(0, 0, 1, 1)}.
-#' @param margin A numeric value specifying the non-inferiority margin for the chosen estimand.
+#' @param margin A non-negative numeric value specifying the margin for the chosen estimand.
 #'   Applicable only when \code{est} is one of \code{"adj_drmst"}, \code{"str_drmst"},
-#'   \code{"adj_loghr"}, or \code{"str_loghr"}. The scale of the margin must match the scale of
-#'   the selected estimand; it is not transformed internally. For example, if \code{est = "adj_loghr"},
-#'   the margin should be on the log-hazard ratio scale. If \code{zstat = TRUE}, the margin must be
-#'   on the Z-statistic scale. The absolute value of \code{margin} is used internally.
+#'   \code{"adj_loghr"}, or \code{"str_loghr"}.
+#'   The scale of the margin must match the scale of the selected estimand.
+#'   For example, if \code{est = "adj_loghr"}, the margin should be on the log-hazard
+#'   ratio scale. If \code{zstat = TRUE}, the margin must be on the Z-statistic scale.
+#'   When \code{margin = 0}, the procedure corresponds to a superiority test;
+#'   when \code{margin > 0}, it corresponds to a non-inferiority test.
 #' @param seed An integer seed for reproducibility (default is \code{123}).
 #'
 #' @examples
@@ -87,7 +107,7 @@
 #' # non-inferiority test with margin = 2 based on stratified dRMST using inverse-variance weights
 #' a2 <- rerandtest(data=df, time=outcome, event=event, trt0=trt0, cov=covmat, margin=2,
 #'                  rand="minimization", strat_formula=~c1+c2+c3,
-#'                  est="str_drmst", w="invvar", m=100, tau=30)
+#'                  est="str_drmst", w="invvar", m=500, tau=30)
 #' print(a2)
 #'
 #' # check the re-randomization distributions
@@ -102,11 +122,16 @@ rerandtest <- function(data, time, event, trt0, cov, strat_formula, m=10000,
                        p=0.7, bsize=4,
                        est=c("adj_drmst", "str_drmst", "adj_loghr", "str_loghr", "str_maxcombo", "str_logrank"),
                        w=c("n", "invvar", "equal"),
-                       zstat=FALSE, tau = NULL, rho = NULL, gamma = NULL, margin=NULL, seed=123){
-
+                       alternative = c("greater", "less", "two.sided", "all"),
+                       zstat=FALSE, tau = NULL, rho = NULL, gamma = NULL, margin=0, seed=123){
   rand <- match.arg(rand)
   est <- match.arg(est)
   w <- match.arg(w)
+  alternative <- match.arg(alternative)
+
+  if (length(margin) != 1 | margin < 0) {
+    stop("`margin` must be a single numeric value ≥ 0.")
+  }
 
   if (est %in% c("str_drmst", "adj_drmst")) {
     if (max(time) < tau){
@@ -125,7 +150,7 @@ rerandtest <- function(data, time, event, trt0, cov, strat_formula, m=10000,
   if (est == "str_maxcombo") {
     if (is.null(rho)) {
       rho <- c(0, 1, 1, 0)
-      }
+    }
     if (is.null(gamma)) {
       gamma <- c(0, 0, 1, 1)
     }
@@ -175,7 +200,7 @@ rerandtest <- function(data, time, event, trt0, cov, strat_formula, m=10000,
       check <- check_rmst(time=time, event=event, arm=x, tau=tau)
       tmp.time <- check$time
       drmst <- rmst2(time=tmp.time, status=event, arm=x,
-                         tau=tau, covariates=cov)$RMST.difference.adjusted
+                     tau=tau, covariates=cov)$RMST.difference.adjusted
       list(z=drmst["arm", "z"], drmst=drmst["arm", "coef"], se=drmst["arm", "se(coef)"])
     })
 
@@ -199,11 +224,11 @@ rerandtest <- function(data, time, event, trt0, cov, strat_formula, m=10000,
     if (sum(nlos_trt0) != 0){
       warning(sprintf("In the observed dataset, dRMST could not be calculated in some strata, resulting in data exclusion (total %d subjects).",
                       sum(nlos_trt0)))
-      }
+    }
 
     res1 <- apply(trt1, 2, function(x){
       drmst <- sdrmst(time=time, event=event, group=x,
-                     strata=strata, ns=nstrata, tau=tau, w=w)
+                      strata=strata, ns=nstrata, tau=tau, w=w)
       list(z=drmst$z, drmst=drmst$sdrmst, se=drmst$se, nlos=drmst$nlos,
            case=drmst$case, note=drmst$note)
     })
@@ -227,7 +252,7 @@ rerandtest <- function(data, time, event, trt0, cov, strat_formula, m=10000,
                             cov$c1 + cov$c2 + cov$c3))$coefficients
     res1 <- apply(trt1, 2, function(x){
       loghr <- summary(coxph(Surv(time, event) ~ x +
-                                    cov$c1 + cov$c2 + cov$c3))$coefficients
+                               cov$c1 + cov$c2 + cov$c3))$coefficients
       list(z=loghr["x", "z"], loghr=loghr["x", "coef"], se=loghr["x", "se(coef)"])
     })
 
@@ -243,10 +268,10 @@ rerandtest <- function(data, time, event, trt0, cov, strat_formula, m=10000,
 
   if (est == "str_loghr"){
     res0 <- summary(coxph(Surv(time, event) ~ trt0 +
-                                  strata(cov$c1 + cov$c2 + cov$c3)))$coefficients
+                            strata(cov$c1 + cov$c2 + cov$c3)))$coefficients
     res1 <- apply(trt1, 2, function(x){
       loghr <- summary(coxph(Surv(time, event) ~ x +
-                                    strata(cov$c1 + cov$c2 + cov$c3)))$coefficients
+                               strata(cov$c1 + cov$c2 + cov$c3)))$coefficients
       list(z=loghr["x", "z"], loghr=loghr["x", "coef"], se=loghr["x", "se(coef)"])
     })
 
@@ -292,37 +317,40 @@ rerandtest <- function(data, time, event, trt0, cov, strat_formula, m=10000,
     }
   }
 
-  if (is.null(margin)){
-    stat_diff <- stat_trt1 - stat_trt0
-    if (est %in% c("adj_loghr", "str_loghr")){
-      pval <- sum(stat_diff <= 0, na.rm = TRUE) / m
-    } else{
-      pval <- sum(stat_diff >= 0, na.rm = TRUE) / m
-    }
+  chg_ratio <- apply(trt1, 2, function(x){
+    sumx <- sum(x)
+    sum(x - trt0 == 1)/sumx + sum(x - trt0 == -1)/(n - sumx)
+  })
+
+  if (zstat == "TRUE"){
+    stat_trt1_shift1 <- stat_trt1 - chg_ratio*margin/se_trt1
+    stat_trt1_shift2 <- stat_trt1 - margin/se_trt1
+  } else{
+    stat_trt1_shift1 <- stat_trt1 - chg_ratio*margin
+    stat_trt1_shift2 <- stat_trt1 - margin
+  }
+
+  if (margin != 0){
+    p.gre1 <- sum(stat_trt1_shift1 - stat_trt0 >= 0, na.rm = TRUE) / m
+    p.gre2 <- sum(stat_trt1_shift2 - stat_trt0 >= 0, na.rm = TRUE) / m
+    pval <- c(p.gre1, p.gre2)
   } else {
-    margin_abs <- abs(margin)
+    p.gre <- sum(stat_trt1 - stat_trt0 >= 0, na.rm = TRUE) / m
+    p.les <- sum(stat_trt0 - stat_trt1 >= 0, na.rm = TRUE) / m
+    p.two <- sum(stat_trt1 - abs(stat_trt0) >= 0, na.rm = TRUE) / m +
+      sum(-abs(stat_trt0) - stat_trt1 >= 0, na.rm = TRUE) / m
 
-    chg_ratio <- apply(trt1, 2, function(x){
-      sumx <- sum(x)
-      sum(x - trt0 == 1)/sumx + sum(x - trt0 == -1)/(n - sumx)
-    })
-
-    if (zstat == "TRUE"){
-      stat_trt1_shift1 <- stat_trt1 - chg_ratio*margin_abs/se_trt1
-      stat_trt1_shift2 <- stat_trt1 - margin_abs/se_trt1
-    } else{
-      stat_trt1_shift1 <- stat_trt1 - chg_ratio*margin_abs
-      stat_trt1_shift2 <- stat_trt1 - margin_abs
+    if (alternative == "greater") {
+      pval <- p.gre
     }
-
-    stat_diff1 <- stat_trt1_shift1 - stat_trt0
-    stat_diff2 <- stat_trt1_shift2 - stat_trt0
-    if (est %in% c("adj_loghr", "str_loghr")){
-      pval1 <- sum(stat_diff1 <= 0, na.rm = TRUE) / m
-      pval2 <- sum(stat_diff2 <= 0, na.rm = TRUE) / m
-    } else{
-      pval1 <- sum(stat_diff1 >= 0, na.rm = TRUE) / m
-      pval2 <- sum(stat_diff2 >= 0, na.rm = TRUE) / m
+    if (alternative == "less") {
+      pval <- p.les
+    }
+    if (alternative == "two.sided") {
+      pval <- p.two
+    }
+    if (alternative == "all") {
+      pval <- c(greater = p.gre, less = p.les, two.sided = p.two)
     }
   }
 
@@ -335,28 +363,17 @@ rerandtest <- function(data, time, event, trt0, cov, strat_formula, m=10000,
   result$m <- m
   result$rho <- if (!is.null(rho)) rho else NA_real_
   result$gamma <- if (!is.null(gamma)) gamma else NA_real_
-
   result$estimate <- stat_trt0
   result$rerand_trt1 <- trt1
-
-  if (is.null(margin)){
-    result$margin <- NA_real_
-    result$chg_ratio <- NA_real_
-    result$rdist <- stat_trt1
-    result$ninf_rdist1 <- NA_real_
-    result$ninf_rdist2 <- NA_real_
-    result$pval <- pval
-  } else{
-    result$margin <- margin
-    result$chg_ratio <- chg_ratio
-    result$rdist <- stat_trt1
-    result$ninf_rdist1 <- stat_trt1_shift1
-    result$ninf_rdist2 <- stat_trt1_shift2
-    result$pval <- c(pval1, pval2)
-  }
+  result$alternative <- alternative
+  result$pval <- pval
+  result$margin <- margin
+  result$chg_ratio <- chg_ratio
+  result$rdist <- stat_trt1
+  result$ninf_rdist1 <- stat_trt1_shift1
+  result$ninf_rdist2 <- stat_trt1_shift2
   result$strata <- strata
   result$nstrata <- nstrata
-
 
   if (est == "str_drmst"){
     result$nlos_trt0 <- nlos_trt0
