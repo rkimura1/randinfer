@@ -17,10 +17,15 @@
 #' @param print.log Logical; if TRUE, prints iteration logs.
 #' @export
 rbci <- function(trt0, trt1, rdist, sobs, alpha=0.05, l.init, u.init, maxiter=20, print.log=FALSE){
-  # Upper of ci
+  m <- length(rdist)
+  chg_ratio <- apply(trt1, 2, function(x){
+    sumx <- sum(x)
+    sum(x - trt0 == 1)/sumx + sum(x - trt0 == -1)/(length(trt0) - sumx)
+  })
+
+  # Upper limit of rbci
   l <- l.init
   u <- u.init
-  m <- length(rdist)
   u.rdist <- rep(NA, m)
   l.rdist <- rep(NA, m)
   mid.rdist <- rep(NA, m)
@@ -28,12 +33,6 @@ rbci <- function(trt0, trt1, rdist, sobs, alpha=0.05, l.init, u.init, maxiter=20
   u.pval <- 0
   iter1 <- 0
   uconf.log <- list()
-  lconf.log <- list()
-
-  chg_ratio <- apply(trt1, 2, function(x){
-    sumx <- sum(x)
-    sum(x - trt0 == 1)/sumx + sum(x - trt0 == -1)/(length(trt0) - sumx)
-  })
 
   while (abs(l.pval - u.pval) >= 0.1*alpha/2) {
     mid <- (l+u)/2
@@ -67,7 +66,7 @@ rbci <- function(trt0, trt1, rdist, sobs, alpha=0.05, l.init, u.init, maxiter=20
                           l.pval = l.pval, u.pval = u.pval,
                           mid.pval = mid.pval)
 
-  #Lower of CI
+  #Lower limit of rbci
   l <- l.init
   u <- u.init
   u.rdist <- rep(NA, m)
@@ -76,6 +75,7 @@ rbci <- function(trt0, trt1, rdist, sobs, alpha=0.05, l.init, u.init, maxiter=20
   l.pval <- 1
   u.pval <- 0
   iter2 <- 0
+  lconf.log <- list()
 
   while (abs(u.pval - l.pval) >= 0.1*alpha/2) {
     mid <- (l+u)/2
