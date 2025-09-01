@@ -1,5 +1,5 @@
-#' Print method to summarize the output.
-#' @param x An object of class 'rerandtest'.
+#' Print method to summarize the results from \code{rerandtest}.
+#' @param x An object of class \code{rerandtest}.
 #' @param ... Further arguments passed to or from other methods.
 #' @exportS3Method
 print.rerandtest <- function(x, ...){

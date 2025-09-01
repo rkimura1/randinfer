@@ -8,8 +8,11 @@
 #' @param time A numeric vector indicating survival time in \code{data}.
 #' @param event A numeric vector indicating event status (1 = event, 0 = censored) in \code{data}.
 #' @param trt0 A numeric vector indicating the treatment assignment (test:\code{1} vs cont:\code{0}) in \code{data}.
-#' @param cov A data.frame containing covariate vectors to be adjusted by randomization and/or anaylyses.
-#' @param strat_formula A formula specifying the stratification factors used in \code{trtps} (e.g., \code{~ c1 + c2 + c3}).
+#' @param cov A data.frame containing covariates used for randomization and/or adjustment in the analysis.
+#' @param rform A formula specifying the stratification factors used in \code{trtps} (e.g., \code{~ c1 + c2 + c3}).
+#' @param cform A formula specifying the covariates to be adjusted for in the analysis
+#'   (e.g., \code{~ c1 + c2 + c3}).
+#'   If unspecified, \code{cform} defaults to \code{rform}.
 #' @param m An integer specifying the number of re-randomization to perform (default is 10000).
 #' @param rand A character string specifying which randomization method to use.
 #'  Options include: \code{"simple"} (default), \code{"strblock"}, and \code{"minimization"}.
@@ -45,13 +48,15 @@
 #'     \item \code{"less"}: lower one-sided test.
 #'     \item \code{"two.sided"}: two-sided test.
 #'     \item \code{"all"}: returns all three p-values (upper, lower, and two-sided).
-#'   }#' @param zstat Logical; if \code{TRUE}, Z statistics are used for re-randomization test and
+#'   }
+#' @param zstat Logical; if \code{TRUE}, Z statistics are used for re-randomization test and
 #'  returned instead of estimates (default is \code{FALSE}).
 #' @param tau A numeric value specifying the truncation time for RMST calculation.
 #'  Required only when \code{est} is \code{"adj_drmst"} or \code{"str_drmst"}.
-#' @param rho,gamma Numeric vectors specifying the Fleming–Harrington-type weights
-#'  used in the stratified MaxCombo test. Required only when \code{est = "str_maxcombo"}.
-#'  If unspecified, the default values are \code{rho = c(0, 1, 1, 0)} and \code{gamma = c(0, 0, 1, 1)}.
+#' @param rho,gamma Numeric vectors specifying the Fleming-Harrington-type weights
+#'   used in the stratified MaxCombo test. Required only when \code{est = "str_maxcombo"}.
+#'   If unspecified, the default values are \code{rho = c(0, 1, 1, 0)} and
+#'   \code{gamma = c(0, 0, 1, 1)}.
 #' @param margin A non-negative numeric value specifying the margin for the chosen estimand.
 #'   Applicable only when \code{est} is one of \code{"adj_drmst"}, \code{"str_drmst"},
 #'   \code{"adj_loghr"}, or \code{"str_loghr"}.
@@ -64,7 +69,7 @@
 #'
 #' @examples
 #' set.seed(1234)
-#' n <- 500
+#' n <- 100
 #' # Generate covariates and treatment assignment
 #' c1 <- sample(c(1, 0), n, replace = TRUE, prob = c(2/3, 1/3))
 #' c2 <- sample(c(1, 0), n, replace = TRUE, prob = c(2/3, 1/3))
@@ -91,33 +96,30 @@
 #' ctime <- runif(n, min=20, max=40)
 #' outcome <- ifelse(ctime < etime, ctime, etime)
 #' event <- ifelse(ctime < etime, 0, 1)
-#' df <- data.frame(trt0, c1, c2, c3, event, outcome)
 #' covmat <- data.frame(c1, c2, c3)
+#' df <- data.frame(trt0, c1, c2, c3, event, outcome)
 #'
-#' # superiority test based on stratified dRMST using equal weights
-#' # (i.e., the average of dRMSTs across strata)
+#' # superiority test based on adjusted dRMST
 #' a1 <- rerandtest(data=df, time=outcome, event=event, trt0=trt0, cov=covmat,
-#'                  rand="minimization", strat_formula=~c1+c2+c3,
-#'                  est="str_drmst", w="equal", m=500, tau=30)
+#'                  rand="minimization", rform=~c1+c2+c3,
+#'                  est="adj_drmst", m=500, tau=30)
 #' print(a1)
 #' # randomization-based 95% confidence interval
 #' rbci(trt0=trt0, trt1=a1$rerand_trt1, rdist=a1$rdist, sobs=a1$estimate,
 #'      l.init=-30, u.init=30)
 #'
-#' # non-inferiority test with margin = 2 based on stratified dRMST using inverse-variance weights
+#' # non-inferiority test with margin = 2 based on adjusted dRMST
 #' a2 <- rerandtest(data=df, time=outcome, event=event, trt0=trt0, cov=covmat, margin=2,
-#'                  rand="minimization", strat_formula=~c1+c2+c3,
-#'                  est="str_drmst", w="invvar", m=500, tau=30)
+#'                  rand="minimization", rform=~c1+c2+c3,
+#'                  est="adj_drmst", m=500, tau=30)
 #' print(a2)
 #'
 #' # check the re-randomization distributions
 #' hist(a1$rdist)
 #' hist(a2$ninf_rdist1) # modified GW method
 #' hist(a2$ninf_rdist2, add=TRUE) # simple method
-#'
-
 #' @export
-rerandtest <- function(data, time, event, trt0, cov, strat_formula, m=10000,
+rerandtest <- function(data, time, event, trt0, cov, rform, cform=NULL, m=10000,
                        rand=c("simple", "strblock", "minimization"),
                        p=0.7, bsize=4,
                        est=c("adj_drmst", "str_drmst", "adj_loghr", "str_loghr", "str_maxcombo", "str_logrank"),
@@ -129,8 +131,12 @@ rerandtest <- function(data, time, event, trt0, cov, strat_formula, m=10000,
   w <- match.arg(w)
   alternative <- match.arg(alternative)
 
+  if (is.null(cform)) {
+    cform <- rform
+  }
+
   if (length(margin) != 1 | margin < 0) {
-    stop("`margin` must be a single numeric value ≥ 0.")
+    stop("`margin` must be a single numeric value >= 0.")
   }
 
   if (est %in% c("str_drmst", "adj_drmst")) {
@@ -166,17 +172,18 @@ rerandtest <- function(data, time, event, trt0, cov, strat_formula, m=10000,
   }
 
   if (est %in% c("str_maxcombo", "str_logrank")) {
-    if (!is.null(margin)) {
-      warning(sprintf("margin is ignored since est = '%s' is selected.", est))
-      margin <- NULL
+    if (margin != 0) {
+      warning(sprintf("`margin` was set to 0 because est = '%s'.", est))
+      margin <- 0
     }
   }
 
   set.seed(seed)
 
-  strata <- as.numeric(strata(cov))
+  subcov <- cov[, all.vars(cform), drop = FALSE]
+  strata <- as.numeric(strata(subcov))
   nstrata <- max(strata)
-  n <- nrow(data)
+  n <- length(time)
   trt1 <- matrix(NA, n, m)
 
   if (rand == "simple"){
@@ -189,26 +196,25 @@ rerandtest <- function(data, time, event, trt0, cov, strat_formula, m=10000,
     }
   } else if (rand == "minimization"){
     for (i in 1:m) {
-      trt1[, i] <- trtps(strat_formula, data=cov, ntrt=2, p=p)
+      trt1[, i] <- trtps(rform, data=cov, ntrt=2, p=p)
     }
   }
 
   if (est == "adj_drmst"){
     res0 <- rmst2(time=time, status=event, arm=trt0,
-                  tau=tau, covariates=cov)$RMST.difference.adjusted
+                  tau=tau, covariates=subcov)$RMST.difference.adjusted
     res1 <- apply(trt1, 2, function(x){
       check <- check_rmst(time=time, event=event, arm=x, tau=tau)
       tmp.time <- check$time
       drmst <- rmst2(time=tmp.time, status=event, arm=x,
-                     tau=tau, covariates=cov)$RMST.difference.adjusted
+                     tau=tau, covariates=subcov)$RMST.difference.adjusted
       list(z=drmst["arm", "z"], drmst=drmst["arm", "coef"], se=drmst["arm", "se(coef)"])
     })
 
-    if (zstat == "TRUE"){
+    if (isTRUE(zstat)){
       stat_trt0 <- res0["arm", "z"]
       stat_trt1 <- sapply(res1, function(x) x$z)
       se_trt1 <- sapply(res1, function(x) x$se) # for margin
-
     } else{
       stat_trt0 <- res0["arm", "coef"]
       stat_trt1 <- sapply(res1, function(x) x$drmst)
@@ -237,7 +243,7 @@ rerandtest <- function(data, time, event, trt0, cov, strat_formula, m=10000,
     note_trt1 <- sapply(res1, function(x) x$note)
     nlos_trt1 <- sapply(res1, function(x) x$nlos)
 
-    if (zstat == "TRUE"){
+    if (isTRUE(zstat)){
       stat_trt0 <- res0$z
       stat_trt1 <- sapply(res1, function(x) x$z)
       se_trt1 <- sapply(res1, function(x) x$se) # for margin
@@ -248,15 +254,16 @@ rerandtest <- function(data, time, event, trt0, cov, strat_formula, m=10000,
   }
 
   if (est == "adj_loghr"){
-    res0 <- summary(coxph(Surv(time, event) ~ trt0 +
-                            cov$c1 + cov$c2 + cov$c3))$coefficients
+    form0  <- reformulate(c("trt0", all.vars(cform)), response="Surv(time, event)")
+    res0 <- summary(coxph(form0, data=data))$coefficients
+
+    form1 <- reformulate(c("x", all.vars(cform)), response="Surv(time, event)")
     res1 <- apply(trt1, 2, function(x){
-      loghr <- summary(coxph(Surv(time, event) ~ x +
-                               cov$c1 + cov$c2 + cov$c3))$coefficients
+      loghr <- summary(coxph(form1, data=data))$coefficients
       list(z=loghr["x", "z"], loghr=loghr["x", "coef"], se=loghr["x", "se(coef)"])
     })
 
-    if(zstat == "TRUE"){
+    if(isTRUE(zstat)){
       stat_trt0 <- res0["trt0", "z"]
       stat_trt1 <- sapply(res1, function(x) x$z)
       se_trt1 <- sapply(res1, function(x) x$se) # for margin
@@ -267,15 +274,17 @@ rerandtest <- function(data, time, event, trt0, cov, strat_formula, m=10000,
   }
 
   if (est == "str_loghr"){
-    res0 <- summary(coxph(Surv(time, event) ~ trt0 +
-                            strata(cov$c1 + cov$c2 + cov$c3)))$coefficients
+    sform <- call("strata", cform[[2]])
+    form0 <- as.formula(bquote(Surv(time, event) ~ trt0 + .(sform)))
+    res0 <- summary(coxph(form0, data=data))$coefficients
+
+    form1 <- as.formula(bquote(Surv(time, event) ~ x + .(sform)))
     res1 <- apply(trt1, 2, function(x){
-      loghr <- summary(coxph(Surv(time, event) ~ x +
-                               strata(cov$c1 + cov$c2 + cov$c3)))$coefficients
+      loghr <- summary(coxph(form1, data=data))$coefficients
       list(z=loghr["x", "z"], loghr=loghr["x", "coef"], se=loghr["x", "se(coef)"])
     })
 
-    if(zstat == "TRUE"){
+    if(isTRUE(zstat)){
       stat_trt0 <- res0["trt0", "z"]
       stat_trt1 <- sapply(res1, function(x) x$z)
       se_trt1 <- sapply(res1, function(x) x$se) # for margin
@@ -297,8 +306,7 @@ rerandtest <- function(data, time, event, trt0, cov, strat_formula, m=10000,
   }
 
   if (est == "str_logrank"){
-    if (zstat == "TRUE"){
-
+    if (isTRUE(zstat)){
       stat_trt0 <- swlrtest(time = time, event = event, group = trt0,
                             strata=strata, ns=nstrata, rho = rho, gamma = gamma)$z
       stat_trt1 <- apply(trt1, 2, function(x){
@@ -322,7 +330,7 @@ rerandtest <- function(data, time, event, trt0, cov, strat_formula, m=10000,
     sum(x - trt0 == 1)/sumx + sum(x - trt0 == -1)/(n - sumx)
   })
 
-  if (zstat == "TRUE"){
+  if (isTRUE(zstat)){
     stat_trt1_shift1 <- stat_trt1 - chg_ratio*margin/se_trt1
     stat_trt1_shift2 <- stat_trt1 - margin/se_trt1
   } else{
@@ -356,7 +364,8 @@ rerandtest <- function(data, time, event, trt0, cov, strat_formula, m=10000,
 
   result <- list()
   result$estimand <- est
-  result$strat_formula <- strat_formula
+  result$rform <- rform
+  result$cform <- cform
   result$tau <- if (!is.null(tau)) tau else NA_real_
   result$zstat <- zstat
   result$w <- if (est == "str_drmst") w else NA_character_

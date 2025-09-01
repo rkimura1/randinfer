@@ -12,10 +12,11 @@ Test statistics include RMST differences, log-rank scores, and hazard ratios.
 
 This package provides following functions:
 \itemize{
-\item \code{\link{trtps}}: generates assignments based on Pocock-Simon covariate-adaptive randomization
+\item \code{\link{trtps}}: generates assignments based on Pocock-Simon covariate-adaptive randomization.
 \item \code{\link{sbrand}} : generates treatment assignments based on stratified block randomization.
-\item \code{\link{rerandtest}}: performs randomization test for survival outcome
-\item \code{\link{rbci}}: provides randomization-based confidence interval for survival outcome
+\item \code{\link{rerandtest}}: performs randomization test for survival outcome.
+\item \code{\link{rt_cate}}: performs randomization test for categorical outcome.
+\item \code{\link{rbci}}: provides randomization-based confidence interval for survival outcome.
 }
 }
 \references{
@@ -27,7 +28,8 @@ Kimura R, et al. (2024).
 \seealso{
 \code{\link[nph]{logrank.test}},
 \code{\link{survival}},
-\code{\link[survRM2]{rmst2}}
+\code{\link[survRM2]{rmst2}},
+\code{\link[rqlm]{rqlm}}
 }
 \author{
 Ryusei Kimura, Kengo Nagashima, Shogo Nomura

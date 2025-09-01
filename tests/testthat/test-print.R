@@ -1,17 +1,15 @@
 # デバッグ用、そのうちtestthat使うかも
 set.seed(1234)
-n <- 500
+n <- 100
 # Generate covariates and treatment assignment
 c1 <- sample(c(1, 0), n, replace = TRUE, prob = c(2/3, 1/3))
 c2 <- sample(c(1, 0), n, replace = TRUE, prob = c(2/3, 1/3))
 c3 <- sample(c(1, 0), n, replace = TRUE, prob = c(1/3, 2/3))
-covmat <- data.frame(c1, c2, c3)
-
 trt0 <- trtps(~ c1 + c2 + c3, data = data.frame(c1, c2, c3), ntrt = 2, p = 0.7)
 
 # Simulate survival time
-beta0 <- -0.5
-beta1 <- -0.5
+beta0 <- 0.5
+beta1 <- 0.5
 r <- -1
 eps <- 0
 lam0 <- 0.4*exp(beta0*trt0 + r*c1 + r*c2 + r*c3)
@@ -30,18 +28,44 @@ ctime <- runif(n, min=20, max=40)
 outcome <- ifelse(ctime < etime, ctime, etime)
 event <- ifelse(ctime < etime, 0, 1)
 df <- data.frame(trt0, c1, c2, c3, event, outcome)
+covmat <- data.frame(c1, c2, c3)
 
+# superiority test based on adjusted dRMST
+a1 <- rerandtest(data=df, time=outcome, event=event, trt0=trt0, cov=covmat,
+                 rand="minimization", rform=~c1+c2+c3, cform=~c1,
+                 est="adj_drmst", w="equal", m=500, tau=20)
+print(a1)
+# randomization-based 95% confidence interval
+rbci(trt0=trt0, trt1=a1$rerand_trt1, rdist=a1$rdist, sobs=a1$estimate,
+     l.init=-30, u.init=30)
 
-a <- rerandtest(data=df, time=outcome, event=event, trt0=trt0, cov=covmat, rand = "minimization",
-                 strat_formula=~c1+c2+c3, est="str_drmst", w="equal", m=500, tau=30)
-a
-rbci(trt0=trt0, trt1=a$rerand_trt1, rdist=a$rdist, l.init=-30, u.init=30,
-     sobs=a$estimate, print.log=FALSE)
+# non-inferiority test with margin = 2 based on stratified dRMST using inverse-variance weights
+a2 <- rerandtest(data=df, time=outcome, event=event, trt0=trt0, cov=covmat, margin=2,
+                 rand="minimization", rform=~c1+c2+c3, cform=~c1,
+                 est="adj_drmst", w="invvar", m=500, tau=20)
+print(a2)
 
-b <- rerandtest(data=df, time=outcome, event=event, trt0=trt0, cov=covmat, rand = "simple",
-                strat_formula=~c1+c2+c3, est="adj_drmst", margin = 0.5,
-                alternative="all", m=100, tau=30)
-b
+# check the re-randomization distributions
+hist(a1$rdist)
+hist(a2$ninf_rdist1) # modified GW method
+hist(a2$ninf_rdist2, add=TRUE) # simple method
+
+# rerandtest(data=df, time=outcome, event=event, trt0=trt0, cov=covmat,
+#            rand="minimization", rform=~c1+c2+c3, cform=~c1+c2,
+#            alternative = "less", margin=0,
+#            est="adj_loghr", m=500)
+#
+# rerandtest(data=df, time=outcome, event=event, trt0=trt0, cov=covmat,
+#            rand="minimization", rform=~c1+c2+c3, cform=~c1+c2,
+#            alternative = "less", margin=0,
+#            est="str_loghr", m=500)
+
+# rmst2(time=outcome, status=event, arm=trt0,
+#       tau=20, covariates=covmat)
+#
+# summary(coxph(Surv(outcome, event) ~ trt0 +
+#                         covmat$c1 + covmat$c2 + covmat$c3))$coefficients
+# summary(coxph(Surv(outcome, event) ~ trt0 + c1 + c2 + c3, data = covmat))$coefficients
 
 
 # # #
@@ -109,21 +133,21 @@ b
 # # 11.24
 # system.time({
 #   for (i in 1:10) {
-#     a <- rerandtest(data=df, time=outcome, event=event, trt0=trt0, cov=covmat, rand = "ps",
+#     a <- rerandtest(time=outcome, event=event, trt0=trt0, cov=covmat, rand = "ps",
 #                     strat_formula=~c1+c2+c3, est="str_drmst", w="equal", m=50, tau=20)  }
 # })
 #
 # # 6.72
 # system.time({
 #   for (i in 1:10) {
-#     a <- rerandtest(data=df, time=outcome, event=event, trt0=trt0, cov=covmat, rand = "simple",
+#     a <- rerandtest(time=outcome, event=event, trt0=trt0, cov=covmat, rand = "simple",
 #                     strat_formula=~c1+c2+c3, est="str_drmst", w="equal", m=50, tau=20)  }
 # })
 #
 # # 7.56
 # system.time({
 #   for (i in 1:10) {
-#     a <- rerandtest(data=df, time=outcome, event=event, trt0=trt0, cov=covmat, rand = "strblock",
+#     a <- rerandtest(time=outcome, event=event, trt0=trt0, cov=covmat, rand = "strblock",
 #                     strat_formula=~c1+c2+c3, est="str_drmst", w="equal", m=50, tau=20)  }
 # })
 

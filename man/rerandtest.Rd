@@ -10,7 +10,8 @@ rerandtest(
   event,
   trt0,
   cov,
-  strat_formula,
+  rform,
+  cform = NULL,
   m = 10000,
   rand = c("simple", "strblock", "minimization"),
   p = 0.7,
@@ -36,9 +37,13 @@ rerandtest(
 
 \item{trt0}{A numeric vector indicating the treatment assignment (test:\code{1} vs cont:\code{0}) in \code{data}.}
 
-\item{cov}{A data.frame containing covariate vectors to be adjusted by randomization and/or anaylyses.}
+\item{cov}{A data.frame containing covariates used for randomization and/or adjustment in the analysis.}
 
-\item{strat_formula}{A formula specifying the stratification factors used in \code{trtps} (e.g., \code{~ c1 + c2 + c3}).}
+\item{rform}{A formula specifying the stratification factors used in \code{trtps} (e.g., \code{~ c1 + c2 + c3}).}
+
+\item{cform}{A formula specifying the covariates to be adjusted for in the analysis
+(e.g., \code{~ c1 + c2 + c3}).
+If unspecified, \code{cform} defaults to \code{rform}.}
 
 \item{m}{An integer specifying the number of re-randomization to perform (default is 10000).}
 
@@ -81,15 +86,18 @@ Options include:
 \item \code{"less"}: lower one-sided test.
 \item \code{"two.sided"}: two-sided test.
 \item \code{"all"}: returns all three p-values (upper, lower, and two-sided).
-}#' @param zstat Logical; if \code{TRUE}, Z statistics are used for re-randomization test and
+}}
+
+\item{zstat}{Logical; if \code{TRUE}, Z statistics are used for re-randomization test and
 returned instead of estimates (default is \code{FALSE}).}
 
 \item{tau}{A numeric value specifying the truncation time for RMST calculation.
 Required only when \code{est} is \code{"adj_drmst"} or \code{"str_drmst"}.}
 
-\item{rho, gamma}{Numeric vectors specifying the Fleming–Harrington-type weights
+\item{rho, gamma}{Numeric vectors specifying the Fleming-Harrington-type weights
 used in the stratified MaxCombo test. Required only when \code{est = "str_maxcombo"}.
-If unspecified, the default values are \code{rho = c(0, 1, 1, 0)} and \code{gamma = c(0, 0, 1, 1)}.}
+If unspecified, the default values are \code{rho = c(0, 1, 1, 0)} and
+\code{gamma = c(0, 0, 1, 1)}.}
 
 \item{margin}{A non-negative numeric value specifying the margin for the chosen estimand.
 Applicable only when \code{est} is one of \code{"adj_drmst"}, \code{"str_drmst"},
@@ -109,7 +117,7 @@ It supports the difference in restricted mean survival time (dRMST), log-rank te
 }
 \examples{
 set.seed(1234)
-n <- 500
+n <- 100
 # Generate covariates and treatment assignment
 c1 <- sample(c(1, 0), n, replace = TRUE, prob = c(2/3, 1/3))
 c2 <- sample(c(1, 0), n, replace = TRUE, prob = c(2/3, 1/3))
@@ -136,28 +144,26 @@ for (j in 1:n) {
 ctime <- runif(n, min=20, max=40)
 outcome <- ifelse(ctime < etime, ctime, etime)
 event <- ifelse(ctime < etime, 0, 1)
-df <- data.frame(trt0, c1, c2, c3, event, outcome)
 covmat <- data.frame(c1, c2, c3)
+df <- data.frame(trt0, c1, c2, c3, event, outcome)
 
-# superiority test based on stratified dRMST using equal weights
-# (i.e., the average of dRMSTs across strata)
+# superiority test based on adjusted dRMST
 a1 <- rerandtest(data=df, time=outcome, event=event, trt0=trt0, cov=covmat,
-                 rand="minimization", strat_formula=~c1+c2+c3,
-                 est="str_drmst", w="equal", m=500, tau=30)
+                 rand="minimization", rform=~c1+c2+c3,
+                 est="adj_drmst", m=500, tau=30)
 print(a1)
 # randomization-based 95\% confidence interval
 rbci(trt0=trt0, trt1=a1$rerand_trt1, rdist=a1$rdist, sobs=a1$estimate,
      l.init=-30, u.init=30)
 
-# non-inferiority test with margin = 2 based on stratified dRMST using inverse-variance weights
+# non-inferiority test with margin = 2 based on adjusted dRMST
 a2 <- rerandtest(data=df, time=outcome, event=event, trt0=trt0, cov=covmat, margin=2,
-                 rand="minimization", strat_formula=~c1+c2+c3,
-                 est="str_drmst", w="invvar", m=100, tau=30)
+                 rand="minimization", rform=~c1+c2+c3,
+                 est="adj_drmst", m=500, tau=30)
 print(a2)
 
 # check the re-randomization distributions
 hist(a1$rdist)
 hist(a2$ninf_rdist1) # modified GW method
 hist(a2$ninf_rdist2, add=TRUE) # simple method
-
 }

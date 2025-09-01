@@ -2,15 +2,15 @@
 % Please edit documentation in R/print.rerandtest.R
 \name{print.rerandtest}
 \alias{print.rerandtest}
-\title{Print method to summarize the output.}
+\title{Print method to summarize the results from \code{rerandtest}.}
 \usage{
 \method{print}{rerandtest}(x, ...)
 }
 \arguments{
-\item{x}{An object of class 'rerandtest'.}
+\item{x}{An object of class \code{rerandtest}.}
 
 \item{...}{Further arguments passed to or from other methods.}
 }
 \description{
-Print method to summarize the output.
+Print method to summarize the results from \code{rerandtest}.
 }
