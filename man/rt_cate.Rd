@@ -100,7 +100,7 @@ c1 <- sample(c(1, 0), n, replace = TRUE, prob = c(2/3, 1/3))
 c2 <- sample(c(1, 0), n, replace = TRUE, prob = c(2/3, 1/3))
 c3 <- sample(c(1, 0), n, replace = TRUE, prob = c(1/3, 2/3))
 covmat <- data.frame(c1, c2, c3)
-trt0 <- sbrand(cov = covmat, ntrt = 2, bsize = 2)$trt
+trt0 <- sbrand(~c1+c2+c3, data = covmat, ntrt = 2, bsize = 2)$trt
 
 # Generate binary outcome
 h0 <- 0.3

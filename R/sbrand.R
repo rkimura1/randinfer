@@ -3,7 +3,10 @@
 #' This function generates treatment assignments based on stratified
 #' block randomization, intended for use in simulation studies.
 #'
-#' @param cov A data.frame of categorical covariates, where each column represents a covariate vector.
+#' @param formula A formula specifying the covariates
+#'   used as randomization stratification factors (e.g., \code{~ c1 + c2 + c3}).
+#' @param data A data.frame of categorical covariates,
+#'   where each column represents a covariate vector.
 #' @param bsize A positive integer or a vector of positive integers specifying
 #'   the block size(s). If a vector is provided, the block size for each block
 #'   is randomly chosen from the vector. The actual block size is calculated as
@@ -16,16 +19,18 @@
 #' c1 <- sample(c(1, 0), n, replace = TRUE, prob = c(2/3, 1/3))
 #' c2 <- sample(c(1, 0), n, replace = TRUE, prob = c(2/3, 1/3))
 #' c3 <- sample(c(1, 0), n, replace = TRUE, prob = c(1/3, 2/3))
-#' result <- sbrand(data.frame(c1, c2, c3), bsize=c(2,3), ntrt = 2)
+#' result <- sbrand(~c1+c2+c3, data=data.frame(c1, c2, c3), bsize=c(2,3), ntrt = 2)
 #' result$trt
 #' head(as.data.frame(result), 10)
 #' table(result$stratum, result$trt)
 #' @export
-sbrand <- function(cov, bsize, ntrt) {
-  if (!is.data.frame(cov)) {
-    stop("cov must be a data.frame.")
+sbrand <- function(formula, data, bsize, ntrt) {
+  if (!is.data.frame(data)) {
+    stop("data must be a data.frame.")
   }
 
+  vars <- all.vars(formula)
+  cov <- data[, vars, drop = FALSE]
   strat <- as.numeric(strata(cov))
   n <- length(strat)
   trt <- integer(n)
@@ -54,5 +59,5 @@ sbrand <- function(cov, bsize, ntrt) {
     }
   }
 
-  c(list(trt = trt, bsize = out.bsize, stratum = strat), as.list(cov))
+  c(list(trt = trt, bsize = out.bsize, stratum = strat), as.list(data))
 }

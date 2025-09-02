@@ -8,7 +8,7 @@ gentrt <- function(rand, trt0, cov, rform, bsize, p, n, m){
     }
   } else if (rand == "strblock"){
     for (i in 1:m) {
-      trt[, i] <- sbrand(cov=cov, bsize=bsize, ntrt=2)$trt
+      trt[, i] <- sbrand(formula=rform, data=cov, bsize=bsize, ntrt=2)$trt
     }
   } else if (rand == "minimization"){
     for (i in 1:m) {

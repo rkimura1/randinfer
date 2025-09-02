@@ -4,10 +4,14 @@
 \alias{sbrand}
 \title{Stratified block randomization for simulation}
 \usage{
-sbrand(cov, bsize, ntrt)
+sbrand(formula, data, bsize, ntrt)
 }
 \arguments{
-\item{cov}{A data.frame of categorical covariates, where each column represents a covariate vector.}
+\item{formula}{A formula specifying the covariates
+used as randomization stratification factors (e.g., \code{~ c1 + c2 + c3}).}
+
+\item{data}{A data.frame of categorical covariates,
+where each column represents a covariate vector.}
 
 \item{bsize}{A positive integer or a vector of positive integers specifying
 the block size(s). If a vector is provided, the block size for each block
@@ -26,7 +30,7 @@ n <- 100
 c1 <- sample(c(1, 0), n, replace = TRUE, prob = c(2/3, 1/3))
 c2 <- sample(c(1, 0), n, replace = TRUE, prob = c(2/3, 1/3))
 c3 <- sample(c(1, 0), n, replace = TRUE, prob = c(1/3, 2/3))
-result <- sbrand(data.frame(c1, c2, c3), bsize=c(2,3), ntrt = 2)
+result <- sbrand(~c1+c2+c3, data=data.frame(c1, c2, c3), bsize=c(2,3), ntrt = 2)
 result$trt
 head(as.data.frame(result), 10)
 table(result$stratum, result$trt)

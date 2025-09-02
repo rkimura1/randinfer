@@ -1,11 +1,12 @@
 # デバッグ用、そのうちtestthat使うかも
 set.seed(1234)
-n <- 100
+n <- 500
 # Generate covariates and treatment assignment
 c1 <- sample(c(1, 0), n, replace = TRUE, prob = c(2/3, 1/3))
 c2 <- sample(c(1, 0), n, replace = TRUE, prob = c(2/3, 1/3))
 c3 <- sample(c(1, 0), n, replace = TRUE, prob = c(1/3, 2/3))
 trt0 <- trtps(~ c1 + c2 + c3, data = data.frame(c1, c2, c3), ntrt = 2, p = 0.7)
+# trt0 <- sbrand(~ c1 + c2 + c3, data = data.frame(c1, c2, c3), ntrt = 2, bsize = 2)
 
 # Simulate survival time
 beta0 <- 0.5
@@ -98,10 +99,9 @@ covmat <- data.frame(c1, c2, c3)
 
 
 # set.seed(123)
-
 # Time comparison for n=500
 
-# 42.94
+# # 42.94
 # system.time({
 #   for (i in 1:5000) {
 #     trt0 <- trtps(~ c1 + c2 + c3, data = data.frame(c1, c2, c3), ntrt = 2, p = 0.7)
@@ -115,10 +115,10 @@ covmat <- data.frame(c1, c2, c3)
 #   }
 # })
 #
-# #  8.26
+# #  8.61
 # system.time({
 #   for (i in 1:5000) {
-#     trt1 <- sbrand(covmat, bsize=2, ntrt=2)$trt
+#     trt1 <- sbrand(~c1+c2+c3, data=covmat, bsize=2, ntrt=2)$trt
 #   }
 # })
 #
