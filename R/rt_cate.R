@@ -41,14 +41,14 @@
 #'     \item \code{"two.sided"}: two-sided test.
 #'     \item \code{"all"}: returns all three p-values (upper, lower, and two-sided).
 #'   }
-#' @param zstat Logical; if \code{TRUE}, Z statistics are used for re-randomization test and
+#' @param use_z Logical; if \code{TRUE}, Z statistics are used for re-randomization test and
 #'  returned instead of estimates (default is \code{FALSE}).
 #' @param margin A non-negative numeric value specifying the margin for the chosen estimand.
 #'   Applicable only when \code{est} is one of \code{"adj_drmst"}, \code{"str_drmst"},
 #'   \code{"adj_loghr"}, or \code{"str_loghr"}.
 #'   The scale of the margin must match the scale of the selected estimand.
 #'   For example, if \code{est = "adj_loghr"}, the margin should be on the log-hazard
-#'   ratio scale. If \code{zstat = TRUE}, the margin must be on the Z-statistic scale.
+#'   ratio scale. If \code{use_z = TRUE}, the margin must be on the Z-statistic scale.
 #'   When \code{margin = 0}, the procedure corresponds to a superiority test;
 #'   when \code{margin > 0}, it corresponds to a non-inferiority test.
 #' @param seed An integer seed for reproducibility (default is \code{123}).
@@ -84,7 +84,7 @@ rt_cate <- function(data, response, trt0, cov, rform, cform=NULL, m=10000,
                        p=0.7, bsize=4,
                        family=c("gaussian", "poisson", "binomial"),
                        alternative = c("greater", "less", "two.sided", "all"),
-                       zstat=FALSE, margin=0, seed=123){
+                       use_z=FALSE, margin=0, seed=123){
   rand <- match.arg(rand)
   alternative <- match.arg(alternative)
   family <- match.arg(family)
@@ -98,28 +98,14 @@ rt_cate <- function(data, response, trt0, cov, rform, cform=NULL, m=10000,
   }
 
   set.seed(seed)
-
   strata <- as.numeric(strata(cov))
   nstrata <- max(strata)
   n <- length(response)
-  trt1 <- matrix(NA, n, m)
-
-  if (rand == "simple"){
-    for (i in 1:m) {
-      trt1[, i] <- sample(trt0, replace = FALSE)
-    }
-  } else if (rand == "strblock"){
-    for (i in 1:m) {
-      trt1[, i] <- sbrand(cov=cov, bsize=bsize, ntrt=2)$trt
-    }
-  } else if (rand == "minimization"){
-    for (i in 1:m) {
-      trt1[, i] <- trtps(rform, data=cov, ntrt=2, p=p)
-    }
-  }
-
+  trt1 <- gentrt(rand=rand, trt0=trt0, cov=cov, rform=rform,
+                 bsize=bsize, p=p, n=n, m=m)
   form0  <- reformulate(c("trt0", all.vars(cform)), response="response")
   form1 <- as.formula(bquote(response ~ x + .(as.formula(cform)[[2]])))
+
   if (family == "binomial"){
     tmp <- summary(glm(form0, family = family, data=data))$coefficients
     res0 <- list(z=tmp["trt0", "z value"], stat=tmp["trt0", "Estimate"],
@@ -141,67 +127,33 @@ rt_cate <- function(data, response, trt0, cov, rform, cform=NULL, m=10000,
     })
   }
 
-  if (isTRUE(zstat)){
-    stat_trt0 <- res0$z
-    stat_trt1 <- sapply(res1, function(x) x$z)
-    se_trt1 <- sapply(res1, function(x) x$se) # for margin
-  } else{
-    stat_trt0 <- res0$stat
-    stat_trt1 <- sapply(res1, function(x) x$stat)
-  }
-
   chg_ratio <- apply(trt1, 2, function(x){
     sumx <- sum(x)
     sum(x - trt0 == 1)/sumx + sum(x - trt0 == -1)/(n - sumx)
   })
 
-  if (isTRUE(zstat)){
-    stat_trt1_shift1 <- stat_trt1 - chg_ratio*margin/se_trt1
-    stat_trt1_shift2 <- stat_trt1 - margin/se_trt1
-  } else{
-    stat_trt1_shift1 <- stat_trt1 - chg_ratio*margin
-    stat_trt1_shift2 <- stat_trt1 - margin
-  }
-
-  if (margin != 0){
-    p.gre1 <- sum(stat_trt1_shift1 - stat_trt0 >= 0, na.rm = TRUE) / m
-    p.gre2 <- sum(stat_trt1_shift2 - stat_trt0 >= 0, na.rm = TRUE) / m
-    pval <- c(p.gre1, p.gre2)
-  } else {
-    p.gre <- sum(stat_trt1 - stat_trt0 >= 0, na.rm = TRUE) / m
-    p.les <- sum(stat_trt0 - stat_trt1 >= 0, na.rm = TRUE) / m
-    p.two <- sum(stat_trt1 - abs(stat_trt0) >= 0, na.rm = TRUE) / m +
-      sum(-abs(stat_trt0) - stat_trt1 >= 0, na.rm = TRUE) / m
-
-    if (alternative == "greater") {
-      pval <- p.gre
-    }
-    if (alternative == "less") {
-      pval <- p.les
-    }
-    if (alternative == "two.sided") {
-      pval <- p.two
-    }
-    if (alternative == "all") {
-      pval <- c(greater = p.gre, less = p.les, two.sided = p.two)
-    }
-  }
+  calc <- calcpval(
+    use_z = use_z, res0 = res0, res1 = res1,
+    margin = margin, alternative = alternative,
+    chg_ratio = chg_ratio
+  )
 
   result <- list()
   result$family <- family
   result$rform <- rform
   result$cform <- cform
-  result$zstat <- zstat
+  result$use_z <- use_z
   result$m <- m
-  result$estimate <- stat_trt0
+  result$estimate <- res0$stat
+  result$zstat <- res0$z
   result$rerand_trt1 <- trt1
   result$alternative <- alternative
-  result$pval <- pval
+  result$pval <- calc$pval
   result$margin <- margin
   result$chg_ratio <- chg_ratio
-  result$rdist <- stat_trt1
-  result$ninf_rdist1 <- stat_trt1_shift1
-  result$ninf_rdist2 <- stat_trt1_shift2
+  result$rdist <- calc$stat_trt1
+  result$ninf_rdist1 <- calc$stat_trt1_shift1
+  result$ninf_rdist2 <- calc$stat_trt1_shift2
   result$strata <- strata
   result$nstrata <- nstrata
 

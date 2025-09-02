@@ -21,14 +21,14 @@ df <- data.frame(trt0, c1, c2, c3, outcome)
 # superiority test based on adjusted risk diff
 rt_cate(data=df, response=outcome, trt0=trt0, cov=covmat, rand = "strblock",
         rform=~c1+c2+c3, family="gaussian", margin = 0,
-        alternative="greater", m=500)
+        alternative="greater", m=500, use_z = TRUE)
 
 # a <- rqlm(outcome ~ trt0 + c1 + c2 + c3, family=gaussian, data=NULL)["trt0","coef"]
 # summary(glm(outcome ~ trt0 + c1 + c2 + c3, family = binomial, data=NULL))$coefficients
 
-rt_cate(data=df, response=outcome, trt0=trt0, cov=covmat, rand = "strblock",
-        rform=~c1+c2+c3, family="binomial", margin = 0,
-        alternative="all", m=500)
+# rt_cate(data=df, response=outcome, trt0=trt0, cov=covmat, rand = "strblock",
+#         rform=~c1+c2+c3, family="binomial", margin = 0,
+#         alternative="all", m=500)
 
 # c <- rt_cate(response=outcome, trt0=trt0, cov=covmat, rand = "simple",
 #              rform=~c1+c2+c3, family="poisson", margin = 0,

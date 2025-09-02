@@ -5,7 +5,7 @@
 print.rt_cate <- function(x, ...){
   cat("========= Summary =========\n")
 
-  if (x$zstat == TRUE){
+  if (x$use_z == TRUE){
     cat("Z statistics for ")
   }
   if (x$family == "gaussian"){
@@ -40,7 +40,7 @@ print.rt_cate <- function(x, ...){
   cat("margin:", round(x$margin, 1), "\n")
   cat("re-randomizations:", x$m, "\n")
   cat("Notes:\n")
-  if (x$zstat == TRUE){
+  if (x$use_z == TRUE){
     cat("* The pvalue was calculated based on randomization test using Z statistics.\n")
   }else{
     cat("* The pvalue was calculated based on randomization test\n")

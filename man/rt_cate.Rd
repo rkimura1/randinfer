@@ -17,7 +17,7 @@ rt_cate(
   bsize = 4,
   family = c("gaussian", "poisson", "binomial"),
   alternative = c("greater", "less", "two.sided", "all"),
-  zstat = FALSE,
+  use_z = FALSE,
   margin = 0,
   seed = 123
 )
@@ -72,7 +72,7 @@ Options include:
 \item \code{"all"}: returns all three p-values (upper, lower, and two-sided).
 }}
 
-\item{zstat}{Logical; if \code{TRUE}, Z statistics are used for re-randomization test and
+\item{use_z}{Logical; if \code{TRUE}, Z statistics are used for re-randomization test and
 returned instead of estimates (default is \code{FALSE}).}
 
 \item{margin}{A non-negative numeric value specifying the margin for the chosen estimand.
@@ -80,7 +80,7 @@ Applicable only when \code{est} is one of \code{"adj_drmst"}, \code{"str_drmst"}
 \code{"adj_loghr"}, or \code{"str_loghr"}.
 The scale of the margin must match the scale of the selected estimand.
 For example, if \code{est = "adj_loghr"}, the margin should be on the log-hazard
-ratio scale. If \code{zstat = TRUE}, the margin must be on the Z-statistic scale.
+ratio scale. If \code{use_z = TRUE}, the margin must be on the Z-statistic scale.
 When \code{margin = 0}, the procedure corresponds to a superiority test;
 when \code{margin > 0}, it corresponds to a non-inferiority test.}
 

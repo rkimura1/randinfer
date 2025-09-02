@@ -49,20 +49,24 @@
 #'     \item \code{"two.sided"}: two-sided test.
 #'     \item \code{"all"}: returns all three p-values (upper, lower, and two-sided).
 #'   }
-#' @param zstat Logical; if \code{TRUE}, Z statistics are used for re-randomization test and
+#' @param use_z Logical; if \code{TRUE}, Z statistics are used for re-randomization test and
 #'  returned instead of estimates (default is \code{FALSE}).
 #' @param tau A numeric value specifying the truncation time for RMST calculation.
 #'  Required only when \code{est} is \code{"adj_drmst"} or \code{"str_drmst"}.
-#' @param rho,gamma Numeric vectors specifying the Fleming-Harrington-type weights
-#'   used in the stratified MaxCombo test. Required only when \code{est = "str_maxcombo"}.
-#'   If unspecified, the default values are \code{rho = c(0, 1, 1, 0)} and
-#'   \code{gamma = c(0, 0, 1, 1)}.
+#' @param rho,gamma Numeric vectors specifying the Fleming–Harrington-type weights
+#'   used in the stratified log-rank test and MaxCombo test.
+#'   \itemize{
+#'     \item If \code{est = "str_logrank"} and \code{rho}, \code{gamma} are unspecified,
+#'       both default to 0, corresponding to the standard log-rank test.
+#'     \item If \code{est = "str_maxcombo"}, the default values are
+#'       \code{rho = c(0, 1, 1, 0)} and \code{gamma = c(0, 0, 1, 1)}.
+#'   }
 #' @param margin A non-negative numeric value specifying the margin for the chosen estimand.
 #'   Applicable only when \code{est} is one of \code{"adj_drmst"}, \code{"str_drmst"},
 #'   \code{"adj_loghr"}, or \code{"str_loghr"}.
 #'   The scale of the margin must match the scale of the selected estimand.
 #'   For example, if \code{est = "adj_loghr"}, the margin should be on the log-hazard
-#'   ratio scale. If \code{zstat = TRUE}, the margin must be on the Z-statistic scale.
+#'   ratio scale. If \code{use_z = TRUE}, the margin must be on the Z-statistic scale.
 #'   When \code{margin = 0}, the procedure corresponds to a superiority test;
 #'   when \code{margin > 0}, it corresponds to a non-inferiority test.
 #' @param seed An integer seed for reproducibility (default is \code{123}).
@@ -122,10 +126,11 @@
 rerandtest <- function(data, time, event, trt0, cov, rform, cform=NULL, m=10000,
                        rand=c("simple", "strblock", "minimization"),
                        p=0.7, bsize=4,
-                       est=c("adj_drmst", "str_drmst", "adj_loghr", "str_loghr", "str_maxcombo", "str_logrank"),
+                       est=c("adj_drmst", "str_drmst", "adj_loghr", "str_loghr",
+                             "str_maxcombo", "str_logrank"),
                        w=c("n", "invvar", "equal"),
                        alternative = c("greater", "less", "two.sided", "all"),
-                       zstat=FALSE, tau = NULL, rho = NULL, gamma = NULL, margin=0, seed=123){
+                       use_z=FALSE, tau = NULL, rho = NULL, gamma = NULL, margin=0, seed=123){
   rand <- match.arg(rand)
   est <- match.arg(est)
   w <- match.arg(w)
@@ -161,9 +166,29 @@ rerandtest <- function(data, time, event, trt0, cov, rform, cform=NULL, m=10000,
       gamma <- c(0, 0, 1, 1)
     }
     if (length(rho) != length(gamma)) {
-      stop(sprintf("length mismatch: length(rho) = %d, length(gamma) = %d", length(rho), length(gamma)))
+      stop(sprintf("length mismatch: length(rho) = %d, length(gamma) = %d",
+                   length(rho), length(gamma)))
     }
-  } else{
+    if (!isTRUE(use_z)) {
+      warning("`str_maxcombo` only supports use_z = TRUE. Automatically set use_z = TRUE.")
+      use_z <- TRUE
+    }
+    if (margin != 0) {
+      warning("`margin` was set to 0 because the stratified maxcombo test does not support margins.")
+      margin <- 0
+    }
+  } else if (est == "str_logrank") {
+    if (is.null(rho)) {
+      rho <- 0
+    }
+    if (is.null(gamma)) {
+      gamma <- 0
+    }
+    if (margin != 0) {
+      warning("`margin` was set to 0 because the stratified logrank test does not support margins.")
+      margin <- 0
+    }
+  } else {
     if (!is.null(rho) || !is.null(gamma)) {
       warning(sprintf("rho and gamma are ignored since est = '%s' is selected.", est))
     }
@@ -171,158 +196,101 @@ rerandtest <- function(data, time, event, trt0, cov, rform, cform=NULL, m=10000,
     gamma <- NULL
   }
 
-  if (est %in% c("str_maxcombo", "str_logrank")) {
-    if (margin != 0) {
-      warning(sprintf("`margin` was set to 0 because est = '%s'.", est))
-      margin <- 0
-    }
-  }
-
   set.seed(seed)
-
   subcov <- cov[, all.vars(cform), drop = FALSE]
   strata <- as.numeric(strata(subcov))
   nstrata <- max(strata)
   n <- length(time)
-  trt1 <- matrix(NA, n, m)
-
-  if (rand == "simple"){
-    for (i in 1:m) {
-      trt1[, i] <- sample(trt0, replace = FALSE)
-    }
-  } else if (rand == "strblock"){
-    for (i in 1:m) {
-      trt1[, i] <- sbrand(cov=cov, bsize=bsize, ntrt=2)$trt
-    }
-  } else if (rand == "minimization"){
-    for (i in 1:m) {
-      trt1[, i] <- trtps(rform, data=cov, ntrt=2, p=p)
-    }
-  }
+  trt1 <- gentrt(rand=rand, trt0=trt0, cov=cov, rform=rform,
+                 bsize=bsize, p=p, n=n, m=m)
 
   if (est == "adj_drmst"){
-    res0 <- rmst2(time=time, status=event, arm=trt0,
+    tmp <- rmst2(time=time, status=event, arm=trt0,
                   tau=tau, covariates=subcov)$RMST.difference.adjusted
+    res0 <- list(z=tmp["arm", "z"], stat=tmp["arm", "coef"],
+                 se=tmp["arm", "se(coef)"])
+
     res1 <- apply(trt1, 2, function(x){
       check <- check_rmst(time=time, event=event, arm=x, tau=tau)
       tmp.time <- check$time
-      drmst <- rmst2(time=tmp.time, status=event, arm=x,
+      tmp <- rmst2(time=tmp.time, status=event, arm=x,
                      tau=tau, covariates=subcov)$RMST.difference.adjusted
-      list(z=drmst["arm", "z"], drmst=drmst["arm", "coef"], se=drmst["arm", "se(coef)"])
+      list(z=tmp["arm", "z"], stat=tmp["arm", "coef"], se=tmp["arm", "se(coef)"])
     })
-
-    if (isTRUE(zstat)){
-      stat_trt0 <- res0["arm", "z"]
-      stat_trt1 <- sapply(res1, function(x) x$z)
-      se_trt1 <- sapply(res1, function(x) x$se) # for margin
-    } else{
-      stat_trt0 <- res0["arm", "coef"]
-      stat_trt1 <- sapply(res1, function(x) x$drmst)
-    }
   }
 
   if (est == "str_drmst"){
-    res0 <- sdrmst(time=time, event=event, group=trt0,
+    tmp <- sdrmst(time=time, event=event, group=trt0,
                    strata=strata, ns=nstrata, tau=tau, w=w)
-    case_trt0 <- res0$case
-    note_trt0 <- res0$note
-    nlos_trt0 <- res0$nlos
+    res0 <- list(z=tmp$z, stat=tmp$sdrmst, se=tmp$se)
+    case_trt0 <- tmp$case
+    note_trt0 <- tmp$note
+    nlos_trt0 <- tmp$nlos
     if (sum(nlos_trt0) != 0){
       warning(sprintf("In the observed dataset, dRMST could not be calculated in some strata, resulting in data exclusion (total %d subjects).",
                       sum(nlos_trt0)))
     }
 
     res1 <- apply(trt1, 2, function(x){
-      drmst <- sdrmst(time=time, event=event, group=x,
+      tmp <- sdrmst(time=time, event=event, group=x,
                       strata=strata, ns=nstrata, tau=tau, w=w)
-      list(z=drmst$z, drmst=drmst$sdrmst, se=drmst$se, nlos=drmst$nlos,
-           case=drmst$case, note=drmst$note)
+      list(z=tmp$z, stat=tmp$sdrmst, se=tmp$se, nlos=tmp$nlos,
+           case=tmp$case, note=tmp$note)
     })
 
     case_trt1 <- sapply(res1, function(x) x$case)
     note_trt1 <- sapply(res1, function(x) x$note)
     nlos_trt1 <- sapply(res1, function(x) x$nlos)
-
-    if (isTRUE(zstat)){
-      stat_trt0 <- res0$z
-      stat_trt1 <- sapply(res1, function(x) x$z)
-      se_trt1 <- sapply(res1, function(x) x$se) # for margin
-    } else{
-      stat_trt0 <- res0$sdrmst
-      stat_trt1 <- sapply(res1, function(x) x$drmst)
-    }
   }
 
   if (est == "adj_loghr"){
     form0  <- reformulate(c("trt0", all.vars(cform)), response="Surv(time, event)")
-    res0 <- summary(coxph(form0, data=data))$coefficients
+    tmp <- summary(coxph(form0, data=data))$coefficients
+    res0 <- list(z=tmp["trt0", "z"], stat=tmp["trt0", "coef"],
+                 se=tmp["trt0", "se(coef)"])
 
     form1 <- reformulate(c("x", all.vars(cform)), response="Surv(time, event)")
     res1 <- apply(trt1, 2, function(x){
-      loghr <- summary(coxph(form1, data=data))$coefficients
-      list(z=loghr["x", "z"], loghr=loghr["x", "coef"], se=loghr["x", "se(coef)"])
+      tmp <- summary(coxph(form1, data=data))$coefficients
+      list(z=tmp["x", "z"], stat=tmp["x", "coef"], se=tmp["x", "se(coef)"])
     })
-
-    if(isTRUE(zstat)){
-      stat_trt0 <- res0["trt0", "z"]
-      stat_trt1 <- sapply(res1, function(x) x$z)
-      se_trt1 <- sapply(res1, function(x) x$se) # for margin
-    } else{
-      stat_trt0 <- res0["trt0", "coef"]
-      stat_trt1 <- sapply(res1, function(x) x$loghr)
-    }
   }
 
   if (est == "str_loghr"){
     sform <- call("strata", cform[[2]])
     form0 <- as.formula(bquote(Surv(time, event) ~ trt0 + .(sform)))
-    res0 <- summary(coxph(form0, data=data))$coefficients
+    tmp <- summary(coxph(form0, data=data))$coefficients
+    res0 <- list(z=tmp["trt0", "z"], stat=tmp["trt0", "coef"],
+                 se=tmp["trt0", "se(coef)"])
 
     form1 <- as.formula(bquote(Surv(time, event) ~ x + .(sform)))
     res1 <- apply(trt1, 2, function(x){
-      loghr <- summary(coxph(form1, data=data))$coefficients
-      list(z=loghr["x", "z"], loghr=loghr["x", "coef"], se=loghr["x", "se(coef)"])
+      tmp <- summary(coxph(form1, data=data))$coefficients
+      list(z=tmp["x", "z"], stat=tmp["x", "coef"], se=tmp["x", "se(coef)"])
     })
-
-    if(isTRUE(zstat)){
-      stat_trt0 <- res0["trt0", "z"]
-      stat_trt1 <- sapply(res1, function(x) x$z)
-      se_trt1 <- sapply(res1, function(x) x$se) # for margin
-    } else{
-      stat_trt0 <- res0["trt0", "coef"]
-      stat_trt1 <- sapply(res1, function(x) x$loghr)
-    }
   }
 
   if (est == "str_maxcombo"){
-    stat_trt0 <- MCtest(time=time, event=event, group=trt0, rho = c(0, 1, 1, 0),
-                        gamma = c(0, 0, 1, 1), strata=strata, ns=nstrata)$maxz1
+    tmp <- MCtest(time=time, event=event, group=trt0, rho = rho,
+                        gamma = gamma, strata=strata, ns=nstrata)
+    res0 <- list(z=tmp$maxz1, stat=NA_real_, se=NA_real_)
 
-    stat_trt1 <- apply(trt1, 2, function(x){
-      stat_trt1 <- MCtest(time=time, event=event, group=x, rho = c(0, 1, 1, 0),
-                          gamma = c(0, 0, 1, 1), strata=strata, ns=nstrata)$maxz1
-      stat_trt1
+    res1 <- apply(trt1, 2, function(x){
+      tmp <- MCtest(time=time, event=event, group=x, rho=rho,
+                          gamma=gamma, strata=strata, ns=nstrata)
+      list(z=tmp$maxz1, stat=NA_real_, se=NA_real_)
     })
   }
 
   if (est == "str_logrank"){
-    if (isTRUE(zstat)){
-      stat_trt0 <- swlrtest(time = time, event = event, group = trt0,
-                            strata=strata, ns=nstrata, rho = rho, gamma = gamma)$z
-      stat_trt1 <- apply(trt1, 2, function(x){
-        stat_trt1 <- swlrtest(time = time, event = event, group = x,
-                              strata=strata, ns=nstrata, rho = rho, gamma = gamma)$z
-        stat_trt1
-      })
-    } else{
-      stat_trt0 <- swlrtest(time = time, event = event, group = trt0,
-                            strata=strata, ns=nstrata, rho = rho, gamma = gamma)$score
-      stat_trt1 <- apply(trt1, 2, function(x){
-        stat_trt1 <- swlrtest(time = time, event = event, group = x,
-                              strata=strata, ns=nstrata, rho = rho, gamma = gamma)$score
-        stat_trt1
-      })
-    }
+    tmp <- swlrtest(time = time, event = event, group = trt0,
+                    strata=strata, ns=nstrata, rho = rho, gamma = gamma)
+    res0 <- list(z=tmp$z, stat=tmp$score, se=NA_real_)
+    res1 <- apply(trt1, 2, function(x){
+      tmp <- swlrtest(time = time, event = event, group = x,
+                            strata=strata, ns=nstrata, rho = rho, gamma = gamma)
+      list(z=tmp$z, stat=tmp$score, se=NA_real_)
+    })
   }
 
   chg_ratio <- apply(trt1, 2, function(x){
@@ -330,57 +298,32 @@ rerandtest <- function(data, time, event, trt0, cov, rform, cform=NULL, m=10000,
     sum(x - trt0 == 1)/sumx + sum(x - trt0 == -1)/(n - sumx)
   })
 
-  if (isTRUE(zstat)){
-    stat_trt1_shift1 <- stat_trt1 - chg_ratio*margin/se_trt1
-    stat_trt1_shift2 <- stat_trt1 - margin/se_trt1
-  } else{
-    stat_trt1_shift1 <- stat_trt1 - chg_ratio*margin
-    stat_trt1_shift2 <- stat_trt1 - margin
-  }
-
-  if (margin != 0){
-    p.gre1 <- sum(stat_trt1_shift1 - stat_trt0 >= 0, na.rm = TRUE) / m
-    p.gre2 <- sum(stat_trt1_shift2 - stat_trt0 >= 0, na.rm = TRUE) / m
-    pval <- c(p.gre1, p.gre2)
-  } else {
-    p.gre <- sum(stat_trt1 - stat_trt0 >= 0, na.rm = TRUE) / m
-    p.les <- sum(stat_trt0 - stat_trt1 >= 0, na.rm = TRUE) / m
-    p.two <- sum(stat_trt1 - abs(stat_trt0) >= 0, na.rm = TRUE) / m +
-      sum(-abs(stat_trt0) - stat_trt1 >= 0, na.rm = TRUE) / m
-
-    if (alternative == "greater") {
-      pval <- p.gre
-    }
-    if (alternative == "less") {
-      pval <- p.les
-    }
-    if (alternative == "two.sided") {
-      pval <- p.two
-    }
-    if (alternative == "all") {
-      pval <- c(greater = p.gre, less = p.les, two.sided = p.two)
-    }
-  }
+  calc <- calcpval(
+    use_z = use_z, res0 = res0, res1 = res1,
+    margin = margin, alternative = alternative,
+    chg_ratio = chg_ratio
+  )
 
   result <- list()
   result$estimand <- est
   result$rform <- rform
   result$cform <- cform
   result$tau <- if (!is.null(tau)) tau else NA_real_
-  result$zstat <- zstat
+  result$use_z <- use_z
   result$w <- if (est == "str_drmst") w else NA_character_
   result$m <- m
   result$rho <- if (!is.null(rho)) rho else NA_real_
   result$gamma <- if (!is.null(gamma)) gamma else NA_real_
-  result$estimate <- stat_trt0
+  result$estimate <- res0$stat
+  result$zstat <- res0$z
   result$rerand_trt1 <- trt1
   result$alternative <- alternative
-  result$pval <- pval
+  result$pval <- calc$pval
   result$margin <- margin
   result$chg_ratio <- chg_ratio
-  result$rdist <- stat_trt1
-  result$ninf_rdist1 <- stat_trt1_shift1
-  result$ninf_rdist2 <- stat_trt1_shift2
+  result$rdist <- calc$stat_trt1
+  result$ninf_rdist1 <- calc$stat_trt1_shift1
+  result$ninf_rdist2 <- calc$stat_trt1_shift2
   result$strata <- strata
   result$nstrata <- nstrata
 

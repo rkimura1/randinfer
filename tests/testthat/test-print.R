@@ -31,25 +31,25 @@ df <- data.frame(trt0, c1, c2, c3, event, outcome)
 covmat <- data.frame(c1, c2, c3)
 
 # superiority test based on adjusted dRMST
-a1 <- rerandtest(data=df, time=outcome, event=event, trt0=trt0, cov=covmat,
-                 rand="minimization", rform=~c1+c2+c3, cform=~c1,
-                 est="adj_drmst", w="equal", m=500, tau=20)
-print(a1)
+# a1 <- rerandtest(data=df, time=outcome, event=event, trt0=trt0, cov=covmat,
+#                  rand="minimization", rform=~c1+c2+c3, cform=~c1,
+#                  est="adj_drmst", w="equal", m=500, tau=20)
+# print(a1)
 # randomization-based 95% confidence interval
-rbci(trt0=trt0, trt1=a1$rerand_trt1, rdist=a1$rdist, sobs=a1$estimate,
-     l.init=-30, u.init=30)
-
+# rbci(trt0=trt0, trt1=a1$rerand_trt1, rdist=a1$rdist, sobs=a1$estimate,
+#      l.init=-30, u.init=30)
+#
 # non-inferiority test with margin = 2 based on stratified dRMST using inverse-variance weights
-a2 <- rerandtest(data=df, time=outcome, event=event, trt0=trt0, cov=covmat, margin=2,
-                 rand="minimization", rform=~c1+c2+c3, cform=~c1,
-                 est="adj_drmst", w="invvar", m=500, tau=20)
-print(a2)
-
+# a2 <- rerandtest(data=df, time=outcome, event=event, trt0=trt0, cov=covmat, margin=2,
+#                  rand="minimization", rform=~c1+c2+c3, cform=~c1,
+#                  est="adj_drmst", w="invvar", m=500, tau=20)
+# print(a2)
+#
 # check the re-randomization distributions
-hist(a1$rdist)
-hist(a2$ninf_rdist1) # modified GW method
-hist(a2$ninf_rdist2, add=TRUE) # simple method
-
+# hist(a1$rdist)
+# hist(a2$ninf_rdist1) # modified GW method
+# hist(a2$ninf_rdist2, add=TRUE) # simple method
+#
 # rerandtest(data=df, time=outcome, event=event, trt0=trt0, cov=covmat,
 #            rand="minimization", rform=~c1+c2+c3, cform=~c1+c2,
 #            alternative = "less", margin=0,

@@ -20,7 +20,7 @@ rerandtest(
     "str_logrank"),
   w = c("n", "invvar", "equal"),
   alternative = c("greater", "less", "two.sided", "all"),
-  zstat = FALSE,
+  use_z = FALSE,
   tau = NULL,
   rho = NULL,
   gamma = NULL,
@@ -88,23 +88,27 @@ Options include:
 \item \code{"all"}: returns all three p-values (upper, lower, and two-sided).
 }}
 
-\item{zstat}{Logical; if \code{TRUE}, Z statistics are used for re-randomization test and
+\item{use_z}{Logical; if \code{TRUE}, Z statistics are used for re-randomization test and
 returned instead of estimates (default is \code{FALSE}).}
 
 \item{tau}{A numeric value specifying the truncation time for RMST calculation.
 Required only when \code{est} is \code{"adj_drmst"} or \code{"str_drmst"}.}
 
-\item{rho, gamma}{Numeric vectors specifying the Fleming-Harrington-type weights
-used in the stratified MaxCombo test. Required only when \code{est = "str_maxcombo"}.
-If unspecified, the default values are \code{rho = c(0, 1, 1, 0)} and
-\code{gamma = c(0, 0, 1, 1)}.}
+\item{rho, gamma}{Numeric vectors specifying the Fleming–Harrington-type weights
+used in the stratified log-rank test and MaxCombo test.
+\itemize{
+\item If \code{est = "str_logrank"} and \code{rho}, \code{gamma} are unspecified,
+both default to 0, corresponding to the standard log-rank test.
+\item If \code{est = "str_maxcombo"}, the default values are
+\code{rho = c(0, 1, 1, 0)} and \code{gamma = c(0, 0, 1, 1)}.
+}}
 
 \item{margin}{A non-negative numeric value specifying the margin for the chosen estimand.
 Applicable only when \code{est} is one of \code{"adj_drmst"}, \code{"str_drmst"},
 \code{"adj_loghr"}, or \code{"str_loghr"}.
 The scale of the margin must match the scale of the selected estimand.
 For example, if \code{est = "adj_loghr"}, the margin should be on the log-hazard
-ratio scale. If \code{zstat = TRUE}, the margin must be on the Z-statistic scale.
+ratio scale. If \code{use_z = TRUE}, the margin must be on the Z-statistic scale.
 When \code{margin = 0}, the procedure corresponds to a superiority test;
 when \code{margin > 0}, it corresponds to a non-inferiority test.}
 
