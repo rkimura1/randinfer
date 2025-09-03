@@ -251,7 +251,8 @@ rerandtest <- function(data, time, event, trt0, cov, rform, cform=NULL, m=10000,
 
     form1 <- reformulate(c("x", all.vars(cform)), response="Surv(time, event)")
     res1 <- apply(trt1, 2, function(x){
-      tmp <- summary(coxph(form1, data=data))$coefficients
+      tmpdat <- cbind(data, x=x)
+      tmp <- summary(coxph(form1, data=tmpdat))$coefficients
       list(z=tmp["x", "z"], stat=tmp["x", "coef"], se=tmp["x", "se(coef)"])
     })
   }
@@ -265,7 +266,8 @@ rerandtest <- function(data, time, event, trt0, cov, rform, cform=NULL, m=10000,
 
     form1 <- as.formula(bquote(Surv(time, event) ~ x + .(sform)))
     res1 <- apply(trt1, 2, function(x){
-      tmp <- summary(coxph(form1, data=data))$coefficients
+      tmpdat <- cbind(data, x=x)
+      tmp <- summary(coxph(form1, data=tmpdat))$coefficients
       list(z=tmp["x", "z"], stat=tmp["x", "coef"], se=tmp["x", "se(coef)"])
     })
   }
