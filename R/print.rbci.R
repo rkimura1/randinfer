@@ -4,12 +4,12 @@
 #' @exportS3Method
 print.rbci <- function(x, ...){
   level <- 100 * (1 - x$alpha)
-  lconf <- x$lconf.detail
-  uconf <- x$uconf.detail
+  lconf <- x$lconf.log
+  uconf <- x$uconf.log
   cat(sprintf("%.0f%% Confidence interval: (%.3f, %.3f)\n",
               level, x$lower, x$upper))
   cat("Notes:\n")
-  cat(sprintf("* Bisection Iterations: lower=%d, upper=%d\n", x$iter1, x$iter2))
+  cat(sprintf("* Bisection Iterations: lower=%d, upper=%d\n", x$iter2, x$iter1))
   cat(sprintf("* Re-randomizations: %d\n", x$m))
 
   if (isTRUE(x$print.log)) {

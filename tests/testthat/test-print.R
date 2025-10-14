@@ -1,6 +1,6 @@
 # デバッグ用、そのうちtestthat使うかも
 set.seed(1234)
-n <- 500
+n <- 50
 # Generate covariates and treatment assignment
 c1 <- sample(c(1, 0), n, replace = TRUE, prob = c(2/3, 1/3))
 c2 <- sample(c(1, 0), n, replace = TRUE, prob = c(2/3, 1/3))
@@ -51,10 +51,10 @@ covmat <- data.frame(c1, c2, c3)
 # hist(a2$ninf_rdist1) # modified GW method
 # hist(a2$ninf_rdist2, add=TRUE) # simple method
 #
-# rerandtest(data=df, time=outcome, event=event, trt0=trt0, cov=covmat,
-#            rand="minimization", rform=~c1+c2+c3, cform=~c1+c2,
-#            alternative = "less", margin=0,
-#            est="adj_loghr", m=500)
+rerandtest(data=df, time=outcome, event=event, trt0=trt0, cov=covmat,
+           rand="minimization", rform=~c1+c2+c3, cform=~c1+c2,
+           alternative = "greater", margin=0.1,
+           est="adj_loghr", m=500)
 #
 # rerandtest(data=df, time=outcome, event=event, trt0=trt0, cov=covmat,
 #            rand="minimization", rform=~c1+c2+c3, cform=~c1+c2,

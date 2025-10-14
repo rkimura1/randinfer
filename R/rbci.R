@@ -54,17 +54,12 @@ rbci <- function(trt0, trt1, rdist, sobs, alpha=0.05, l.init, u.init, maxiter=20
       l <- (l + u)/2
     }
 
-    if (iter1 == maxiter - 1) {
+    if (iter1 == maxiter) {
       break
     }
   }
 
-  iter1 <- iter1 + 1
-  upper <- (l+u)/2
-
-  uconf.log[[iter1]] <- c(l=l, u=u, mid = mid,
-                          l.pval = l.pval, u.pval = u.pval,
-                          mid.pval = mid.pval)
+  upper <- u
 
   #Lower limit of rbci
   l <- l.init
@@ -97,17 +92,12 @@ rbci <- function(trt0, trt1, rdist, sobs, alpha=0.05, l.init, u.init, maxiter=20
       l <- (l + u)/2
     }
 
-    if (iter2 == maxiter - 1) {
+    if (iter2 == maxiter) {
       break
     }
   }
 
-  iter2 <- iter2 + 1
-  lower <- (l+u)/2
-
-  lconf.log[[iter2]] <- c(l=l, u=u, mid = mid,
-                             l.pval = l.pval, u.pval = u.pval,
-                             mid.pval = mid.pval)
+  lower <- l
 
   result <- list()
   result$alpha <- alpha
