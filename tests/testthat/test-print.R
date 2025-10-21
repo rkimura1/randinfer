@@ -57,9 +57,9 @@ rerandtest(data=df, time=outcome, event=event, trt0=trt0, cov=covmat,
            est="adj_loghr", m=500)
 #
 # rerandtest(data=df, time=outcome, event=event, trt0=trt0, cov=covmat,
-#            rand="minimization", rform=~c1+c2+c3, cform=~c1+c2,
-#            alternative = "less", margin=0,
-#            est="str_loghr", m=500)
+#            rand="minimization", rform=~c1+c2+c3, cform=~c1+c2, tau=20,
+#            alternative = "less", margin=0, w="mh",
+#            est="str_drmst", m=50)
 
 # rmst2(time=outcome, status=event, arm=trt0,
 #       tau=20, covariates=covmat)

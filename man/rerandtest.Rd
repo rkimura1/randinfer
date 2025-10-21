@@ -18,7 +18,7 @@ rerandtest(
   bsize = 4,
   est = c("adj_drmst", "str_drmst", "adj_loghr", "str_loghr", "str_maxcombo",
     "str_logrank"),
-  w = c("n", "invvar", "equal"),
+  w = c("n", "invvar", "equal", "mh"),
   alternative = c("greater", "less", "two.sided", "all"),
   use_z = FALSE,
   tau = NULL,
@@ -77,6 +77,7 @@ Options include:
 \item \code{"n"}: standardization (default).
 \item \code{"invvar"}: inverse of variance weighting.
 \item \code{"equal"}: equal weights (see Hasegawa et al. 2020).
+\item \code{"mh"}: Mantel–Haenszel type weights.
 }}
 
 \item{alternative}{Character string specifying the alternative hypothesis.

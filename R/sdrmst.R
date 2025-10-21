@@ -30,18 +30,25 @@ sdrmst <- function (time, event, group, strata, ns, tau, w){
   }
 
   if (w == "n"){
-    ws <- table(strata)/length(group)
+    ws <- table(strata)
   }
   if (w == "invvar"){
-    ws <- drmst_var**(-1)/sum(drmst_var**(-1), na.rm=TRUE)
+    ws <- drmst_var**(-1)
   }
   if (w == "equal"){
-    ws <- 1/ns
+    ws <- rep(1/ns, ns)
   }
+  if (w == "mh"){
+    tab <- table(strata, group)
+    n0s <- tab[, 1]
+    n1s <- tab[, 2]
+    ws <- n0s*n1s/(n1s + n0s)
+  }
+  sumws <- sum(ws)
 
-  se <- sqrt(sum(ws**2*drmst_var, na.rm=TRUE))
-  sdrmst <- sum(ws*drmst, na.rm=TRUE)
+  se <- sqrt(sum(ws**2*drmst_var, na.rm=TRUE)/sumws**2)
+  sdrmst <- sum(ws*drmst, na.rm=TRUE)/sumws
   z <- sdrmst/se
-  out <- list(sdrmst = sdrmst, se=se, z=z, nlos=nlos, case=case, note=note)
+  out <- list(sdrmst = sdrmst, se=se, z=z, ws=ws, nlos=nlos, case=case, note=note)
   out
 }

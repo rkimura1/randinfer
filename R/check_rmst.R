@@ -60,7 +60,7 @@ check_rmst <- function (time, event, arm, tau = NULL){
       if (t0max < t1max){
         if (event_t0max == 1 & event_t1max == 1){
           case <- 2
-          note <- sprintf("since the longest observed events were shorter than tau, it was set to the longest observed time")
+          note <- sprintf("since the longest observed events were shorter than tau, tau was set to the longest observed time")
           tmp.time <- time
           tmp.tau <- long_tmax
         }
@@ -94,7 +94,7 @@ check_rmst <- function (time, event, arm, tau = NULL){
       if (t1max <= t0max){
         if (event_t0max == 1 & event_t1max == 1){
           case <- 2
-          note <- paste("since the longest observed events were shorter than tau, it was set to the longest observed time")
+          note <- paste("since the longest observed events were shorter than tau, tau was set to the longest observed time")
           tmp.time <- time
           tmp.tau <- long_tmax
         }

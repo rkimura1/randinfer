@@ -40,6 +40,7 @@
 #'     \item \code{"n"}: standardization (default).
 #'     \item \code{"invvar"}: inverse of variance weighting.
 #'     \item \code{"equal"}: equal weights (see Hasegawa et al. 2020).
+#'     \item \code{"mh"}: Mantel–Haenszel type weights.
 #'   }
 #' @param alternative Character string specifying the alternative hypothesis.
 #'   Options include:
@@ -128,7 +129,7 @@ rerandtest <- function(data, time, event, trt0, cov, rform, cform=NULL, m=10000,
                        p=0.7, bsize=4,
                        est=c("adj_drmst", "str_drmst", "adj_loghr", "str_loghr",
                              "str_maxcombo", "str_logrank"),
-                       w=c("n", "invvar", "equal"),
+                       w=c("n", "invvar", "equal", "mh"),
                        alternative = c("greater", "less", "two.sided", "all"),
                        use_z=FALSE, tau = NULL, rho = NULL, gamma = NULL, margin=0, seed=123){
   rand <- match.arg(rand)
@@ -145,6 +146,9 @@ rerandtest <- function(data, time, event, trt0, cov, rform, cform=NULL, m=10000,
   }
 
   if (est %in% c("str_drmst", "adj_drmst")) {
+    if (is.null(tau)) {
+      stop("tau must be specified for dRMST-based estimation.")
+    }
     if (max(time) < tau){
       stop(sprintf("tau exceeds the maximum observed time: %.1f", max(time)))
     }
