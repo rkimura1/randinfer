@@ -2,13 +2,13 @@
 % Please edit documentation in R/sdrmst.R
 \name{sdrmst}
 \alias{sdrmst}
-\title{Internal function to perform stratified dRMST.
+\title{Internal function to perform stratified dRMST
 This function uses \link[survRM2]{rmst2} to compute dRMST.}
 \usage{
-sdrmst(time, event, group, strata, ns, tau, w)
+sdrmst(time, event, group, strata, ns, tau, weight)
 }
 \description{
-Internal function to perform stratified dRMST.
+Internal function to perform stratified dRMST
 This function uses \link[survRM2]{rmst2} to compute dRMST.
 }
 \keyword{internal}

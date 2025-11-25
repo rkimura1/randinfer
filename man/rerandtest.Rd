@@ -2,7 +2,7 @@
 % Please edit documentation in R/rerandtest.R
 \name{rerandtest}
 \alias{rerandtest}
-\title{Re-randomization test for the survival outcome.}
+\title{Re-randomization test for the survival outcome}
 \usage{
 rerandtest(
   data,
@@ -14,11 +14,11 @@ rerandtest(
   cform = NULL,
   m = 10000,
   rand = c("simple", "strblock", "minimization"),
-  p = 0.7,
-  bsize = 4,
+  p,
+  bsize,
   est = c("adj_drmst", "str_drmst", "adj_loghr", "str_loghr", "str_maxcombo",
     "str_logrank"),
-  w = c("n", "invvar", "equal", "mh"),
+  weight = c("n", "invvar", "equal", "mh"),
   alternative = c("greater", "less", "two.sided", "all"),
   use_z = FALSE,
   tau = NULL,
@@ -33,32 +33,37 @@ rerandtest(
 
 \item{time}{A numeric vector indicating survival time in \code{data}.}
 
-\item{event}{A numeric vector indicating event status (1 = event, 0 = censored) in \code{data}.}
+\item{event}{A numeric vector indicating event status
+(\code{1} = event, \code{0} = censored) in \code{data}.}
 
-\item{trt0}{A numeric vector indicating the treatment assignment (test:\code{1} vs cont:\code{0}) in \code{data}.}
+\item{trt0}{A numeric vector indicating the treatment assignment
+(\code{1} = test group, \code{0} = control group) in \code{data}.}
 
-\item{cov}{A data.frame containing covariates used for randomization and/or adjustment in the analysis.}
+\item{cov}{A data.frame containing covariates used for randomization and/or
+adjustment in the analysis.}
 
-\item{rform}{A formula specifying the stratification factors used in \code{trtps} (e.g., \code{~ c1 + c2 + c3}).}
+\item{rform}{A formula specifying the stratification factors used in
+\code{trtps} (e.g., \code{~ c1 + c2 + c3}).}
 
-\item{cform}{A formula specifying the covariates to be adjusted for in the analysis
-(e.g., \code{~ c1 + c2 + c3}).
+\item{cform}{A formula specifying the covariates to be adjusted for
+in the analysis (e.g., \code{~ c1 + c2 + c3}).
 If unspecified, \code{cform} defaults to \code{rform}.}
 
-\item{m}{An integer specifying the number of re-randomization to perform (default is 10000).}
+\item{m}{An integer specifying the number of re-randomization to perform
+(default is \code{10000}).}
 
 \item{rand}{A character string specifying which randomization method to use.
-Options include: \code{"simple"} (default), \code{"strblock"}, and \code{"minimization"}.}
+Options include: \code{"simple"} (default), \code{"strblock"},
+and \code{"minimization"}.}
 
-\item{p}{A numeric value between 0 and 1 specifying the allocation probability for
-reducing the total imbalance under minimization (default is \code{0.9}).
+\item{p}{A numeric value between 0 and 1 specifying the allocation
+probability for reducing the total imbalance under minimization.
 This argument is used only when \code{rand = "ps"}.}
 
 \item{bsize}{A positive integer or a vector of positive integers specifying
 the block size(s). If a vector is provided, the block size for each block
 is randomly chosen from the vector. The actual block size is calculated as
-\code{ntrt * bsize}. Default is \code{4}. This argument is used only when
-\code{rand = "strblock"}.}
+\code{ntrt * bsize}. This argument is used only when \code{rand = "strblock"}.}
 
 \item{est}{Character string specifying which test statistic to compute.
 Options include:
@@ -68,11 +73,11 @@ Options include:
 \item \code{"str_logrank"}: stratified log-rank score.
 \item \code{"adj_loghr"}: adjusted log-hazard ratio.
 \item \code{"str_loghr"}: stratified log-hazard ratio.
-\item \code{"str_maxcombo"}: stratified max-combo test statistic.
+\item \code{"str_maxcombo"}: Stratified max-combo test statistic.
 }}
 
-\item{w}{Character string specifying the weight for calculating the stratified dRMST.
-Options include:
+\item{weight}{Character string specifying the weight for calculating the
+stratified dRMST. Options include:
 \itemize{
 \item \code{"n"}: standardization (default).
 \item \code{"invvar"}: inverse of variance weighting.
@@ -89,86 +94,101 @@ Options include:
 \item \code{"all"}: returns all three p-values (upper, lower, and two-sided).
 }}
 
-\item{use_z}{Logical; if \code{TRUE}, Z statistics are used for re-randomization test and
-returned instead of estimates (default is \code{FALSE}).}
+\item{use_z}{Logical; if \code{TRUE}, Z statistics are used for
+re-randomization test and returned instead of estimates
+(default is \code{FALSE}).}
 
-\item{tau}{A numeric value specifying the truncation time for RMST calculation.
-Required only when \code{est} is \code{"adj_drmst"} or \code{"str_drmst"}.}
+\item{tau}{A numeric value specifying the truncation time for RMST
+calculation. Required only when \code{est} is \code{"adj_drmst"}
+or \code{"str_drmst"}.}
 
-\item{rho, gamma}{Numeric vectors specifying the Fleming–Harrington-type weights
-used in the stratified log-rank test and MaxCombo test.
+\item{rho, gamma}{Numeric vectors specifying the Fleming–Harrington-type
+weights used in the stratified log-rank test and MaxCombo test.
 \itemize{
-\item If \code{est = "str_logrank"} and \code{rho}, \code{gamma} are unspecified,
-both default to 0, corresponding to the standard log-rank test.
-\item If \code{est = "str_maxcombo"}, the default values are
+\item If \code{est} is \code{"str_logrank"} and \code{rho}, \code{gamma} are unspecified,
+both default to \code{0}, corresponding to the standard log-rank test.
+\item If \code{est} is \code{"str_maxcombo"}, the default values are
 \code{rho = c(0, 1, 1, 0)} and \code{gamma = c(0, 0, 1, 1)}.
 }}
 
-\item{margin}{A non-negative numeric value specifying the margin for the chosen estimand.
-Applicable only when \code{est} is one of \code{"adj_drmst"}, \code{"str_drmst"},
-\code{"adj_loghr"}, or \code{"str_loghr"}.
-The scale of the margin must match the scale of the selected estimand.
-For example, if \code{est = "adj_loghr"}, the margin should be on the log-hazard
-ratio scale. If \code{use_z = TRUE}, the margin must be on the Z-statistic scale.
+\item{margin}{A non-negative numeric value specifying the margin for
+the chosen estimand. Applicable only when \code{est} is one of
+\code{"adj_drmst"}, \code{"str_drmst"}, \code{"adj_loghr"}, or \code{"str_loghr"}.
+The scale of the margin must match the scale of
+the selected estimand. For example, if \code{est = "adj_loghr"},
+the margin should be on the log-hazard ratio scale. If \code{use_z = TRUE},
+the margin must be on the Z-statistic scale.
 When \code{margin = 0}, the procedure corresponds to a superiority test;
 when \code{margin > 0}, it corresponds to a non-inferiority test.}
 
 \item{seed}{An integer seed for reproducibility (default is \code{123}).}
 }
 \description{
-This function performs one-sided superiority or non-inferiority testing based on re-randomization tests
-for survival outcomes in randomized controlled trials using minimization method.
-It supports the difference in restricted mean survival time (dRMST), log-rank test, and hazard ratio.
+This function performs one-sided superiority or non-inferiority testing
+based on re-randomization tests for survival outcomes
+in randomized controlled trials using minimization method.
+It supports the difference in restricted mean survival time (dRMST),
+log-rank test, and hazard ratio.
 }
 \examples{
 set.seed(1234)
 n <- 100
 # Generate covariates and treatment assignment
-c1 <- sample(c(1, 0), n, replace = TRUE, prob = c(2/3, 1/3))
-c2 <- sample(c(1, 0), n, replace = TRUE, prob = c(2/3, 1/3))
-c3 <- sample(c(1, 0), n, replace = TRUE, prob = c(1/3, 2/3))
-trt0 <- trtps(~ c1 + c2 + c3, data = data.frame(c1, c2, c3), ntrt = 2, p = 0.7)
+c1 <- sample(c(1, 0), n, replace = TRUE, prob = c(2 / 3, 1 / 3))
+c2 <- sample(c(1, 0), n, replace = TRUE, prob = c(2 / 3, 1 / 3))
+c3 <- sample(c(1, 0), n, replace = TRUE, prob = c(1 / 3, 2 / 3))
+trt0 <- trtps(~ c1 + c2 + c3,
+  data = data.frame(c1, c2, c3),
+  ntrt = 2, p = 0.7
+)
 
 # Simulate survival time
 beta0 <- 0.5
 beta1 <- 0.5
 r <- -1
 eps <- 0
-lam0 <- 0.4*exp(beta0*trt0 + r*c1 + r*c2 + r*c3)
-lam1 <- 0.4*exp(beta1*trt0 + r*c1 + r*c2 + r*c3)
-x <- rexp(n, rate=1)
+lam0 <- 0.4 * exp(beta0 * trt0 + r * c1 + r * c2 + r * c3)
+lam1 <- 0.4 * exp(beta1 * trt0 + r * c1 + r * c2 + r * c3)
+x <- rexp(n, rate = 1)
 etime <- numeric(n)
 
 for (j in 1:n) {
-  if(x[j] <= lam0[j]*eps) {
-    etime[j] <- x[j]/lam0[j]
+  if (x[j] <= lam0[j] * eps) {
+    etime[j] <- x[j] / lam0[j]
   } else {
-    etime[j] <- eps + (x[j] - lam0[j]*eps)/lam1[j]
+    etime[j] <- eps + (x[j] - lam0[j] * eps) / lam1[j]
   }
 }
-ctime <- runif(n, min=20, max=40)
+ctime <- runif(n, min = 20, max = 40)
 outcome <- ifelse(ctime < etime, ctime, etime)
 event <- ifelse(ctime < etime, 0, 1)
 covmat <- data.frame(c1, c2, c3)
 df <- data.frame(trt0, c1, c2, c3, event, outcome)
 
 # superiority test based on adjusted dRMST
-a1 <- rerandtest(data=df, time=outcome, event=event, trt0=trt0, cov=covmat,
-                 rand="minimization", rform=~c1+c2+c3,
-                 est="adj_drmst", m=500, tau=30)
+a1 <- rerandtest(
+  data = df, time = outcome, event = event, trt0 = trt0, cov = covmat,
+  rand = "minimization", p=0.7, rform = ~ c1 + c2 + c3,
+  est = "adj_drmst", m = 500, tau = 30
+)
 print(a1)
 # randomization-based 95\% confidence interval
-rbci(trt0=trt0, trt1=a1$rerand_trt1, rdist=a1$rdist, sobs=a1$estimate,
-     l.init=-30, u.init=30)
+rbci(
+  trt0 = trt0, trt1 = a1$rerand_trt1, rdist = a1$rdist, sobs = a1$estimate,
+  l.init = -30, u.init = 30
+)
 
 # non-inferiority test with margin = 2 based on adjusted dRMST
-a2 <- rerandtest(data=df, time=outcome, event=event, trt0=trt0, cov=covmat, margin=2,
-                 rand="minimization", rform=~c1+c2+c3,
-                 est="adj_drmst", m=500, tau=30)
+a2 <- rerandtest(
+  data = df, time = outcome, event = event, trt0 = trt0, cov = covmat,
+  margin = 2,
+  rand = "minimization", p=0.7, rform = ~ c1 + c2 + c3,
+  est = "adj_drmst", m = 500, tau = 30
+)
 print(a2)
 
 # check the re-randomization distributions
 hist(a1$rdist)
 hist(a2$ninf_rdist1) # modified GW method
-hist(a2$ninf_rdist2, add=TRUE) # simple method
+hist(a2$ninf_rdist2, add = TRUE) # simple method
 }

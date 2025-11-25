@@ -2,13 +2,15 @@
 % Please edit documentation in R/rbci.R
 \name{rbci}
 \alias{rbci}
-\title{Helper function for rerandtest: bisection method for randomization-based confidence interval}
+\title{Helper function for rerandtest: bisection method for randomization-based
+confidence interval}
 \usage{
 rbci(
   trt0,
   trt1,
   rdist,
   sobs,
+  se_rdist = NULL,
   alpha = 0.05,
   l.init,
   u.init,
@@ -17,7 +19,8 @@ rbci(
 )
 }
 \arguments{
-\item{trt0}{A numeric vector indicating the treatment assignment (test:\code{1} vs cont:\code{0}).}
+\item{trt0}{A numeric vector indicating the treatment assignment
+(\code{1} = test group, \code{0} = control group) in \code{data}.}
 
 \item{trt1}{A numeric matrix with \eqn{n} rows (number of subjects) and
 \eqn{m} columns (number of re-randomizations),
@@ -27,7 +30,11 @@ generated internally within \code{\link[=rerandtest]{rerandtest()}}.}
 \item{rdist}{A numeric vector indicating randomization distribution vector,
 generated internally within \code{\link[=rerandtest]{rerandtest()}}.}
 
-\item{sobs}{A numeric value indicating observed test statistic, computed internally by \code{\link[=rerandtest]{rerandtest()}}.}
+\item{sobs}{A numeric value indicating observed test statistic,
+computed internally by \code{\link[=rerandtest]{rerandtest()}}.}
+
+\item{se_rdist}{A numeric vector giving the standard errors of the \code{sobs}
+vector, generated internally within \code{\link[=rerandtest]{rerandtest()}}.}
 
 \item{alpha}{A numeric value indicating significance level (default = 0.05).}
 
@@ -35,7 +42,8 @@ generated internally within \code{\link[=rerandtest]{rerandtest()}}.}
 
 \item{u.init}{A numeric value for initial upper bound in bisection method.}
 
-\item{maxiter}{A positive integer specifying the maximum number of iterations (default is 20).}
+\item{maxiter}{A positive integer specifying the maximum number of
+iterations (default is 20).}
 
 \item{print.log}{Logical; if TRUE, prints iteration logs.}
 }

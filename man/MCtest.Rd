@@ -2,9 +2,7 @@
 % Please edit documentation in R/MCtest.R
 \name{MCtest}
 \alias{MCtest}
-\title{Internal function to perform stratified maxcombo test.
-This function internally uses \link[nph]{logrank.test} to compute the log-rank test statistic
-based on Fleming–Harrington-type weights.}
+\title{Internal function to perform stratified maxcombo test}
 \usage{
 MCtest(
   time,
@@ -17,8 +15,8 @@ MCtest(
 )
 }
 \description{
-Internal function to perform stratified maxcombo test.
-This function internally uses \link[nph]{logrank.test} to compute the log-rank test statistic
+This function internally uses \link[nph]{logrank.test}
+to compute the log-rank test statistic
 based on Fleming–Harrington-type weights.
 }
 \keyword{internal}

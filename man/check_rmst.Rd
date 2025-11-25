@@ -2,15 +2,12 @@
 % Please edit documentation in R/check_rmst.R
 \name{check_rmst}
 \alias{check_rmst}
-\title{Internal function to check whether dRMST is estimable.
-If not, one or both Kaplan–Meier curves are extended horizontally up to \code{tau},
-following the method 2 proposed by Horiguchi and Uno (2020).}
+\title{Internal function to check whether dRMST is estimable}
 \usage{
 check_rmst(time, event, arm, tau = NULL)
 }
 \description{
-Internal function to check whether dRMST is estimable.
-If not, one or both Kaplan–Meier curves are extended horizontally up to \code{tau},
-following the method 2 proposed by Horiguchi and Uno (2020).
+If not, one or both Kaplan–Meier curves are extended horizontally up to
+\code{tau}, following the method 2 proposed by Horiguchi and Uno (2020).
 }
 \keyword{internal}

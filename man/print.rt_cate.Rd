@@ -2,7 +2,7 @@
 % Please edit documentation in R/print.rt_cate.R
 \name{print.rt_cate}
 \alias{print.rt_cate}
-\title{Print method to summarize the results from \code{rt_cate}.}
+\title{Print method to summarize the results from \code{rt_cate}}
 \usage{
 \method{print}{rt_cate}(x, ...)
 }
@@ -12,5 +12,5 @@
 \item{...}{Further arguments passed to or from other methods.}
 }
 \description{
-Print method to summarize the results from \code{rt_cate}.
+Print method to summarize the results from \code{rt_cate}
 }

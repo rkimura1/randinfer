@@ -2,7 +2,7 @@
 % Please edit documentation in R/print.rerandtest.R
 \name{print.rerandtest}
 \alias{print.rerandtest}
-\title{Print method to summarize the results from \code{rerandtest}.}
+\title{Print method to summarize the results from \code{rerandtest}}
 \usage{
 \method{print}{rerandtest}(x, ...)
 }
@@ -12,5 +12,5 @@
 \item{...}{Further arguments passed to or from other methods.}
 }
 \description{
-Print method to summarize the results from \code{rerandtest}.
+Print method to summarize the results from \code{rerandtest}
 }

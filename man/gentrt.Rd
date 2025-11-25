@@ -2,11 +2,11 @@
 % Please edit documentation in R/gentrt.R
 \name{gentrt}
 \alias{gentrt}
-\title{Internal function to generate treatment assignments.}
+\title{Internal function to generate treatment assignments}
 \usage{
 gentrt(rand, trt0, cov, rform, bsize, p, n, m)
 }
 \description{
-Internal function to generate treatment assignments.
+Internal function to generate treatment assignments
 }
 \keyword{internal}

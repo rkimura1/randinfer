@@ -10,16 +10,19 @@
 #' @param bsize A positive integer or a vector of positive integers specifying
 #'   the block size(s). If a vector is provided, the block size for each block
 #'   is randomly chosen from the vector. The actual block size is calculated as
-#'   \code{ntrt * bsize}.
+#'   `ntrt * bsize`.
 #' @param ntrt An integer specifying the number of treatment assignments.
 #'
 #' @examples
 #' set.seed(123)
 #' n <- 100
-#' c1 <- sample(c(1, 0), n, replace = TRUE, prob = c(2/3, 1/3))
-#' c2 <- sample(c(1, 0), n, replace = TRUE, prob = c(2/3, 1/3))
-#' c3 <- sample(c(1, 0), n, replace = TRUE, prob = c(1/3, 2/3))
-#' result <- sbrand(~c1+c2+c3, data=data.frame(c1, c2, c3), bsize=c(2,3), ntrt = 2)
+#' c1 <- sample(c(1, 0), n, replace = TRUE, prob = c(2 / 3, 1 / 3))
+#' c2 <- sample(c(1, 0), n, replace = TRUE, prob = c(2 / 3, 1 / 3))
+#' c3 <- sample(c(1, 0), n, replace = TRUE, prob = c(1 / 3, 2 / 3))
+#' result <- sbrand(~ c1 + c2 + c3,
+#'   data = data.frame(c1, c2, c3),
+#'   bsize = c(2, 3), ntrt = 2
+#' )
 #' result$trt
 #' head(as.data.frame(result), 10)
 #' table(result$stratum, result$trt)

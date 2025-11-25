@@ -15,7 +15,8 @@ Imports:
     Rcpp,
     survRM2,
     nph,
-    rqlm
+    rqlm,
+    cli
 LinkingTo:
     Rcpp
 Suggests: 

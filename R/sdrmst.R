@@ -1,8 +1,8 @@
-#' Internal function to perform stratified dRMST.
+#' Internal function to perform stratified dRMST
 #' This function uses \link[survRM2]{rmst2} to compute dRMST.
 #' @keywords internal
 #' @importFrom survRM2 rmst2
-sdrmst <- function (time, event, group, strata, ns, tau, w){
+sdrmst <- function(time, event, group, strata, ns, tau, weight) {
   drmst <- rep(NA, ns)
   drmst_var <- rep(NA, ns)
   case <- rep(NA, ns)
@@ -10,45 +10,53 @@ sdrmst <- function (time, event, group, strata, ns, tau, w){
   nlos <- rep(0, ns)
 
   for (k in 1:ns) {
-    check <- check_rmst(time=time[strata==k], event=event[strata==k], arm=group[strata==k], tau=tau)
+    check <- check_rmst(
+      time = time[strata == k], event = event[strata == k],
+      arm = group[strata == k], tau = tau
+    )
     case[k] <- check$case
     note[k] <- check$note
     tmp.time <- check$time
     tmp.tau <- check$tau
 
-    if (check$case==3){
+    if (check$case == 3) {
       # at least one group does not contain any subjects.
       drmst[k] <- NA
       drmst_var[k] <- NA
-      nlos[k] <- length(time[strata==k])
-    }else{
-      tmp <- rmst2(time=tmp.time, status=event[strata==k],
-                   arm=group[strata==k], tau=tmp.tau, covariates=NULL)
+      nlos[k] <- length(time[strata == k])
+    } else {
+      tmp <- rmst2(
+        time = tmp.time, status = event[strata == k],
+        arm = group[strata == k], tau = tmp.tau, covariates = NULL
+      )
       drmst[k] <- tmp$unadjusted.result["RMST (arm=1)-(arm=0)", "Est."]
       drmst_var[k] <- tmp$RMST.arm1$rmst.var + tmp$RMST.arm0$rmst.var
     }
   }
 
-  if (w == "n"){
+  if (weight == "n") {
     ws <- table(strata)
   }
-  if (w == "invvar"){
+  if (weight == "invvar") {
     ws <- drmst_var**(-1)
   }
-  if (w == "equal"){
-    ws <- rep(1/ns, ns)
+  if (weight == "equal") {
+    ws <- rep(1 / ns, ns)
   }
-  if (w == "mh"){
+  if (weight == "mh") {
     tab <- table(strata, group)
     n0s <- tab[, 1]
     n1s <- tab[, 2]
-    ws <- n0s*n1s/(n1s + n0s)
+    ws <- n0s * n1s / (n1s + n0s)
   }
   sumws <- sum(ws)
 
-  se <- sqrt(sum(ws**2*drmst_var, na.rm=TRUE)/sumws**2)
-  sdrmst <- sum(ws*drmst, na.rm=TRUE)/sumws
-  z <- sdrmst/se
-  out <- list(sdrmst = sdrmst, se=se, z=z, ws=ws, nlos=nlos, case=case, note=note)
+  se <- sqrt(sum(ws**2 * drmst_var, na.rm = TRUE) / sumws**2)
+  sdrmst <- sum(ws * drmst, na.rm = TRUE) / sumws
+  z <- sdrmst / se
+  out <- list(
+    sdrmst = sdrmst, se = se, z = z, ws = ws, nlos = nlos,
+    case = case, note = note
+  )
   out
 }

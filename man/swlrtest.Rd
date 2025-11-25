@@ -2,15 +2,12 @@
 % Please edit documentation in R/swlrtest.R
 \name{swlrtest}
 \alias{swlrtest}
-\title{Internal function to perform stratified weighted log-rank test.
-This function internally uses \link[nph]{logrank.test} to compute the log-rank test statistic
-based on Fleming–Harrington-type weights.}
+\title{Internal function to perform stratified weighted log-rank test}
 \usage{
 swlrtest(time, event, group, strata, ns, rho = 0, gamma = 0)
 }
 \description{
-Internal function to perform stratified weighted log-rank test.
-This function internally uses \link[nph]{logrank.test} to compute the log-rank test statistic
-based on Fleming–Harrington-type weights.
+This function internally uses \link[nph]{logrank.test} to compute
+the log-rank test statistic based on Fleming–Harrington-type weights.
 }
 \keyword{internal}

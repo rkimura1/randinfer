@@ -2,7 +2,7 @@
 % Please edit documentation in R/print.rbci.R
 \name{print.rbci}
 \alias{print.rbci}
-\title{Print method to summarize the output.}
+\title{Print method to summarize the output}
 \usage{
 \method{print}{rbci}(x, ...)
 }
@@ -12,5 +12,5 @@
 \item{...}{Further arguments passed to or from other methods.}
 }
 \description{
-Print method to summarize the output.
+Print method to summarize the output
 }
