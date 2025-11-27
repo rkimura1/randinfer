@@ -5,7 +5,7 @@
 \title{Internal function to perform stratified dRMST
 This function uses \link[survRM2]{rmst2} to compute dRMST.}
 \usage{
-sdrmst(time, event, group, strata, ns, tau, weight)
+sdrmst(time, event, group, strata, ns, tau, weight, method)
 }
 \description{
 Internal function to perform stratified dRMST

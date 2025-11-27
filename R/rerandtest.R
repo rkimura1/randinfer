@@ -71,6 +71,14 @@
 #'   the margin must be on the Z-statistic scale.
 #'   When `margin = 0`, the procedure corresponds to a superiority test;
 #'   when `margin > 0`, it corresponds to a non-inferiority test.
+#' @param method Option for handling cases where RMST cannot be computed,
+#'   as proposed by Horiguchi and Uno (2020).
+#'   Options include:
+#'   * `2`: (default).
+#'   * `3`:
+#'   * `4`:
+#'   * `5`:
+#'   * `6`:
 #' @param seed An integer seed for reproducibility (default is `123`).
 #'
 #' @examples

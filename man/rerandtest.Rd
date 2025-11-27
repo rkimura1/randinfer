@@ -25,6 +25,7 @@ rerandtest(
   rho = NULL,
   gamma = NULL,
   margin = 0,
+  method = 2,
   seed = 123
 )
 }
@@ -120,6 +121,17 @@ the margin should be on the log-hazard ratio scale. If \code{use_z = TRUE},
 the margin must be on the Z-statistic scale.
 When \code{margin = 0}, the procedure corresponds to a superiority test;
 when \code{margin > 0}, it corresponds to a non-inferiority test.}
+
+\item{method}{Option for handling cases where RMST cannot be computed,
+as proposed by Horiguchi and Uno (2020).
+Options include:
+\itemize{
+\item \code{2}: (default).
+\item \code{3}:
+\item \code{4}:
+\item \code{5}:
+\item \code{6}:
+}}
 
 \item{seed}{An integer seed for reproducibility (default is \code{123}).}
 }

@@ -18,6 +18,7 @@ sdrmst <- function(time, event, group, strata, ns, tau, weight, method) {
     note[k] <- check$note
     tmp.time <- check$time
     tmp.tau <- check$tau
+    tmp.event <- check$event
 
     if (check$case == 3) {
       # at least one group does not contain any subjects.
@@ -26,7 +27,7 @@ sdrmst <- function(time, event, group, strata, ns, tau, weight, method) {
       nlos[k] <- length(time[strata == k])
     } else {
       tmp <- rmst2(
-        time = tmp.time, status = event[strata == k],
+        time = tmp.time, status = tmp.event,
         arm = group[strata == k], tau = tmp.tau, covariates = NULL
       )
       drmst[k] <- tmp$unadjusted.result["RMST (arm=1)-(arm=0)", "Est."]

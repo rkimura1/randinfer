@@ -23,6 +23,7 @@ check_rmst <- function(time, event, arm, tau = NULL, method) {
     tmp_time <- time
     tmp_event <- event
     tmp_tau <- tau
+    note <- NULL
 
     if (tau <= short_tmax) {
       case <- 0
@@ -71,6 +72,7 @@ check_rmst <- function(time, event, arm, tau = NULL, method) {
             )
             i <- which(time == t1max & arm == 1 & event == 0)[1]
             tmp_event[i] <- 1
+
           }
         }
       }
@@ -100,6 +102,7 @@ check_rmst <- function(time, event, arm, tau = NULL, method) {
             )
             i <- which(time == t1max & arm == 1 & event == 0)[1]
             tmp_event[i] <- 1
+            tmp_tau <- long_tmax
           }
         }
         if (event_t0max == 0 && event_t1max == 1) {
@@ -116,6 +119,7 @@ check_rmst <- function(time, event, arm, tau = NULL, method) {
             )
             i <- which(time == t0max & arm == 0 & event == 0)[1]
             tmp_event[i] <- 1
+            tmp_tau <- long_tmax
           }
         }
         if (event_t0max == 0 && event_t1max == 0) {
@@ -136,6 +140,7 @@ check_rmst <- function(time, event, arm, tau = NULL, method) {
             i0 <- which(time == t0max & arm == 0 & event == 0)[1]
             tmp_event[i1] <- 1
             tmp_event[i0] <- 1
+            tmp_tau <- long_tmax
           }
         }
       }
@@ -162,6 +167,7 @@ check_rmst <- function(time, event, arm, tau = NULL, method) {
             )
             i <- which(time == t0max & arm == 0 & event == 0)[1]
             tmp_event[i] <- 1
+            tmp_tau <- long_tmax
           }
         }
         if (event_t1max == 0 && event_t0max == 1) {
@@ -178,6 +184,7 @@ check_rmst <- function(time, event, arm, tau = NULL, method) {
             )
             i <- which(time == t1max & arm == 1 & event == 0)[1]
             tmp_event[i] <- 1
+            tmp_tau <- long_tmax
           }
         }
         if (event_t0max == 0 && event_t1max == 0) {
@@ -198,6 +205,7 @@ check_rmst <- function(time, event, arm, tau = NULL, method) {
             i0 <- which(time == t0max & arm == 0 & event == 0)[1]
             tmp_event[i1] <- 1
             tmp_event[i0] <- 1
+            tmp_tau <- long_tmax
           }
         }
       }
