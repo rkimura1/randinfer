@@ -31,6 +31,23 @@ event <- ifelse(ctime < etime, 0, 1)
 df <- data.frame(trt0, c1, c2, c3, event, outcome)
 covmat <- data.frame(c1, c2, c3)
 
+m <- 30000
+tmp <- matrix(nrow=n, ncol=m)
+system.time(
+  for (i in 1:m){
+    tmp[, i] <- gentrt(
+      rand = "minimization", trt0 = trt0, cov = covmat, rform = ~c1+c2+c3,
+      bsize = 2, p = 0.7, n = n, m = 1
+    )
+  }
+)
+system.time(
+    tmp2 <- gentrt(
+      rand = "minimization", trt0 = trt0, cov = covmat, rform = ~c1+c2+c3,
+      bsize = 2, p = 0.7, n = n, m = m
+    )
+)
+
 # superiority test based on adjusted dRMST
 # a1 <- rerandtest(data=df, time=outcome, event=event, trt0=trt0, cov=covmat,
 #                  rand="minimization", rform=~c1+c2+c3, cform=~c1,
@@ -81,6 +98,13 @@ rerandtest(
   rand = "minimization", rform = ~ c1 + c2 + c3, cform = ~ c1 + c2, tau = 30,
   alternative = "less", margin = 0, weight = "mh", p=0.7,
   est = "str_drmst", m = 50
+)
+
+rerandtest(
+  data = df, time = outcome, event = event, trt0 = trt0, cov = covmat,
+  rand = "minimization", rform = ~ c1 + c2 + c3, cform = ~ c1 + c2, tau = 30,
+  alternative = "less", margin = 0, weight = "mh", p=0.7,
+  est = "adj_drmst", m = 50
 )
 
 # rmst2(time=outcome, status=event, arm=trt0,

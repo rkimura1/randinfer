@@ -2,7 +2,7 @@
 #' This function uses \link[survRM2]{rmst2} to compute dRMST.
 #' @keywords internal
 #' @importFrom survRM2 rmst2
-sdrmst <- function(time, event, group, strata, ns, tau, weight) {
+sdrmst <- function(time, event, group, strata, ns, tau, weight, method) {
   drmst <- rep(NA, ns)
   drmst_var <- rep(NA, ns)
   case <- rep(NA, ns)
@@ -12,7 +12,7 @@ sdrmst <- function(time, event, group, strata, ns, tau, weight) {
   for (k in 1:ns) {
     check <- check_rmst(
       time = time[strata == k], event = event[strata == k],
-      arm = group[strata == k], tau = tau
+      arm = group[strata == k], tau = tau, method = method
     )
     case[k] <- check$case
     note[k] <- check$note

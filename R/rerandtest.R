@@ -147,7 +147,7 @@ rerandtest <- function(data, time, event, trt0,
                        weight = c("n", "invvar", "equal", "mh"),
                        alternative = c("greater", "less", "two.sided", "all"),
                        use_z = FALSE, tau = NULL, rho = NULL, gamma = NULL,
-                       margin = 0, seed = 123) {
+                       margin = 0, method = 2, seed = 123) {
   rand <- match.arg(rand)
   est <- match.arg(est)
   weight <- match.arg(weight)
@@ -194,11 +194,14 @@ rerandtest <- function(data, time, event, trt0,
     )
 
     res1 <- apply(trt1, 2, function(x) {
-      check <- check_rmst(time = time, event = event, arm = x, tau = tau)
+      check <- check_rmst(time = time, event = event, arm = x, tau = tau,
+                          method = method)
       tmp_time <- check$time
+      tmp_event <- check$event
+      tmp_tau <- check$tau
       tmp <- rmst2(
-        time = tmp_time, status = event, arm = x,
-        tau = tau, covariates = subcov
+        time = tmp_time, status = tmp_event, arm = x,
+        tau = tmp_tau, covariates = subcov
       )$RMST.difference.adjusted
       list(
         z = tmp["arm", "z"], stat = tmp["arm", "coef"],
@@ -210,7 +213,8 @@ rerandtest <- function(data, time, event, trt0,
   if (est == "str_drmst") {
     tmp <- sdrmst(
       time = time, event = event, group = trt0,
-      strata = strata, ns = nstrata, tau = tau, weight = weight
+      strata = strata, ns = nstrata, tau = tau, weight = weight,
+      method = method
     )
     res0 <- list(z = tmp$z, stat = tmp$sdrmst, se = tmp$se)
     case_trt0 <- tmp$case
@@ -227,7 +231,8 @@ rerandtest <- function(data, time, event, trt0,
     res1 <- apply(trt1, 2, function(x) {
       tmp <- sdrmst(
         time = time, event = event, group = x,
-        strata = strata, ns = nstrata, tau = tau, weight = weight
+        strata = strata, ns = nstrata, tau = tau, weight = weight,
+        method = method
       )
       list(
         z = tmp$z, stat = tmp$sdrmst, se = tmp$se, nlos = tmp$nlos,
