@@ -1,4 +1,4 @@
 ^rerand\.Rproj$
 ^\.Rproj\.user$
-^test/
 ^src/.*\\.dll$
+^dev$
