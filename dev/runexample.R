@@ -62,7 +62,7 @@ a <- rerandtest(
 a2 <- rerandtest(
   data = df, time = outcome, event = event, trt0 = trt0, cov = covmat,
   rand = "minimization", rform = ~ c1 + c2 + c3, cform = ~ c1 + c2,
-  alternative = "greater", margin = 0, p=0.7,
+  alternative = "greater", margin = 0, p = 0.7,
   est = "adj_loghr", m = 100
 )
 
@@ -80,10 +80,16 @@ rbci(
 rerandtest(
   data = df, time = outcome, event = event, trt0 = trt0, cov = covmat,
   rand = "minimization", rform = ~ c1 + c2 + c3, cform = ~ c1 + c2, tau = 30,
-  alternative = "less", margin = 0, weight = "mh", p=0.7,
+  alternative = "less", margin = 0, weight = "mh", p = 0.7,
   est = "str_drmst", m = 50, method = 3
 )
 
+a <- rerandtest(
+  data = df, time = outcome, event = event, trt0 = trt0, cov = covmat,
+  rand = "minimization", rform = ~ c1 + c2 + c3, cform = ~ c1 + c2,
+  alternative = "greater", margin = 0, use_z = TRUE, p = 0.7,
+  est = "str_maxcombo", m = 100
+)
 
 # rmst2(time=outcome, status=event, arm=trt0,
 #       tau=20, covariates=covmat)

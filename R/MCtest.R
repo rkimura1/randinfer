@@ -5,7 +5,7 @@
 #' based on Fleming–Harrington-type weights.
 #' @keywords internal
 #' @importFrom nph logrank.test
-MCtest <- function(time, event, group, rho = c(0, 1, 1, 0),
+mctest <- function(time, event, group, rho = c(0, 1, 1, 0), alternative,
                    gamma = c(0, 0, 1, 1), strata = NULL, ns = NULL) {
   k <- length(rho)
   zvec <- rep(0, k)
@@ -14,7 +14,8 @@ MCtest <- function(time, event, group, rho = c(0, 1, 1, 0),
     for (i in 1:k) {
       zvec[i] <- logrank.test(
         time = time, event = event, group = group,
-        alternative = "greater", rho = rho[i],
+        alternative = alternative, # z-value does not change
+        rho = rho[i],
         gamma = gamma[i]
       )$test$z
     }
@@ -30,24 +31,19 @@ MCtest <- function(time, event, group, rho = c(0, 1, 1, 0),
   }
   # When there is only one event, for example, some elements of Z may be NA.
   if (!anyNA(zvec)) {
-    # two.sided
-    maxz2 <- max(abs(zvec))
-    low2 <- -rep(maxz2, k)
-    up2 <- rep(maxz2, k)
+    if (alternative == "two.sided") {
+      mcz <- zvec[which.max(abs(zvec))]
+    }
+    if (alternative == "greater") {
+      mcz <- max(zvec)
+    }
+    if (alternative == "less") {
+      mcz <- min(zvec)
+    }
 
-    # one.sided (greater)
-    maxz1 <- max(zvec)
-    low1 <- rep(-Inf, k)
-    up1 <- rep(maxz1, k)
-
-    # z for 2-sided
-    which_maxz <- zvec[which.max(abs(zvec))]
-    # z for 1-sided (alternative is greater)
-    maxz <- max(zvec)
-
-    out <- list(maxz2 = which_maxz, maxz1 = maxz, zvec = zvec)
+    out <- list(mcz = mcz, zvec = zvec)
   } else {
-    out <- list(maxz2 = NA, maxz1 = NA, zvec = rep(NA, k))
+    out <- list(mcz = NA, zvec = rep(NA, k))
   }
 
   out

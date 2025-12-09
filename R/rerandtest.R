@@ -74,11 +74,10 @@
 #' @param method Option for handling cases where RMST cannot be computed,
 #'   as proposed by Horiguchi and Uno (2020).
 #'   Options include:
-#'   * `2`: (default).
-#'   * `3`:
-#'   * `4`:
-#'   * `5`:
-#'   * `6`:
+#'   * `extend_to_tau`: extends the Kaplan-Meier plot horizontally to
+#'     tau (default).
+#'   * `switch_to_event`: switches the last censored observation to
+#'     the event observation.
 #' @param seed An integer seed for reproducibility (default is `123`).
 #'
 #' @examples
@@ -119,7 +118,7 @@
 #' # superiority test based on adjusted dRMST
 #' a1 <- rerandtest(
 #'   data = df, time = outcome, event = event, trt0 = trt0, cov = covmat,
-#'   rand = "minimization", p=0.7, rform = ~ c1 + c2 + c3,
+#'   rand = "minimization", p = 0.7, rform = ~ c1 + c2 + c3,
 #'   est = "adj_drmst", m = 500, tau = 30
 #' )
 #' print(a1)
@@ -133,7 +132,7 @@
 #' a2 <- rerandtest(
 #'   data = df, time = outcome, event = event, trt0 = trt0, cov = covmat,
 #'   margin = 2,
-#'   rand = "minimization", p=0.7, rform = ~ c1 + c2 + c3,
+#'   rand = "minimization", p = 0.7, rform = ~ c1 + c2 + c3,
 #'   est = "adj_drmst", m = 500, tau = 30
 #' )
 #' print(a2)
@@ -155,11 +154,14 @@ rerandtest <- function(data, time, event, trt0,
                        weight = c("n", "invvar", "equal", "mh"),
                        alternative = c("greater", "less", "two.sided", "all"),
                        use_z = FALSE, tau = NULL, rho = NULL, gamma = NULL,
-                       margin = 0, method = 2, seed = 123) {
+                       margin = 0,
+                       method = c("extend_to_tau", "switch_to_event"),
+                       seed = 123) {
   rand <- match.arg(rand)
   est <- match.arg(est)
   weight <- match.arg(weight)
   alternative <- match.arg(alternative)
+  method <- match.arg(method)
 
   args <- check_args(
     rform = rform,
@@ -202,8 +204,10 @@ rerandtest <- function(data, time, event, trt0,
     )
 
     res1 <- apply(trt1, 2, function(x) {
-      check <- check_rmst(time = time, event = event, arm = x, tau = tau,
-                          method = method)
+      check <- check_rmst(
+        time = time, event = event, arm = x, tau = tau,
+        method = method
+      )
       tmp_time <- check$time
       tmp_event <- check$event
       tmp_tau <- check$tau
@@ -303,20 +307,22 @@ rerandtest <- function(data, time, event, trt0,
   }
 
   if (est == "str_maxcombo") {
-    tmp <- MCtest(
+    tmp <- mctest(
       time = time, event = event, group = trt0,
+      alternative = alternative,
       rho = rho, gamma = gamma,
       strata = strata, ns = nstrata
     )
-    res0 <- list(z = tmp$maxz1, stat = NA_real_, se = NA_real_)
+    res0 <- list(z = tmp$mcz, stat = NA_real_, se = NA_real_)
 
     res1 <- apply(trt1, 2, function(x) {
-      tmp <- MCtest(
+      tmp <- mctest(
         time = time, event = event, group = x,
+        alternative = alternative,
         rho = rho, gamma = gamma,
         strata = strata, ns = nstrata
       )
-      list(z = tmp$maxz1, stat = NA_real_, se = NA_real_)
+      list(z = tmp$mcz, stat = NA_real_, se = NA_real_)
     })
   }
 

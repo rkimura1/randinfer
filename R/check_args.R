@@ -87,7 +87,6 @@ check_args <- function(
       margin <- 0
     }
   } else if (est == "str_logrank") {
-
     if (is.null(rho)) {
       rho <- 0
     }

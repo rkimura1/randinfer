@@ -25,7 +25,7 @@ rerandtest(
   rho = NULL,
   gamma = NULL,
   margin = 0,
-  method = 2,
+  method = c("extend_to_tau", "switch_to_event"),
   seed = 123
 )
 }
@@ -126,11 +126,10 @@ when \code{margin > 0}, it corresponds to a non-inferiority test.}
 as proposed by Horiguchi and Uno (2020).
 Options include:
 \itemize{
-\item \code{2}: (default).
-\item \code{3}:
-\item \code{4}:
-\item \code{5}:
-\item \code{6}:
+\item \code{extend_to_tau}: extends the Kaplan-Meier plot horizontally to
+tau (default).
+\item \code{switch_to_event}: switches the last censored observation to
+the event observation.
 }}
 
 \item{seed}{An integer seed for reproducibility (default is \code{123}).}
@@ -180,7 +179,7 @@ df <- data.frame(trt0, c1, c2, c3, event, outcome)
 # superiority test based on adjusted dRMST
 a1 <- rerandtest(
   data = df, time = outcome, event = event, trt0 = trt0, cov = covmat,
-  rand = "minimization", p=0.7, rform = ~ c1 + c2 + c3,
+  rand = "minimization", p = 0.7, rform = ~ c1 + c2 + c3,
   est = "adj_drmst", m = 500, tau = 30
 )
 print(a1)
@@ -194,7 +193,7 @@ rbci(
 a2 <- rerandtest(
   data = df, time = outcome, event = event, trt0 = trt0, cov = covmat,
   margin = 2,
-  rand = "minimization", p=0.7, rform = ~ c1 + c2 + c3,
+  rand = "minimization", p = 0.7, rform = ~ c1 + c2 + c3,
   est = "adj_drmst", m = 500, tau = 30
 )
 print(a2)

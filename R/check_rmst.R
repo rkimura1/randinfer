@@ -38,12 +38,12 @@ check_rmst <- function(time, event, arm, tau = NULL, method) {
         }
         if (event_t0max == 0) {
           case <- 1
-          if (method == 2) {
+          if (method == "extend_to_tau") {
             note <- "the KM plot in arm=0 was extended to tau (method 2)"
             i <- which(time == t0max & arm == 0 & event == 0)[1]
             tmp_time[i] <- tau
           }
-          if (method == 3) {
+          if (method == "switch_to_event") {
             note <- paste(
               "the longest censored time in arm = 0 was switched",
               "to an event (Method 3)"
@@ -60,19 +60,18 @@ check_rmst <- function(time, event, arm, tau = NULL, method) {
         }
         if (event_t1max == 0) {
           case <- 1
-          if (method == 2) {
+          if (method == "extend_to_tau") {
             note <- "the KM plot in arm=1 was extended to tau (method 2)"
             i <- which(time == t1max & arm == 1 & event == 0)[1]
             tmp_time[i] <- tau
           }
-          if (method == 3) {
+          if (method == "switch_to_event") {
             note <- paste(
               "the longest censored time in arm = 1 was switched",
               "to an event (Method 3)"
             )
             i <- which(time == t1max & arm == 1 & event == 0)[1]
             tmp_event[i] <- 1
-
           }
         }
       }
@@ -90,12 +89,12 @@ check_rmst <- function(time, event, arm, tau = NULL, method) {
         }
         if (event_t0max == 1 && event_t1max == 0) {
           case <- 1
-          if (method == 2) {
+          if (method == "extend_to_tau") {
             note <- "the KM plot in arm=1 was extended to tau (method 2)"
             i <- which(time == t1max & arm == 1 & event == 0)[1]
             tmp_time[i] <- tau
           }
-          if (method == 3) {
+          if (method == "switch_to_event") {
             note <- paste(
               "the longest censored time in arm = 1 was switched",
               "to an event (Method 3)"
@@ -107,12 +106,12 @@ check_rmst <- function(time, event, arm, tau = NULL, method) {
         }
         if (event_t0max == 0 && event_t1max == 1) {
           case <- 1
-          if (method == 2) {
+          if (method == "extend_to_tau") {
             note <- "the KM plot in arm=0 was extended to tau (method 2)"
             i <- which(time == t0max & arm == 0 & event == 0)[1]
             tmp_time[i] <- tau
           }
-          if (method == 3) {
+          if (method == "switch_to_event") {
             note <- paste(
               "the longest censored time in arm = 0 was switched",
               "to an event (Method 3)"
@@ -124,14 +123,14 @@ check_rmst <- function(time, event, arm, tau = NULL, method) {
         }
         if (event_t0max == 0 && event_t1max == 0) {
           case <- 1
-          if (method == 2) {
+          if (method == "extend_to_tau") {
             note <- "the KM plots were extended to tau (method 2)"
             i1 <- which(time == t1max & arm == 1 & event == 0)[1]
             i0 <- which(time == t0max & arm == 0 & event == 0)[1]
             tmp_time[i1] <- tau
             tmp_time[i0] <- tau
           }
-          if (method == 3) {
+          if (method == "switch_to_event") {
             note <- paste(
               "the longest censored time in both arms was switched",
               "to an event (Method 3)"
@@ -155,12 +154,12 @@ check_rmst <- function(time, event, arm, tau = NULL, method) {
         }
         if (event_t1max == 1 && event_t0max == 0) {
           case <- 1
-          if (method == 2) {
+          if (method == "extend_to_tau") {
             note <- "the KM plot in arm=0 was extended to tau (method 2)"
             i <- which(time == t0max & arm == 0 & event == 0)[1]
             tmp_time[i] <- tau
           }
-          if (method == 3) {
+          if (method == "switch_to_event") {
             note <- paste(
               "the longest censored time in arm = 0 was switched",
               "to an event (Method 3)"
@@ -172,12 +171,12 @@ check_rmst <- function(time, event, arm, tau = NULL, method) {
         }
         if (event_t1max == 0 && event_t0max == 1) {
           case <- 1
-          if (method == 2) {
+          if (method == "extend_to_tau") {
             note <- "the KM plot in arm=1 was extended to tau (method 2)"
             i <- which(time == t1max & arm == 1 & event == 0)[1]
             tmp_time[i] <- tau
           }
-          if (method == 3) {
+          if (method == "switch_to_event") {
             note <- paste(
               "the longest censored time in arm = 1 was switched",
               "to an event (Method 3)"
@@ -189,14 +188,14 @@ check_rmst <- function(time, event, arm, tau = NULL, method) {
         }
         if (event_t0max == 0 && event_t1max == 0) {
           case <- 1
-          if (method == 2) {
+          if (method == "extend_to_tau") {
             note <- "the KM plots were extended to tau (method 2)"
             i1 <- which(time == t1max & arm == 1 & event == 0)[1]
             i0 <- which(time == t0max & arm == 0 & event == 0)[1]
             tmp_time[i1] <- tau
             tmp_time[i0] <- tau
           }
-          if (method == 3) {
+          if (method == "switch_to_event") {
             note <- paste(
               "the longest censored time in both arms was switched",
               "to an event (Method 3)"

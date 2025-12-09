@@ -48,7 +48,7 @@ trtps <- function(formula, data, ntrt, p = 0.9) {
   mf <- model.frame(formula, data = data)
   vars <- attributes(mf)$names
   types <- attr(attributes(mf)$terms, "dataClasses")
-  for (i in 1:length(vars)) {
+  for (i in seq_along(vars)) {
     if (types[i] == "double") {
       mf[, vars[i]] <- as.integer(mf[, vars[i]])
       warning("numeric covariate \"", vars[i], "\" is converted to integer.")
