@@ -14,7 +14,7 @@ mctest <- function(time, event, group, rho = c(0, 1, 1, 0), alternative,
     for (i in 1:k) {
       zvec[i] <- logrank.test(
         time = time, event = event, group = group,
-        alternative = alternative, # z-value does not change
+        alternative = "greater", # z-value does not change
         rho = rho[i],
         gamma = gamma[i]
       )$test$z
@@ -31,7 +31,7 @@ mctest <- function(time, event, group, rho = c(0, 1, 1, 0), alternative,
   }
   # When there is only one event, for example, some elements of Z may be NA.
   if (!anyNA(zvec)) {
-    if (alternative == "two.sided") {
+    if (alternative == "two_sided") {
       mcz <- zvec[which.max(abs(zvec))]
     }
     if (alternative == "greater") {

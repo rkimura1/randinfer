@@ -32,13 +32,8 @@ print.rt_cate <- function(x, ...) {
     if (x$alternative == "less") {
       cat(sprintf("p-value for lower (one-sided): %.3f\n", x$pval))
     }
-    if (x$alternative == "two.sided") {
+    if (x$alternative == "two_sided") {
       cat(sprintf("p-value for two-sided: %.3f\n", x$pval))
-    }
-    if (x$alternative == "all") {
-      cat(sprintf("p-value for upper (one-sided): %.3f\n", x$pval["greater"]))
-      cat(sprintf("p-value for lower (one-sided): %.3f\n", x$pval["less"]))
-      cat(sprintf("p-value for two-sided: %.3f\n", x$pval["two.sided"]))
     }
   } else {
     cat("p-value for Garthwaite's method:", round(x$pval[1], 3), "\n")

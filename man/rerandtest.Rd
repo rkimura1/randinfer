@@ -14,12 +14,12 @@ rerandtest(
   cform = NULL,
   m = 10000,
   rand = c("simple", "strblock", "minimization"),
-  p,
-  bsize,
+  p = NULL,
+  bsize = NULL,
   est = c("adj_drmst", "str_drmst", "adj_loghr", "str_loghr", "str_maxcombo",
     "str_logrank"),
   weight = c("n", "invvar", "equal", "mh"),
-  alternative = c("greater", "less", "two.sided", "all"),
+  alternative = c("greater", "less", "two_sided"),
   use_z = FALSE,
   tau = NULL,
   rho = NULL,
@@ -64,7 +64,7 @@ This argument is used only when \code{rand = "ps"}.}
 \item{bsize}{A positive integer or a vector of positive integers specifying
 the block size(s). If a vector is provided, the block size for each block
 is randomly chosen from the vector. The actual block size is calculated as
-\code{ntrt * bsize}. This argument is used only when \code{rand = "strblock"}.}
+\code{2 * bsize}. This argument is used only when \code{rand = "strblock"}.}
 
 \item{est}{Character string specifying which test statistic to compute.
 Options include:
@@ -91,8 +91,7 @@ Options include:
 \itemize{
 \item \code{"greater"}: upper one-sided test.
 \item \code{"less"}: lower one-sided test.
-\item \code{"two.sided"}: two-sided test.
-\item \code{"all"}: returns all three p-values (upper, lower, and two-sided).
+\item \code{"two_sided"}: two-sided test.
 }}
 
 \item{use_z}{Logical; if \code{TRUE}, Z statistics are used for
@@ -113,7 +112,7 @@ both default to \code{0}, corresponding to the standard log-rank test.
 }}
 
 \item{margin}{A non-negative numeric value specifying the margin for
-the chosen estimand. Applicable only when \code{est} is one of
+the chosen estimand (default is 0). Applicable only when \code{est} is one of
 \code{"adj_drmst"}, \code{"str_drmst"}, \code{"adj_loghr"}, or \code{"str_loghr"}.
 The scale of the margin must match the scale of
 the selected estimand. For example, if \code{est = "adj_loghr"},
@@ -186,7 +185,7 @@ print(a1)
 # randomization-based 95\% confidence interval
 rbci(
   trt0 = trt0, trt1 = a1$rerand_trt1, rdist = a1$rdist, sobs = a1$estimate,
-  l.init = -30, u.init = 30
+  l_init = -30, u_init = 30
 )
 
 # non-inferiority test with margin = 2 based on adjusted dRMST

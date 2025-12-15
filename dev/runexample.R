@@ -1,4 +1,4 @@
-# デバッグ用、そのうちtestthat使うかも
+
 set.seed(1234)
 n <- 50
 # Generate covariates and treatment assignment
@@ -58,7 +58,7 @@ a <- rerandtest(
   alternative = "greater", margin = 0, use_z = TRUE, p = 0.7,
   est = "adj_loghr", m = 100
 )
-
+a
 a2 <- rerandtest(
   data = df, time = outcome, event = event, trt0 = trt0, cov = covmat,
   rand = "minimization", rform = ~ c1 + c2 + c3, cform = ~ c1 + c2,
@@ -68,12 +68,12 @@ a2 <- rerandtest(
 
 rbci(
   trt0 = trt0, trt1 = a$rerand_trt1, rdist = a$rdist, sobs = a$zstat, se_rdist = a$se_rdist,
-  l.init = -30, u.init = 30
+  l_init = -30, u_init = 30
 )
 
 rbci(
   trt0 = trt0, trt1 = a2$rerand_trt1, rdist = a2$rdist, sobs = a2$estimate, se_rdist = 1,
-  l.init = -30, u.init = 30
+  l_init = -30, u_init = 30
 )
 
 #
@@ -90,18 +90,75 @@ a <- rerandtest(
   alternative = "greater", margin = 0, use_z = TRUE, p = 0.7,
   est = "str_maxcombo", m = 100
 )
+a
 
-# rmst2(time=outcome, status=event, arm=trt0,
-#       tau=20, covariates=covmat)
-#
-# summary(coxph(Surv(outcome, event) ~ trt0 +
-#                         covmat$c1 + covmat$c2 + covmat$c3))$coefficients
-# summary(coxph(Surv(outcome, event) ~ trt0 + c1 + c2 + c3, data = covmat))$coefficients
+# survival plots
+library(survival)
+library(survminer)
+event <- c(1, 1, 1, 0)
+outcome <- c(1, 2, 3, 4)
+trt0 <- c(1, 1, 0, 0)
+df <- data.frame(outcome, event, trt0)
+ggsurvplot(survfit(Surv(outcome, event)~trt0, data=df),
+           title= "", xlab="", ylab="", censor=TRUE,
+           legend.title = "", legend=c(.8,.8), palette = "nejm")
+event <- c(1, 0, 1, 1)
+df <- data.frame(outcome, event, trt0)
+ggsurvplot(survfit(Surv(outcome, event)~trt0, data=df),
+           title= "", xlab="", ylab="", censor=TRUE,
+           legend.title = "", legend=c(.8,.8), palette = "nejm")
+event <- c(1, 0, 1, 0)
+df <- data.frame(outcome, event, trt0)
+ggsurvplot(survfit(Surv(outcome, event)~trt0, data=df),
+           title="", xlab="", ylab="", censor=TRUE,
+           legend.title = "",
+           legend=c(.8,.8), palette = "nejm")
+rmst2(time = outcome, status = event, arm = trt0, tau = 3, covariates = NULL)
+
+
+rmst2(time=outcome, status=event, arm=trt0,
+      tau=20, covariates=covmat)
+
+summary(coxph(Surv(outcome, event) ~ trt0 +
+                        covmat$c1 + covmat$c2 + covmat$c3))$coefficients
+summary(coxph(Surv(outcome, event) ~ trt0 + c1 + c2 + c3, data = covmat))$coefficients
+
+
+
+
+# Generate binary outcome
+h0 <- 0.3
+beta0 <- 0.1
+r <- 0.1
+p <- h0 + beta0 * trt0 + r * c1 + r * c2 + r * c3
+outcome <- rbinom(n = n, size = 1, prob = p)
+mean(outcome)
+df <- data.frame(trt0, c1, c2, c3, outcome)
+
+# superiority test based on adjusted risk diff
+rt_cate(
+  data = df, response = outcome, trt0 = trt0, cov = covmat, rand = "strblock",
+  rform = ~ c1 + c2 + c3, family = "gaussian", margin = 0, bsize = 4,
+  alternative = "greater", m = 100, use_z = TRUE
+)
+
+a <- rqlm(outcome ~ trt0 + c1 + c2 + c3, family=gaussian, data=NULL)["trt0","coef"]
+summary(glm(outcome ~ trt0 + c1 + c2 + c3, family = binomial, data=NULL))$coefficients
+
+rt_cate(data=df, response=outcome, trt0=trt0, cov=covmat, rand = "strblock",
+        rform=~c1+c2+c3, family="binomial", margin = 0, m=500)
+
+c <- rt_cate(response=outcome, trt0=trt0, cov=covmat, rand = "simple",
+             rform=~c1+c2+c3, family="poisson", margin = 0, m=200, zstat=TRUE)
+c
+d <- rt_cate(response=outcome, trt0=trt0, cov=covmat, rand = "simple",
+             rform=~c1+c2+c3, family="gaussian", margin = 0, m=200, zstat=TRUE)
+
 
 
 # # #
-# k <- rbci(trt0=trt0, trt1=a$rerand_trt1, rdist=a$rdist, l.init=-30, u.init=30,
-#      sobs=a$estimate, print.log=FALSE)
+# k <- rbci(trt0=trt0, trt1=a$rerand_trt1, rdist=a$rdist, l_init=-30, u_init=30,
+#      sobs=a$estimate, print_log=FALSE)
 
 # strata <- as.numeric(strata(covmat))
 
@@ -180,3 +237,4 @@ a <- rerandtest(
 #     a <- rerandtest(time=outcome, event=event, trt0=trt0, cov=covmat, rand = "strblock",
 #                     strat_formula=~c1+c2+c3, est="str_drmst", weight="equal", m=50, tau=20)  }
 # })
+

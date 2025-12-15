@@ -1,31 +1,3 @@
-# survival plots
-# library(survival)
-# library(survminer)
-
-# event <- c(1, 1, 1, 0)
-# outcome <- c(1, 2, 3, 4)
-# trt0 <- c(1, 1, 0, 0)
-# df <- data.frame(outcome, event, trt0)
-# ggsurvplot(survfit(Surv(outcome, event)~trt0, data=df),
-#           title= "", xlab="", ylab="", censor=TRUE,
-#           legend.title = "", legend=c(.8,.8), palette = "nejm")
-#
-# event <- c(1, 0, 1, 1)
-# df <- data.frame(outcome, event, trt0)
-# ggsurvplot(survfit(Surv(outcome, event)~trt0, data=df),
-#            title= "", xlab="", ylab="", censor=TRUE,
-#            legend.title = "", legend=c(.8,.8), palette = "nejm")
-#
-# event <- c(1, 0, 1, 0)
-# df <- data.frame(outcome, event, trt0)
-# ggsurvplot(survfit(Surv(outcome, event)~trt0, data=df),
-#            title= "", xlab="", ylab="", censor=TRUE,
-#            legend.title = "", legend=c(.8,.8), palette = "nejm")
-
-# rmst2(
-#   time = outcome, status = event,
-#   arm = trt0, tau = 3, covariates = NULL
-# )
 
 test_that("one arm", {
   event <- c(1, 1, 1, 1)

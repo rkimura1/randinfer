@@ -16,15 +16,15 @@
 #' @param se_rdist A numeric vector giving the standard errors of the `sobs`
 #'   vector, generated internally within [rerandtest()].
 #' @param alpha A numeric value indicating significance level (default = 0.05).
-#' @param l.init A numeric value for initial lower bound in bisection method.
-#' @param u.init A numeric value for initial upper bound in bisection method.
+#' @param l_init A numeric value for initial lower bound in bisection method.
+#' @param u_init A numeric value for initial upper bound in bisection method.
 #' @param maxiter A positive integer specifying the maximum number of
 #'   iterations (default is 20).
-#' @param print.log Logical; if TRUE, prints iteration logs.
+#' @param print_log Logical; if TRUE, prints iteration logs.
 #' @export
 rbci <- function(trt0, trt1, rdist, sobs, se_rdist = NULL,
-                 alpha = 0.05, l.init, u.init, maxiter = 20,
-                 print.log = FALSE) {
+                 alpha = 0.05, l_init, u_init, maxiter = 20,
+                 print_log = FALSE) {
   m <- length(rdist)
   chg_ratio <- apply(trt1, 2, function(x) {
     sumx <- sum(x)
@@ -32,33 +32,33 @@ rbci <- function(trt0, trt1, rdist, sobs, se_rdist = NULL,
   })
 
   # Upper limit of rbci
-  l <- l.init
-  u <- u.init
-  u.rdist <- rep(NA, m)
-  l.rdist <- rep(NA, m)
-  mid.rdist <- rep(NA, m)
-  l.pval <- 1
-  u.pval <- 0
+  l <- l_init
+  u <- u_init
+  u_rdist <- rep(NA, m)
+  l_rdist <- rep(NA, m)
+  mid_rdist <- rep(NA, m)
+  l_pval <- 1
+  u_pval <- 0
   iter1 <- 0
-  uconf.log <- list()
+  uconf_log <- list()
 
-  while (abs(l.pval - u.pval) >= 0.1 * alpha / 2) {
+  while (abs(l_pval - u_pval) >= 0.1 * alpha / 2) {
     mid <- (l + u) / 2
     iter1 <- iter1 + 1
-    u.rdist <- rdist + chg_ratio * u / se_rdist
-    l.rdist <- rdist + chg_ratio * l / se_rdist
-    mid.rdist <- rdist + chg_ratio * mid / se_rdist
-    u.pval <- sum((sobs - u.rdist) >= 0) / m
-    l.pval <- sum((sobs - l.rdist) >= 0) / m
-    mid.pval <- sum((sobs - mid.rdist) >= 0) / m
+    u_rdist <- rdist + chg_ratio * u / se_rdist
+    l_rdist <- rdist + chg_ratio * l / se_rdist
+    mid_rdist <- rdist + chg_ratio * mid / se_rdist
+    u_pval <- sum((sobs - u_rdist) >= 0) / m
+    l_pval <- sum((sobs - l_rdist) >= 0) / m
+    mid_pval <- sum((sobs - mid_rdist) >= 0) / m
 
-    uconf.log[[iter1]] <- c(
+    uconf_log[[iter1]] <- c(
       l = l, u = u, mid = mid,
-      l.pval = l.pval, u.pval = u.pval,
-      mid.pval = mid.pval
+      l_pval = l_pval, u_pval = u_pval,
+      mid_pval = mid_pval
     )
 
-    if (mid.pval < alpha / 2) {
+    if (mid_pval < alpha / 2) {
       u <- (l + u) / 2
     } else {
       l <- (l + u) / 2
@@ -72,33 +72,33 @@ rbci <- function(trt0, trt1, rdist, sobs, se_rdist = NULL,
   upper <- u
 
   # Lower limit of rbci
-  l <- l.init
-  u <- u.init
-  u.rdist <- rep(NA, m)
-  l.rdist <- rep(NA, m)
-  mid.rdist <- rep(NA, m)
-  l.pval <- 1
-  u.pval <- 0
+  l <- l_init
+  u <- u_init
+  u_rdist <- rep(NA, m)
+  l_rdist <- rep(NA, m)
+  mid_rdist <- rep(NA, m)
+  l_pval <- 1
+  u_pval <- 0
   iter2 <- 0
-  lconf.log <- list()
+  lconf_log <- list()
 
-  while (abs(u.pval - l.pval) >= 0.1 * alpha / 2) {
+  while (abs(u_pval - l_pval) >= 0.1 * alpha / 2) {
     mid <- (l + u) / 2
     iter2 <- iter2 + 1
-    u.rdist <- rdist + chg_ratio * u / se_rdist
-    l.rdist <- rdist + chg_ratio * l / se_rdist
-    mid.rdist <- rdist + chg_ratio * mid / se_rdist
-    u.pval <- sum((u.rdist - sobs) >= 0) / m
-    l.pval <- sum((l.rdist - sobs) >= 0) / m
-    mid.pval <- sum((mid.rdist - sobs) >= 0) / m
+    u_rdist <- rdist + chg_ratio * u / se_rdist
+    l_rdist <- rdist + chg_ratio * l / se_rdist
+    mid_rdist <- rdist + chg_ratio * mid / se_rdist
+    u_pval <- sum((u_rdist - sobs) >= 0) / m
+    l_pval <- sum((l_rdist - sobs) >= 0) / m
+    mid_pval <- sum((mid_rdist - sobs) >= 0) / m
 
-    lconf.log[[iter2]] <- c(
+    lconf_log[[iter2]] <- c(
       l = l, u = u, mid = mid,
-      l.pval = l.pval, u.pval = u.pval,
-      mid.pval = mid.pval
+      l_pval = l_pval, u_pval = u_pval,
+      mid_pval = mid_pval
     )
 
-    if (mid.pval > alpha / 2) {
+    if (mid_pval > alpha / 2) {
       u <- (l + u) / 2
     } else {
       l <- (l + u) / 2
@@ -119,9 +119,9 @@ rbci <- function(trt0, trt1, rdist, sobs, se_rdist = NULL,
   result$upper <- upper
   result$iter1 <- iter1
   result$iter2 <- iter2
-  result$lconf.log <- lconf.log
-  result$uconf.log <- uconf.log
-  result$print.log <- print.log
+  result$lconf_log <- lconf_log
+  result$uconf_log <- uconf_log
+  result$print_log <- print_log
 
   class(result) <- "rbci"
   result

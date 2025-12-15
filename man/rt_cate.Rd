@@ -13,10 +13,10 @@ rt_cate(
   cform = NULL,
   m = 10000,
   rand = c("simple", "strblock", "minimization"),
-  p = 0.7,
-  bsize = 4,
+  p,
+  bsize,
   family = c("gaussian", "poisson", "binomial"),
-  alternative = c("greater", "less", "two.sided", "all"),
+  alternative = c("greater", "less", "two_sided"),
   use_z = FALSE,
   margin = 0,
   seed = 123
@@ -49,14 +49,14 @@ Options include: \code{"simple"} (default), \code{"strblock"},
 and \code{"minimization"}.}
 
 \item{p}{A numeric value between 0 and 1 specifying the allocation
-probability for reducing the total imbalance under minimization
-(default is \code{0.9}). This argument is used only when
+probability for reducing the total imbalance under minimization.
+This argument is used only when
 \code{rand = "ps"}.}
 
 \item{bsize}{A positive integer or a vector of positive integers specifying
 the block size(s). If a vector is provided, the block size for each block
 is randomly chosen from the vector. The actual block size is calculated as
-\code{ntrt * bsize}. Default is \code{4}. This argument is used only when
+\code{ntrt * bsize}. This argument is used only when
 \code{rand = "strblock"}.}
 
 \item{family}{Character string specifying the family of distribution.
@@ -75,7 +75,6 @@ Options include:
 \item \code{"greater"}: upper one-sided test
 \item \code{"less"}: lower one-sided test
 \item \code{"two.sided"}: two-sided test
-\item \code{"all"}: returns all three p-values (upper, lower, and two-sided)
 }}
 
 \item{use_z}{Logical; if \code{TRUE}, Z statistics are used for
@@ -123,7 +122,8 @@ mean(outcome)
 # superiority test based on adjusted risk diff
 rt_cate(
   data = df, response = outcome, trt0 = trt0, cov = covmat,
-  rand = "strblock", rform = ~ c1 + c2 + c3, family = "gaussian", margin = 0,
+  rand = "strblock", bsize = 2,
+  rform = ~ c1 + c2 + c3, family = "gaussian", margin = 0,
   alternative = "greater", m = 500
 )
 }

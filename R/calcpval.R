@@ -31,11 +31,8 @@ calcpval <- function(use_z, res0, res1, margin, alternative,
     if (alternative == "less") {
       pval <- p_les
     }
-    if (alternative == "two.sided") {
+    if (alternative == "two_sided") {
       pval <- p_two
-    }
-    if (alternative == "all") {
-      pval <- c(greater = p_gre, less = p_les, two_sided = p_two)
     }
   }
 

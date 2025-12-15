@@ -12,10 +12,10 @@ rbci(
   sobs,
   se_rdist = NULL,
   alpha = 0.05,
-  l.init,
-  u.init,
+  l_init,
+  u_init,
   maxiter = 20,
-  print.log = FALSE
+  print_log = FALSE
 )
 }
 \arguments{
@@ -38,14 +38,14 @@ vector, generated internally within \code{\link[=rerandtest]{rerandtest()}}.}
 
 \item{alpha}{A numeric value indicating significance level (default = 0.05).}
 
-\item{l.init}{A numeric value for initial lower bound in bisection method.}
+\item{l_init}{A numeric value for initial lower bound in bisection method.}
 
-\item{u.init}{A numeric value for initial upper bound in bisection method.}
+\item{u_init}{A numeric value for initial upper bound in bisection method.}
 
 \item{maxiter}{A positive integer specifying the maximum number of
 iterations (default is 20).}
 
-\item{print.log}{Logical; if TRUE, prints iteration logs.}
+\item{print_log}{Logical; if TRUE, prints iteration logs.}
 }
 \description{
 This function implements the construction of randomization-based

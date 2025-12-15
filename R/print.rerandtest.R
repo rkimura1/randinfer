@@ -44,20 +44,46 @@ print.rerandtest <- function(x, ...) {
     if (x$alternative == "less") {
       cat(sprintf("p-value for lower (one-sided): %.3f\n", x$pval))
     }
-    if (x$alternative == "two.sided") {
+    if (x$alternative == "two_sided") {
       cat(sprintf("p-value for two-sided: %.3f\n", x$pval))
     }
     if (x$alternative == "all") {
       cat(sprintf("p-value for upper (one-sided): %.3f\n", x$pval["greater"]))
       cat(sprintf("p-value for lower (one-sided): %.3f\n", x$pval["less"]))
-      cat(sprintf("p-value for two-sided: %.3f\n", x$pval["two.sided"]))
+      cat(sprintf("p-value for two-sided: %.3f\n", x$pval["two_sided"]))
     }
   } else {
     cat("p-value for Garthwaite's method:", round(x$pval[1], 3), "\n")
     cat("p-value for simple method:", round(x$pval[2], 3), "\n")
   }
   cat("margin:", round(x$margin, 1), "\n")
+
+  if (x$rand == "simple") {
+    cat("randomization: simple 1:1", "\n")
+  }
+  if (x$rand == "strblock") {
+    cat(
+      "randomization: stratified block with an actual block size of", x$bsize * 2, "\n"
+    )
+  }
+  if (x$rand == "minimization") {
+    cat(
+      sprintf("randomization: minimization with p = %.3f", x$p),
+      "\n"
+    )
+  }
+  cat(
+    "stratification factors used in randomization:",
+    paste(deparse(x$rform), collapse = " "),
+    "\n"
+  )
+  cat(
+    "covariates adjusted in the analysis:",
+    paste(deparse(x$cform), collapse = " "),
+    "\n"
+  )
   cat("re-randomizations:", x$m, "\n")
+
   cat("Notes:\n")
   if (x$use_z == TRUE) {
     cat(

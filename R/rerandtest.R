@@ -29,7 +29,7 @@
 #' @param bsize A positive integer or a vector of positive integers specifying
 #'   the block size(s). If a vector is provided, the block size for each block
 #'   is randomly chosen from the vector. The actual block size is calculated as
-#'   `ntrt * bsize`. This argument is used only when `rand = "strblock"`.
+#'   `2 * bsize`. This argument is used only when `rand = "strblock"`.
 #' @param est Character string specifying which test statistic to compute.
 #'   Options include:
 #'   * `"adj_drmst"`: adjusted difference in RMST using IPCW (default).
@@ -48,8 +48,7 @@
 #'   Options include:
 #'   * `"greater"`: upper one-sided test.
 #'   * `"less"`: lower one-sided test.
-#'   * `"two.sided"`: two-sided test.
-#'   * `"all"`: returns all three p-values (upper, lower, and two-sided).
+#'   * `"two_sided"`: two-sided test.
 #' @param use_z Logical; if `TRUE`, Z statistics are used for
 #'   re-randomization test and returned instead of estimates
 #'   (default is `FALSE`).
@@ -63,7 +62,7 @@
 #'   * If `est` is `"str_maxcombo"`, the default values are
 #'     `rho = c(0, 1, 1, 0)` and `gamma = c(0, 0, 1, 1)`.
 #' @param margin A non-negative numeric value specifying the margin for
-#'   the chosen estimand. Applicable only when `est` is one of
+#'   the chosen estimand (default is 0). Applicable only when `est` is one of
 #'   `"adj_drmst"`, `"str_drmst"`, `"adj_loghr"`, or `"str_loghr"`.
 #'   The scale of the margin must match the scale of
 #'   the selected estimand. For example, if `est = "adj_loghr"`,
@@ -125,7 +124,7 @@
 #' # randomization-based 95% confidence interval
 #' rbci(
 #'   trt0 = trt0, trt1 = a1$rerand_trt1, rdist = a1$rdist, sobs = a1$estimate,
-#'   l.init = -30, u.init = 30
+#'   l_init = -30, u_init = 30
 #' )
 #'
 #' # non-inferiority test with margin = 2 based on adjusted dRMST
@@ -142,17 +141,16 @@
 #' hist(a2$ninf_rdist1) # modified GW method
 #' hist(a2$ninf_rdist2, add = TRUE) # simple method
 #' @export
-rerandtest <- function(data, time, event, trt0,
-                       cov, rform, cform = NULL,
-                       m = 10000,
+rerandtest <- function(data, time, event, trt0, cov,
+                       rform, cform = NULL, m = 10000,
                        rand = c("simple", "strblock", "minimization"),
-                       p, bsize,
+                       p = NULL, bsize = NULL,
                        est = c(
                          "adj_drmst", "str_drmst", "adj_loghr", "str_loghr",
                          "str_maxcombo", "str_logrank"
                        ),
                        weight = c("n", "invvar", "equal", "mh"),
-                       alternative = c("greater", "less", "two.sided", "all"),
+                       alternative = c("greater", "less", "two_sided"),
                        use_z = FALSE, tau = NULL, rho = NULL, gamma = NULL,
                        margin = 0,
                        method = c("extend_to_tau", "switch_to_event"),
@@ -361,6 +359,9 @@ rerandtest <- function(data, time, event, trt0,
 
   result <- list()
   result$estimand <- est
+  result$rand <- rand
+  result$p <- if (!is.null(p)) p else NA_character_
+  result$bsize <- if (!is.null(bsize)) bsize else NA_real_
   result$rform <- rform
   result$cform <- cform
   result$tau <- if (!is.null(tau)) tau else NA_real_
