@@ -25,7 +25,8 @@ rerandtest(
   rho = NULL,
   gamma = NULL,
   margin = 0,
-  method = c("extend_to_tau", "switch_to_event"),
+  handling_rerand = c("extend_to_tau", "switch_to_event"),
+  handling_obs = c("none", "extend_to_tau", "switch_to_event"),
   seed = 123
 )
 }
@@ -121,12 +122,22 @@ the margin must be on the Z-statistic scale.
 When \code{margin = 0}, the procedure corresponds to a superiority test;
 when \code{margin > 0}, it corresponds to a non-inferiority test.}
 
-\item{method}{Option for handling cases where RMST cannot be computed,
-as proposed by Horiguchi and Uno (2020).
+\item{handling_rerand}{Option for handling cases where RMST cannot be
+computed in re-randomized datasets, as proposed by Horiguchi and Uno (2020).
 Options include:
 \itemize{
-\item \code{extend_to_tau}: extends the Kaplan-Meier plot horizontally to
-tau (default).
+\item \code{extend_to_tau}: extends the right tail of Kaplan-Meier plot
+horizontally to tau (default).
+\item \code{switch_to_event}: switches the last censored observation to
+the event observation.
+}}
+
+\item{handling_obs}{Option for handling cases where RMST cannot be computed
+in the observed dataset.
+\itemize{
+\item \code{none}: do not apply any special handling (default).
+\item \code{extend_to_tau}: extends the right tail of Kaplan-Meier plot
+horizontally to tau (default).
 \item \code{switch_to_event}: switches the last censored observation to
 the event observation.
 }}

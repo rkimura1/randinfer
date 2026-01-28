@@ -66,7 +66,7 @@ test_that("tau is required for dRMST-based estimators", {
   )
 })
 
-test_that("tau must be numeric scalar and within observed time", {
+test_that("tau must be numeric scalar", {
   expect_error(
     check_args(
       rform = NULL,
@@ -81,21 +81,6 @@ test_that("tau must be numeric scalar and within observed time", {
       time = 1:10
     ),
     "`tau` must be a single numeric value",
-  )
-  expect_error(
-    check_args(
-      rform = NULL,
-      cform = NULL,
-      est = "str_drmst",
-      tau = 20,
-      rho = NULL,
-      gamma = NULL,
-      margin = 0,
-      use_z = FALSE,
-      trt0 = c(0, 1),
-      time = 1:10
-    ),
-    "`tau` must be less than or equal to the maximum observed time",
   )
 })
 

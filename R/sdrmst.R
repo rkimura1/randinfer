@@ -2,17 +2,27 @@
 #' This function uses \link[survRM2]{rmst2} to compute dRMST.
 #' @keywords internal
 #' @importFrom survRM2 rmst2
-sdrmst <- function(time, event, group, strata, ns, tau, weight, method) {
+sdrmst <- function(time, event, group, strata, ns, tau, weight, handling) {
   drmst <- rep(NA, ns)
   drmst_var <- rep(NA, ns)
   case <- rep(NA, ns)
   note <- rep(NA, ns)
   nlos <- rep(0, ns)
 
+  if (handling == "none" && max(time) < tau) {
+    cli::cli_abort(
+      c(
+        "`tau` must be less than or equal to the maximum observed time
+          ({max(time)}).",
+        "x" = "`tau` is {tau}."
+      )
+    )
+  }
+
   for (k in 1:ns) {
     check <- check_rmst(
       time = time[strata == k], event = event[strata == k],
-      arm = group[strata == k], tau = tau, method = method
+      arm = group[strata == k], tau = tau, handling = handling
     )
     case[k] <- check$case
     note[k] <- check$note
@@ -56,7 +66,9 @@ sdrmst <- function(time, event, group, strata, ns, tau, weight, method) {
   sdrmst <- sum(ws * drmst, na.rm = TRUE) / sumws
   z <- sdrmst / se
   out <- list(
-    sdrmst = sdrmst, se = se, z = z, ws = ws, nlos = nlos,
+    sdrmst = sdrmst, se = se, z = z,
+    sub_drmst = drmst, sub_se = sqrt(drmst_var),
+    ws = ws, nlos = nlos,
     case = case, note = note
   )
   out

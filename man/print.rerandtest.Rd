@@ -4,10 +4,13 @@
 \alias{print.rerandtest}
 \title{Print method to summarize the results from \code{rerandtest}}
 \usage{
-\method{print}{rerandtest}(x, ...)
+\method{print}{rerandtest}(x, pdigit = 3, ...)
 }
 \arguments{
 \item{x}{An object of class \code{rerandtest}.}
+
+\item{pdigit}{A non-negative integer specifying the number of digits after
+the decimal point for printing p-values (default is 3).}
 
 \item{...}{Further arguments passed to or from other methods.}
 }

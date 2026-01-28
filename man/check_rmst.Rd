@@ -4,7 +4,7 @@
 \alias{check_rmst}
 \title{Internal function to check whether dRMST is estimable}
 \usage{
-check_rmst(time, event, arm, tau = NULL, method)
+check_rmst(time, event, arm, tau = NULL, handling)
 }
 \description{
 If not, one or both Kaplan–Meier curves are extended horizontally up to

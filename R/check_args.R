@@ -34,17 +34,6 @@ check_args <- function(
       cli::cli_abort("`tau` must be a single numeric value.")
     }
 
-    if (max(time) < tau) {
-      print(tau)
-
-      cli::cli_abort(
-        c(
-          "`tau` must be less than or equal to the maximum observed time
-          ({max(time)}).",
-          "x" = "`tau` is {tau}."
-        )
-      )
-    }
     if (sum(trt0 == 1) == 0 || sum(trt0 == 0) == 0) {
       cli::cli_abort("at least one group does not contain any subjects.")
     }

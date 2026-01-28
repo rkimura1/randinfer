@@ -5,7 +5,7 @@ test_that("one arm", {
   trt0 <- c(1, 1, 1, 1)
   out <- check_rmst(
     time = outcome, event = event,
-    arm = trt0, tau = 1, method = "extend_to_tau"
+    arm = trt0, tau = 1, handling_rerand = "extend_to_tau"
   )
   expect_equal(out$case, 3)
   expect_equal(out$time, outcome)

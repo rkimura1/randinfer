@@ -70,11 +70,18 @@
 #'   the margin must be on the Z-statistic scale.
 #'   When `margin = 0`, the procedure corresponds to a superiority test;
 #'   when `margin > 0`, it corresponds to a non-inferiority test.
-#' @param method Option for handling cases where RMST cannot be computed,
-#'   as proposed by Horiguchi and Uno (2020).
+#' @param handling_rerand Option for handling cases where RMST cannot be
+#'   computed in re-randomized datasets, as proposed by Horiguchi and Uno (2020).
 #'   Options include:
-#'   * `extend_to_tau`: extends the Kaplan-Meier plot horizontally to
-#'     tau (default).
+#'   * `extend_to_tau`: extends the right tail of Kaplan-Meier plot
+#'     horizontally to tau (default).
+#'   * `switch_to_event`: switches the last censored observation to
+#'     the event observation.
+#' @param handling_obs Option for handling cases where RMST cannot be computed
+#'   in the observed dataset.
+#'   * `none`: do not apply any special handling (default).
+#'   * `extend_to_tau`: extends the right tail of Kaplan-Meier plot
+#'     horizontally to tau (default).
 #'   * `switch_to_event`: switches the last censored observation to
 #'     the event observation.
 #' @param seed An integer seed for reproducibility (default is `123`).
@@ -153,13 +160,17 @@ rerandtest <- function(data, time, event, trt0, cov,
                        alternative = c("greater", "less", "two_sided"),
                        use_z = FALSE, tau = NULL, rho = NULL, gamma = NULL,
                        margin = 0,
-                       method = c("extend_to_tau", "switch_to_event"),
+                       handling_rerand = c("extend_to_tau", "switch_to_event"),
+                       handling_obs = c(
+                         "none", "extend_to_tau", "switch_to_event"
+                       ),
                        seed = 123) {
   rand <- match.arg(rand)
   est <- match.arg(est)
   weight <- match.arg(weight)
   alternative <- match.arg(alternative)
-  method <- match.arg(method)
+  handling_obs <- match.arg(handling_obs)
+  handling_rerand <- match.arg(handling_rerand)
 
   args <- check_args(
     rform = rform,
@@ -192,27 +203,36 @@ rerandtest <- function(data, time, event, trt0, cov,
   )
 
   if (est == "adj_drmst") {
+    check0 <- check_rmst(
+      time = time, event = event, arm = trt0, tau = tau,
+      handling = handling_obs
+    )
+    tmp_time0 <- check0$time
+    tmp_event0 <- check0$event
+    tmp_tau0 <- check0$tau
     tmp <- rmst2(
-      time = time, status = event, arm = trt0,
-      tau = tau, covariates = subcov
+      time = tmp_time0, status = tmp_event0, arm = trt0,
+      tau = tmp_tau0, covariates = subcov
     )$RMST.difference.adjusted
+
     res0 <- list(
       z = tmp["arm", "z"], stat = tmp["arm", "coef"],
       se = tmp["arm", "se(coef)"]
     )
 
     res1 <- apply(trt1, 2, function(x) {
-      check <- check_rmst(
+      check1 <- check_rmst(
         time = time, event = event, arm = x, tau = tau,
-        method = method
+        handling = handling_rerand
       )
-      tmp_time <- check$time
-      tmp_event <- check$event
-      tmp_tau <- check$tau
+      tmp_time1 <- check1$time
+      tmp_event1 <- check1$event
+      tmp_tau1 <- check1$tau
       tmp <- rmst2(
-        time = tmp_time, status = tmp_event, arm = x,
-        tau = tmp_tau, covariates = subcov
+        time = tmp_time1, status = tmp_event1, arm = x,
+        tau = tmp_tau1, covariates = subcov
       )$RMST.difference.adjusted
+
       list(
         z = tmp["arm", "z"], stat = tmp["arm", "coef"],
         se = tmp["arm", "se(coef)"]
@@ -224,25 +244,20 @@ rerandtest <- function(data, time, event, trt0, cov,
     tmp <- sdrmst(
       time = time, event = event, group = trt0,
       strata = strata, ns = nstrata, tau = tau, weight = weight,
-      method = method
+      handling = handling_obs
     )
     res0 <- list(z = tmp$z, stat = tmp$sdrmst, se = tmp$se)
+    sub_estimate <- tmp$sub_drmst
+    sub_se <- tmp$sub_se
     case_trt0 <- tmp$case
     note_trt0 <- tmp$note
     nlos_trt0 <- tmp$nlos
-    if (sum(nlos_trt0) != 0) {
-      cli::cli_warn(
-        "In the observed dataset, dRMST could not be calculated in some strata,
-        resulting in data exclusion ({.val {sum(nlos_trt0)}}
-        subjects in total)."
-      )
-    }
 
     res1 <- apply(trt1, 2, function(x) {
       tmp <- sdrmst(
         time = time, event = event, group = x,
         strata = strata, ns = nstrata, tau = tau, weight = weight,
-        method = method
+        handling = handling_rerand
       )
       list(
         z = tmp$z, stat = tmp$sdrmst, se = tmp$se, nlos = tmp$nlos,
@@ -358,6 +373,7 @@ rerandtest <- function(data, time, event, trt0, cov,
   )
 
   result <- list()
+  result$n <- n
   result$estimand <- est
   result$rand <- rand
   result$p <- if (!is.null(p)) p else NA_character_
@@ -367,6 +383,8 @@ rerandtest <- function(data, time, event, trt0, cov,
   result$tau <- if (!is.null(tau)) tau else NA_real_
   result$use_z <- use_z
   result$weight <- if (est == "str_drmst") weight else NA_character_
+  result$handling_obs <- if (!is.null(handling_obs)) handling_obs else NA_character_
+  result$handling_rerand <- if (!is.null(handling_rerand)) handling_rerand else NA_character_
   result$m <- m
   result$rho <- if (!is.null(rho)) rho else NA_real_
   result$gamma <- if (!is.null(gamma)) gamma else NA_real_
@@ -386,6 +404,8 @@ rerandtest <- function(data, time, event, trt0, cov,
   result$nstrata <- nstrata
 
   if (est == "str_drmst") {
+    result$sub_estimate <- sub_estimate
+    result$sub_se <- sub_se
     result$nlos_trt0 <- nlos_trt0
     result$nlos_trt1 <- nlos_trt1
     result$note_trt0 <- note_trt0

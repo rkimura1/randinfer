@@ -31,11 +31,30 @@ event <- ifelse(ctime < etime, 0, 1)
 df <- data.frame(trt0, c1, c2, c3, event, outcome)
 covmat <- data.frame(c1, c2, c3)
 
+library(survival)
+library(survminer)
+ggsurvplot(survfit(Surv(outcome, event)~trt0, data=df),
+           title= "", xlab="", ylab="", censor=TRUE,
+           legend.title = "", legend=c(.8,.8), palette = "nejm")
+
+
+a <- rerandtest(
+  data = df, time = outcome, event = event, trt0 = trt0, cov = covmat,
+  rand = "minimization", rform = ~ c1 + c2 + c3, cform = ~ c1 + c2, tau = 20,
+  alternative = "less", margin = 0, weight = "n", p = 0.7, handling_obs = "extend_to_tau",
+  handling_rerand = "extend_to_tau",
+  est = "str_drmst", m = 50)
+a
+a$case_trt1
+
 
 # superiority test based on adjusted dRMST
-# a1 <- rerandtest(data=df, time=outcome, event=event, trt0=trt0, cov=covmat,
-#                  rand="minimization", rform=~c1+c2+c3, cform=~c1,
-#                  est="adj_drmst", w="equal", m=500, tau=20)
+rerandtest(
+  data = df, time = outcome, event = event, trt0 = trt0, cov = covmat,
+  rand = "minimization", rform = ~ c1 + c2 + c3, cform = ~ c1 + c2,
+  alternative = "greater", margin = 0, use_z = TRUE, p = 0.7, tau = 50,
+  est = "adj_drmst", m = 100
+)
 # print(a1)
 # randomization-based 95% confidence interval
 # rbci(trt0=trt0, trt1=a1$rerand_trt1, rdist=a1$rdist, sobs=a1$estimate,
@@ -52,6 +71,8 @@ covmat <- data.frame(c1, c2, c3)
 # hist(a2$ninf_rdist1) # modified GW method
 # hist(a2$ninf_rdist2, add=TRUE) # simple method
 #
+
+
 a <- rerandtest(
   data = df, time = outcome, event = event, trt0 = trt0, cov = covmat,
   rand = "minimization", rform = ~ c1 + c2 + c3, cform = ~ c1 + c2,
@@ -77,12 +98,19 @@ rbci(
 )
 
 #
+a <- rerandtest(
+  data = df, time = outcome, event = event, trt0 = trt0, cov = covmat,
+  rand = "minimization", rform = ~ c1 + c2 + c3, cform = ~ c1 + c2 + c3, tau = 1000,
+  alternative = "less", margin = 0, weight = "mh", p = 0.7, handling_obs = "extend_to_tau",
+  est = "str_drmst", m = 50)
+a
 rerandtest(
   data = df, time = outcome, event = event, trt0 = trt0, cov = covmat,
-  rand = "minimization", rform = ~ c1 + c2 + c3, cform = ~ c1 + c2, tau = 30,
-  alternative = "less", margin = 0, weight = "mh", p = 0.7,
-  est = "str_drmst", m = 50, method = 3
-)
+  rand = "minimization", rform = ~ c1 + c2 + c3, cform = ~ c1 + c2, tau = 20,
+  alternative = "less", margin = 0, weight = "mh", p = 0.7, handling_obs = "extend_to_tau",
+  est = "str_drmst", m = 50)
+
+
 
 a <- rerandtest(
   data = df, time = outcome, event = event, trt0 = trt0, cov = covmat,
@@ -91,6 +119,9 @@ a <- rerandtest(
   est = "str_maxcombo", m = 100
 )
 a
+
+
+as.numeric(strata(covmat))
 
 # survival plots
 library(survival)
@@ -238,3 +269,21 @@ d <- rt_cate(response=outcome, trt0=trt0, cov=covmat, rand = "simple",
 #                     strat_formula=~c1+c2+c3, est="str_drmst", weight="equal", m=50, tau=20)  }
 # })
 
+
+# 推定失敗時のnの除外割合
+tab <- table(x$strata)
+ratio <- rowMeans(x$nlos_trt1) / (as.numeric(tab) * x$m)
+names(ratio) <- names(tab)
+pos <- which(ratio != 0)
+if (length(pos) > 0) {
+  per_stratum <- sprintf(
+    "%.*g%% in stratum %s",
+    1, 100 * ratio[pos],
+    names(ratio)[pos]
+  )
+  cli::cli_text(
+    "- In the re-randomized datasets, the average proportion of
+        excluded subjects (because dRMST could not be calculated) was
+        {cli::cli_vec(per_stratum)}."
+  )
+}
