@@ -4,7 +4,7 @@
 \alias{check_args}
 \title{Internal function to initial check arguments}
 \usage{
-check_args(rform, cform, est, tau, rho, gamma, margin, use_z, trt0, time)
+check_args(rform, cform, margin)
 }
 \description{
 Internal function to initial check arguments

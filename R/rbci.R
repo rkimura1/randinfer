@@ -22,14 +22,19 @@
 #'   iterations (default is 20).
 #' @param print_log Logical; if TRUE, prints iteration logs.
 #' @export
-rbci <- function(trt0, trt1, rdist, sobs, se_rdist = NULL,
+rbci <- function(trt0, res0, rt, use_z = TRUE,
                  alpha = 0.05, l_init, u_init, maxiter = 20,
                  print_log = FALSE) {
+  if (isTRUE(use_z)){
+    sobs <- res0$z
+    rdist <- rt$z_trt1
+  } else {
+    sobs <- res0$stat
+    rdist <- rt$est_trt1
+  }
+
   m <- length(rdist)
-  chg_ratio <- apply(trt1, 2, function(x) {
-    sumx <- sum(x)
-    sum(x - trt0 == 1) / sumx + sum(x - trt0 == -1) / (length(trt0) - sumx)
-  })
+  chg_ratio <- rt$chg_ratio
 
   # Upper limit of rbci
   l <- l_init
@@ -45,9 +50,9 @@ rbci <- function(trt0, trt1, rdist, sobs, se_rdist = NULL,
   while (abs(l_pval - u_pval) >= 0.1 * alpha / 2) {
     mid <- (l + u) / 2
     iter1 <- iter1 + 1
-    u_rdist <- rdist + chg_ratio * u / se_rdist
-    l_rdist <- rdist + chg_ratio * l / se_rdist
-    mid_rdist <- rdist + chg_ratio * mid / se_rdist
+    u_rdist <- rdist + chg_ratio * u
+    l_rdist <- rdist + chg_ratio * l
+    mid_rdist <- rdist + chg_ratio * mid
     u_pval <- sum((sobs - u_rdist) >= 0) / m
     l_pval <- sum((sobs - l_rdist) >= 0) / m
     mid_pval <- sum((sobs - mid_rdist) >= 0) / m
@@ -69,7 +74,12 @@ rbci <- function(trt0, trt1, rdist, sobs, se_rdist = NULL,
     }
   }
 
-  upper <- u
+  if (isTRUE(use_z)){
+    upper <- u * res0$se
+  } else {
+    upper <- u
+  }
+
 
   # Lower limit of rbci
   l <- l_init
@@ -85,9 +95,9 @@ rbci <- function(trt0, trt1, rdist, sobs, se_rdist = NULL,
   while (abs(u_pval - l_pval) >= 0.1 * alpha / 2) {
     mid <- (l + u) / 2
     iter2 <- iter2 + 1
-    u_rdist <- rdist + chg_ratio * u / se_rdist
-    l_rdist <- rdist + chg_ratio * l / se_rdist
-    mid_rdist <- rdist + chg_ratio * mid / se_rdist
+    u_rdist <- rdist + chg_ratio * u
+    l_rdist <- rdist + chg_ratio * l
+    mid_rdist <- rdist + chg_ratio * mid
     u_pval <- sum((u_rdist - sobs) >= 0) / m
     l_pval <- sum((l_rdist - sobs) >= 0) / m
     mid_pval <- sum((mid_rdist - sobs) >= 0) / m
@@ -109,12 +119,17 @@ rbci <- function(trt0, trt1, rdist, sobs, se_rdist = NULL,
     }
   }
 
-  lower <- l
+  if (isTRUE(use_z)){
+    lower <- l * res0$se
+  } else {
+    lower <- l
+  }
 
   result <- list()
   result$alpha <- alpha
   result$m <- m
   result$chg_ratio <- chg_ratio
+  result$estimate <- res0$stat
   result$lower <- lower
   result$upper <- upper
   result$iter1 <- iter1
@@ -122,6 +137,7 @@ rbci <- function(trt0, trt1, rdist, sobs, se_rdist = NULL,
   result$lconf_log <- lconf_log
   result$uconf_log <- uconf_log
   result$print_log <- print_log
+  result$use_z <- use_z
 
   class(result) <- "rbci"
   result

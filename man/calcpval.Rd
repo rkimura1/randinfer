@@ -4,7 +4,7 @@
 \alias{calcpval}
 \title{Internal function to calculate pvalues.}
 \usage{
-calcpval(use_z, res0, res1, margin, alternative, chg_ratio)
+calcpval(trt1, trt0, res0, res1, margin, alternative)
 }
 \description{
 Internal function to calculate pvalues.

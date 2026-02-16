@@ -1,17 +1,22 @@
-
-set.seed(1234)
-n <- 50
+set.seed(12345)
+n <- 100
 # Generate covariates and treatment assignment
 c1 <- sample(c(1, 0), n, replace = TRUE, prob = c(2 / 3, 1 / 3))
 c2 <- sample(c(1, 0), n, replace = TRUE, prob = c(2 / 3, 1 / 3))
 c3 <- sample(c(1, 0), n, replace = TRUE, prob = c(1 / 3, 2 / 3))
-trt0 <- trtps(~ c1 + c2 + c3, data = data.frame(c1, c2, c3), ntrt = 2, p = 0.7)
-# trt0 <- sbrand(~ c1 + c2 + c3, data = data.frame(c1, c2, c3), ntrt = 2, bsize = 2)
+covdf <- data.frame(c1, c2, c3)
+covmat <- cbind(c1, c2, c3)
+
+trt0 <- trtps(~ c1 + c2 + c3,
+              data = covdf,
+              ntrt = 2,
+              p = 0.7
+)
 
 # Simulate survival time
-beta0 <- 0.5
-beta1 <- 0.5
-r <- -1
+beta0 <- -0.5
+beta1 <- -0.5
+r <- -0.5
 eps <- 0
 lam0 <- 0.4 * exp(beta0 * trt0 + r * c1 + r * c2 + r * c3)
 lam1 <- 0.4 * exp(beta1 * trt0 + r * c1 + r * c2 + r * c3)
@@ -28,9 +33,8 @@ for (j in 1:n) {
 ctime <- runif(n, min = 20, max = 40)
 outcome <- ifelse(ctime < etime, ctime, etime)
 event <- ifelse(ctime < etime, 0, 1)
-df <- data.frame(trt0, c1, c2, c3, event, outcome)
-covmat <- data.frame(c1, c2, c3)
 
+df <- data.frame(trt0, c1, c2, c3, event, outcome)
 library(survival)
 library(survminer)
 ggsurvplot(survfit(Surv(outcome, event)~trt0, data=df),
@@ -38,42 +42,73 @@ ggsurvplot(survfit(Surv(outcome, event)~trt0, data=df),
            legend.title = "", legend=c(.8,.8), palette = "nejm")
 
 
-a <- rerandtest(
-  data = df, time = outcome, event = event, trt0 = trt0, cov = covmat,
-  rand = "minimization", rform = ~ c1 + c2 + c3, cform = ~ c1 + c2, tau = 20,
-  alternative = "less", margin = 0, weight = "n", p = 0.7, handling_obs = "extend_to_tau",
-  handling_rerand = "extend_to_tau",
-  est = "str_drmst", m = 50)
-a
-a$case_trt1
-
-
-# superiority test based on adjusted dRMST
-rerandtest(
-  data = df, time = outcome, event = event, trt0 = trt0, cov = covmat,
-  rand = "minimization", rform = ~ c1 + c2 + c3, cform = ~ c1 + c2,
-  alternative = "greater", margin = 0, use_z = TRUE, p = 0.7, tau = 50,
-  est = "adj_drmst", m = 100
+# superiority test based on dRMST adjusted by IPCW approach.
+a1 <- rtrmst(
+  time = outcome, event = event, trt0 = trt0, covdf = covdf,
+  rand = "minimization", p = 0.7, m = 100,
+  cov_adj = "reg",
+  rform = ~ c1 + c2 + c3,
+  tau = 30
 )
-# print(a1)
+print(a1)
+a1$rt
+
 # randomization-based 95% confidence interval
-# rbci(trt0=trt0, trt1=a1$rerand_trt1, rdist=a1$rdist, sobs=a1$estimate,
-#      l.init=-30, u.init=30)
-#
-# non-inferiority test with margin = 2 based on stratified dRMST using inverse-variance weights
-# a2 <- rerandtest(data=df, time=outcome, event=event, trt0=trt0, cov=covmat, margin=2,
-#                  rand="minimization", rform=~c1+c2+c3, cform=~c1,
-#                  est="adj_drmst", w="invvar", m=500, tau=20)
-# print(a2)
-#
+rbci(
+  trt0 = trt0,
+  rt = rt,
+  res0 = res0,
+  use_z = TRUE,
+  l_init = -30, u_init = 30
+)
+
+# superiority test based on stratified dRMST with sample size weights.
+a2 <- rtrmst(
+  time = outcome, event = event, trt0 = trt0, covdf = covdf,
+  rand = "minimization", p = 0.7, m = 100,
+  cov_adj = "str",
+  rform = ~ c1 + c2 + c3,
+  handling_obs = "extend_to_tau",
+  tau = 30, weight = "n"
+)
+print(a2)
+
+# non-inferiority test with margin = 2 based on adjusted dRMST
+a3 <- rtrmst(
+  time = outcome, event = event, trt0 = trt0, covdf = covdf,
+  margin = 2,
+  rand = "minimization", p = 0.7, rform = ~ c1 + c2 + c3,
+  cov_adj = "reg", m = 100, tau = 30
+)
+print(a3)
+
 # check the re-randomization distributions
-# hist(a1$rdist)
-# hist(a2$ninf_rdist1) # modified GW method
-# hist(a2$ninf_rdist2, add=TRUE) # simple method
-#
+hist(a1$rdist)
+hist(a2$rdist)
+hist(a3$ninf_rdist1) # modified GW method
+hist(a3$ninf_rdist2, add = TRUE) # simple method
 
 
-a <- rerandtest(
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+a <- rtlogrank(
   data = df, time = outcome, event = event, trt0 = trt0, cov = covmat,
   rand = "minimization", rform = ~ c1 + c2 + c3, cform = ~ c1 + c2,
   alternative = "greater", margin = 0, use_z = TRUE, p = 0.7,

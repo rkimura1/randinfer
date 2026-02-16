@@ -53,7 +53,7 @@ print.rerandtest <- function(x, pdigit = 3, ...) {
       has_na <- any(is.na(x$sub_estimate))
 
       if (has_na) {
-        cat("* excluded from dRMST calculation: one treatment arm had no subjects\n")
+        cat("Note: excluded from dRMST calculation (NA): one treatment arm had no subjects\n")
       }
 
     }
