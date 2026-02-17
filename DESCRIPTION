@@ -1,11 +1,11 @@
 Package: rerand
-Title: Inference based on the re-randomization test for the survival outcome
-Version: 0.2.1
+Title: Inference based on the re-randomization test
+Version: 0.3.0
 Authors@R: 
     c(person("Ryusei", "Kimura", , "kimura.ryusei1@gmail.com", role = c("aut", "cre")),
     person("Kengo", "Nagashima", role = "aut"),
     person("Shogo", "Nomura", role = "aut"))
-Description: This package performs superiority and non-inferiority testing based on rerandomization tests for survival outcomes in randomized controlled trials using minimization method. It supports a variety of test statistics, including the difference in restricted mean survival time (dRMST), log-rank test, and hazard ratio.
+Description: This package performs superiority and non-inferiority testing based on randomization tests in randomized controlled trials.
 License: GPL (>= 2)
 Encoding: UTF-8
 Roxygen: list(markdown = TRUE)
