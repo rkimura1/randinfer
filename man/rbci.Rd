@@ -7,10 +7,9 @@ confidence interval}
 \usage{
 rbci(
   trt0,
-  trt1,
-  rdist,
-  sobs,
-  se_rdist = NULL,
+  res0,
+  rt,
+  use_z = TRUE,
   alpha = 0.05,
   l_init,
   u_init,
@@ -21,6 +20,21 @@ rbci(
 \arguments{
 \item{trt0}{A numeric vector indicating the treatment assignment
 (\code{1} = test group, \code{0} = control group) in \code{data}.}
+
+\item{use_z}{Logical; if \code{TRUE}, Z statistics are used for
+re-randomization test and returned instead of estimates
+(default is \code{FALSE}).}
+
+\item{alpha}{A numeric value indicating significance level (default = 0.05).}
+
+\item{l_init}{A numeric value for initial lower bound in bisection method.}
+
+\item{u_init}{A numeric value for initial upper bound in bisection method.}
+
+\item{maxiter}{A positive integer specifying the maximum number of
+iterations (default is 20).}
+
+\item{print_log}{Logical; if TRUE, prints iteration logs.}
 
 \item{trt1}{A numeric matrix with \eqn{n} rows (number of subjects) and
 \eqn{m} columns (number of re-randomizations),
@@ -35,17 +49,6 @@ computed internally by \code{\link[=rerandtest]{rerandtest()}}.}
 
 \item{se_rdist}{A numeric vector giving the standard errors of the \code{sobs}
 vector, generated internally within \code{\link[=rerandtest]{rerandtest()}}.}
-
-\item{alpha}{A numeric value indicating significance level (default = 0.05).}
-
-\item{l_init}{A numeric value for initial lower bound in bisection method.}
-
-\item{u_init}{A numeric value for initial upper bound in bisection method.}
-
-\item{maxiter}{A positive integer specifying the maximum number of
-iterations (default is 20).}
-
-\item{print_log}{Logical; if TRUE, prints iteration logs.}
 }
 \description{
 This function implements the construction of randomization-based

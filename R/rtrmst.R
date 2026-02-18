@@ -116,12 +116,6 @@
 #' )
 #' print(a1)
 #'
-#' # randomization-based 95% confidence interval
-#' rbci(
-#'   trt0 = trt0, trt1 = a1$rerand_trt1, rdist = a1$rdist, sobs = a1$estimate,
-#'   l_init = -30, u_init = 30
-#' )
-#'
 #' # superiority test based on stratified dRMST with sample size weights.
 #' a2 <- rtrmst(
 #'   time = outcome, event = event, trt0 = trt0, covdf = covdf,
@@ -140,33 +134,32 @@
 #'   cov_adj = "reg",
 #'   rform = ~ c1 + c2 + c3,
 #'   tau = 30,
-#'   margin = 2
+#'   margin = 0.5
 #' )
 #' print(a3)
 #'
 #' # check the re-randomization distributions
-#' hist(a1$rdist)
-#' hist(a2$rdist)
-#' hist(a3$ninf_rdist1) # modified GW method
-#' hist(a3$ninf_rdist2, add = TRUE) # simple method
+#' hist(a1$rt$z_trt1)
+#' hist(a2$rt$z_trt1)
+#' hist(a3$rt$z_trt1_shift1) # modified GW method
+#' hist(a3$rt$z_trt1_shift2, add = TRUE) # simple method
 #' @export
 rtrmst <- function(time, event, trt0, covdf,
-                    rform, cform = NULL, m = 10000,
-                    rand = c("simple", "strblock", "minimization"),
-                    cov_adj = c("str", "reg"),
-                    use_z = TRUE,
-                    p = NULL, bsize = NULL,
-                    weight = c("n", "invvar", "equal", "mh"),
-                    alternative = c("greater", "less", "two_sided"),
-                    tau,
-                    margin = 0,
-                    handling_rerand = c(
-                      "extend_to_tau", "switch_to_event"
-                    ),
-                    handling_obs = c(
-                      "none", "extend_to_tau", "switch_to_event"
-                    ),
-                    seed = 123) {
+                   rform, cform = NULL, m = 10000,
+                   rand = c("simple", "strblock", "minimization"),
+                   cov_adj = c("str", "reg"),
+                   p = NULL, bsize = NULL,
+                   weight = c("n", "invvar", "equal", "mh"),
+                   alternative = c("greater", "less", "two_sided"),
+                   use_z = TRUE, margin = 0,
+                   tau,
+                   handling_rerand = c(
+                     "extend_to_tau", "switch_to_event"
+                   ),
+                   handling_obs = c(
+                     "none", "extend_to_tau", "switch_to_event"
+                   ),
+                   seed = 123) {
   rand <- match.arg(rand)
   cov_adj <- match.arg(cov_adj)
   weight <- match.arg(weight)

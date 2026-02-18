@@ -11,21 +11,24 @@
 #'   otherwise, fit a standard Cox model.
 #'
 #' @examples
-#' set.seed(1234)
+#' set.seed(12345)
 #' n <- 100
 #' # Generate covariates and treatment assignment
 #' c1 <- sample(c(1, 0), n, replace = TRUE, prob = c(2 / 3, 1 / 3))
 #' c2 <- sample(c(1, 0), n, replace = TRUE, prob = c(2 / 3, 1 / 3))
 #' c3 <- sample(c(1, 0), n, replace = TRUE, prob = c(1 / 3, 2 / 3))
-#' trt0 <- trtps(~ c1 + c2 + c3,
-#'   data = data.frame(c1, c2, c3),
-#'   ntrt = 2, p = 0.7
+#' covdf <- data.frame(c1, c2, c3)
+#' trt0 <- trtps(
+#'   ~ c1 + c2 + c3,
+#'   data = covdf,
+#'   ntrt = 2,
+#'   p = 0.7
 #' )
 #'
 #' # Simulate survival time
-#' beta0 <- 0.5
-#' beta1 <- 0.5
-#' r <- -1
+#' beta0 <- -0.5
+#' beta1 <- -0.5
+#' r <- -0.5
 #' eps <- 0
 #' lam0 <- 0.4 * exp(beta0 * trt0 + r * c1 + r * c2 + r * c3)
 #' lam1 <- 0.4 * exp(beta1 * trt0 + r * c1 + r * c2 + r * c3)
@@ -42,48 +45,29 @@
 #' ctime <- runif(n, min = 20, max = 40)
 #' outcome <- ifelse(ctime < etime, ctime, etime)
 #' event <- ifelse(ctime < etime, 0, 1)
-#' covmat <- data.frame(c1, c2, c3)
-#' df <- data.frame(trt0, c1, c2, c3, event, outcome)
 #'
-#' # superiority test based on adjusted dRMST
-#' a1 <- rerandtest(
-#'   data = df, time = outcome, event = event, trt0 = trt0, cov = covmat,
-#'   rand = "minimization", p = 0.7, rform = ~ c1 + c2 + c3,
-#'   est = "adj_drmst", m = 500, tau = 30
+#' # superiority test based on log-HR estimated by Cox model.
+#' a1 <- rtloghr(
+#'   time = outcome, event = event, trt0 = trt0, covdf = covdf,
+#'   rand = "minimization", p = 0.7, m = 100,
+#'   rform = ~ c1 + c2 + c3
 #' )
 #' print(a1)
-#' # randomization-based 95% confidence interval
-#' rbci(
-#'   trt0 = trt0, trt1 = a1$rerand_trt1, rdist = a1$rdist, sobs = a1$estimate,
-#'   l_init = -30, u_init = 30
-#' )
-#'
-#' # non-inferiority test with margin = 2 based on adjusted dRMST
-#' a2 <- rerandtest(
-#'   data = df, time = outcome, event = event, trt0 = trt0, cov = covmat,
-#'   margin = 2,
-#'   rand = "minimization", p = 0.7, rform = ~ c1 + c2 + c3,
-#'   est = "adj_drmst", m = 500, tau = 30
-#' )
-#' print(a2)
-#'
-#' # check the re-randomization distributions
-#' hist(a1$rdist)
-#' hist(a2$ninf_rdist1) # modified GW method
-#' hist(a2$ninf_rdist2, add = TRUE) # simple method
 #' @export
 rtloghr <- function(time, event, trt0, covdf,
-                       rform, cform = NULL, m = 10000,
-                       rand = c("simple", "strblock", "minimization"),
-                       p = NULL, bsize = NULL,
-                       strat = FALSE,
-                       alternative = c("greater", "less", "two_sided"),
-                       use_z = FALSE,
-                       margin = 0,
-                       seed = 123) {
+                    rform, cform = NULL, m = 10000,
+                    rand = c("simple", "strblock", "minimization"),
+                    p = NULL, bsize = NULL,
+                    strat = FALSE,
+                    alternative = c("greater", "less", "two_sided"),
+                    use_z = TRUE, margin = 0,
+                    seed = 123) {
   rand <- match.arg(rand)
   alternative <- match.arg(alternative)
 
+  if (sum(trt0 == 1) == 0 || sum(trt0 == 0) == 0) {
+    cli::cli_abort("at least one group does not contain any subjects.")
+  }
   if (is.null(cform)) {
     cform <- rform
   }
@@ -92,20 +76,20 @@ rtloghr <- function(time, event, trt0, covdf,
   }
 
   set.seed(seed)
-  subcov <- covdf[, all.vars(cform), drop = FALSE]
-  strata <- as.numeric(strata(subcov))
+  ccov <- covdf[, all.vars(cform), drop = FALSE]
+  rcov <- covdf[, all.vars(rform), drop = FALSE]
+  strata <- as.numeric(strata(ccov))
   nstrata <- max(strata)
   n <- length(time)
   trt1 <- gentrt(
-    rand = rand, trt0 = trt0, cov = cov, rform = rform,
+    rand = rand, trt0 = trt0, cov = rcov, rform = rform,
     bsize = bsize, p = p, n = n, m = m
   )
+  data <- cbind(time, event, trt0, ccov)
 
   if (strat == FALSE) {
-    form0 <- reformulate(
-      c("trt0", all.vars(cform)),
-      response = "Surv(time, event)"
-    )
+
+    form0 <- as.formula(bquote(Surv(time, event) ~ trt0 + .(cform[[2]])))
     tmp <- summary(coxph(form0, data = data))$coefficients
     res0 <- list(
       z = tmp["trt0", "z"],
@@ -113,10 +97,7 @@ rtloghr <- function(time, event, trt0, covdf,
       se = tmp["trt0", "se(coef)"]
     )
 
-    form1 <- reformulate(
-      c("x", all.vars(cform)),
-      response = "Surv(time, event)"
-    )
+    form1 <- as.formula(bquote(Surv(time, event) ~ x + .(cform[[2]])))
     res1 <- apply(trt1, 2, function(x) {
       tmpdat <- cbind(data, x = x)
       tmp <- summary(coxph(form1, data = tmpdat))$coefficients
@@ -150,48 +131,30 @@ rtloghr <- function(time, event, trt0, covdf,
     })
   }
 
-  chg_ratio <- apply(
-    trt1,
-    2,
-    function(x) {
-      sumx <- sum(x)
-      sum(x - trt0 == 1) / sumx + sum(x - trt0 == -1) / (n - sumx)
-    }
-  )
-
-  calc <- calcpval(
-    res0 = res0,
-    res1 = res1,
-    use_z = use_z,
+  rt <- calcpval(
+    trt1 = trt1, trt0 = trt0,
+    res0 = res0, res1 = res1,
     margin = margin,
-    alternative = alternative,
-    chg_ratio = chg_ratio
+    alternative = alternative
   )
 
-  result <- list()
-  result$strat <- strat
-  result$rand <- rand
-  result$p <- if (!is.null(p)) p else NA_character_
-  result$bsize <- if (!is.null(bsize)) bsize else NA_real_
-  result$rform <- rform
-  result$cform <- cform
-  result$use_z <- use_z
-  result$m <- m
-  result$estimate <- res0$stat
-  result$zstat <- res0$z
-  result$se <- res0$se
-  result$rerand_trt1 <- trt1
-  result$alternative <- alternative
-  result$pval <- calc$pval
-  result$margin <- margin
-  result$chg_ratio <- chg_ratio
-  result$rdist <- calc$stat_trt1
-  result$se_rdist <- sapply(res1, function(x) x$se)
-  result$ninf_rdist1 <- calc$stat_trt1_shift1
-  result$ninf_rdist2 <- calc$stat_trt1_shift2
-  result$strata <- strata
-  result$nstrata <- nstrata
+  out <- list()
 
-  class(result) <- "rtloghr"
-  result
+  out$res0 <- res0
+  out$rand <- rand
+  out$p <- if (!is.null(p)) p else NA_character_
+  out$bsize <- if (!is.null(bsize)) bsize else NA_real_
+  out$rform <- rform
+  out$cform <- cform
+  out$use_z <- use_z
+  out$strat <- strat
+  out$m <- m
+  out$alternative <- alternative
+  out$margin <- margin
+  out$rt <- rt
+  out$strata <- strata
+  out$nstrata <- nstrata
+
+  class(out) <- "rtloghr"
+  out
 }

@@ -1,3 +1,4 @@
+
 set.seed(12345)
 n <- 100
 # Generate covariates and treatment assignment
@@ -5,12 +6,11 @@ c1 <- sample(c(1, 0), n, replace = TRUE, prob = c(2 / 3, 1 / 3))
 c2 <- sample(c(1, 0), n, replace = TRUE, prob = c(2 / 3, 1 / 3))
 c3 <- sample(c(1, 0), n, replace = TRUE, prob = c(1 / 3, 2 / 3))
 covdf <- data.frame(c1, c2, c3)
-covmat <- cbind(c1, c2, c3)
-
-trt0 <- trtps(~ c1 + c2 + c3,
-              data = covdf,
-              ntrt = 2,
-              p = 0.7
+trt0 <- trtps(
+  ~ c1 + c2 + c3,
+  data = covdf,
+  ntrt = 2,
+  p = 0.7
 )
 
 # Simulate survival time
@@ -33,14 +33,13 @@ for (j in 1:n) {
 ctime <- runif(n, min = 20, max = 40)
 outcome <- ifelse(ctime < etime, ctime, etime)
 event <- ifelse(ctime < etime, 0, 1)
+df <- data.frame(outcome, trt0, event, covdf)
 
-df <- data.frame(trt0, c1, c2, c3, event, outcome)
 library(survival)
 library(survminer)
 ggsurvplot(survfit(Surv(outcome, event)~trt0, data=df),
            title= "", xlab="", ylab="", censor=TRUE,
            legend.title = "", legend=c(.8,.8), palette = "nejm")
-
 
 # superiority test based on dRMST adjusted by IPCW approach.
 a1 <- rtrmst(
@@ -51,14 +50,10 @@ a1 <- rtrmst(
   tau = 30
 )
 print(a1)
-a1$rt
 
 # randomization-based 95% confidence interval
 rbci(
-  trt0 = trt0,
-  rt = rt,
-  res0 = res0,
-  use_z = TRUE,
+  trt0 = trt0, res0 = a1$res0, rt = a1$rt, use_z=TRUE,
   l_init = -30, u_init = 30
 )
 
@@ -76,86 +71,41 @@ print(a2)
 # non-inferiority test with margin = 2 based on adjusted dRMST
 a3 <- rtrmst(
   time = outcome, event = event, trt0 = trt0, covdf = covdf,
-  margin = 2,
-  rand = "minimization", p = 0.7, rform = ~ c1 + c2 + c3,
-  cov_adj = "reg", m = 100, tau = 30
+  rand = "minimization", p = 0.7, m = 100,
+  cov_adj = "reg",
+  rform = ~ c1 + c2 + c3,
+  tau = 30,
+  margin = 0.5
 )
 print(a3)
 
 # check the re-randomization distributions
-hist(a1$rdist)
-hist(a2$rdist)
-hist(a3$ninf_rdist1) # modified GW method
-hist(a3$ninf_rdist2, add = TRUE) # simple method
+hist(a1$rt$z_trt1)
+hist(a2$rt$z_trt1)
+hist(a3$rt$z_trt1_shift1) # modified GW method
+hist(a3$rt$z_trt1_shift2, add = TRUE) # simple method
 
 
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-a <- rtlogrank(
-  data = df, time = outcome, event = event, trt0 = trt0, cov = covmat,
-  rand = "minimization", rform = ~ c1 + c2 + c3, cform = ~ c1 + c2,
-  alternative = "greater", margin = 0, use_z = TRUE, p = 0.7,
-  est = "adj_loghr", m = 100
+# superiority test based on log-HR estimated by Cox model.
+a1 <- rtloghr(
+  time = outcome, event = event, trt0 = trt0, covdf = covdf,
+  rand = "minimization", p = 0.7, m = 100,
+  rform = ~ c1 + c2 + c3
 )
-a
-a2 <- rerandtest(
-  data = df, time = outcome, event = event, trt0 = trt0, cov = covmat,
-  rand = "minimization", rform = ~ c1 + c2 + c3, cform = ~ c1 + c2,
-  alternative = "greater", margin = 0, p = 0.7,
-  est = "adj_loghr", m = 100
-)
+print(a1)
 
+# randomization-based 95% confidence interval
 rbci(
-  trt0 = trt0, trt1 = a$rerand_trt1, rdist = a$rdist, sobs = a$zstat, se_rdist = a$se_rdist,
+  trt0 = trt0, res0 = a1$res0, rt = a1$rt, use_z=TRUE,
   l_init = -30, u_init = 30
 )
 
-rbci(
-  trt0 = trt0, trt1 = a2$rerand_trt1, rdist = a2$rdist, sobs = a2$estimate, se_rdist = 1,
-  l_init = -30, u_init = 30
-)
-
-#
-a <- rerandtest(
-  data = df, time = outcome, event = event, trt0 = trt0, cov = covmat,
-  rand = "minimization", rform = ~ c1 + c2 + c3, cform = ~ c1 + c2 + c3, tau = 1000,
-  alternative = "less", margin = 0, weight = "mh", p = 0.7, handling_obs = "extend_to_tau",
-  est = "str_drmst", m = 50)
-a
-rerandtest(
-  data = df, time = outcome, event = event, trt0 = trt0, cov = covmat,
-  rand = "minimization", rform = ~ c1 + c2 + c3, cform = ~ c1 + c2, tau = 20,
-  alternative = "less", margin = 0, weight = "mh", p = 0.7, handling_obs = "extend_to_tau",
-  est = "str_drmst", m = 50)
 
 
 
-a <- rerandtest(
-  data = df, time = outcome, event = event, trt0 = trt0, cov = covmat,
-  rand = "minimization", rform = ~ c1 + c2 + c3, cform = ~ c1 + c2,
-  alternative = "greater", margin = 0, use_z = TRUE, p = 0.7,
-  est = "str_maxcombo", m = 100
-)
-a
 
-
+#######
 as.numeric(strata(covmat))
 
 # survival plots
@@ -193,116 +143,61 @@ summary(coxph(Surv(outcome, event) ~ trt0 + c1 + c2 + c3, data = covmat))$coeffi
 
 
 # Generate binary outcome
+set.seed(12345)
+n <- 50
+
+# Generate covariates and treatment assignment
+c1 <- sample(c(1, 0), n, replace = TRUE, prob = c(2 / 3, 1 / 3))
+c2 <- sample(c(1, 0), n, replace = TRUE, prob = c(2 / 3, 1 / 3))
+c3 <- sample(c(1, 0), n, replace = TRUE, prob = c(1 / 3, 2 / 3))
+covdf <- data.frame(c1, c2, c3)
+trt0 <- sbrand(~ c1 + c2 + c3, data = covmat, ntrt = 2, bsize = 2)$trt
+
+# Generate binary outcome
 h0 <- 0.3
 beta0 <- 0.1
 r <- 0.1
 p <- h0 + beta0 * trt0 + r * c1 + r * c2 + r * c3
 outcome <- rbinom(n = n, size = 1, prob = p)
-mean(outcome)
-df <- data.frame(trt0, c1, c2, c3, outcome)
 
-# superiority test based on adjusted risk diff
-rt_cate(
-  data = df, response = outcome, trt0 = trt0, cov = covmat, rand = "strblock",
-  rform = ~ c1 + c2 + c3, family = "gaussian", margin = 0, bsize = 4,
+df <- data.frame(trt0, c1, c2, c3, outcome)
+mean(outcome)
+
+#' # superiority test based on log-OR via a logistic regression model
+a1 <- rtlogor(
+  response = outcome, trt0 = trt0, covdf = covdf,
+  rand = "strblock", bsize = 2,
+  rform = ~ c1 + c2 + c3, margin = 0,
+  alternative = "greater", m = 500
+)
+a1
+
+# superiority test based on log-RR via a modified poisson regression model
+a1 <- rtrisk(
+  response = outcome, trt0 = trt0, covdf = covdf, rand = "strblock",
+  rform = ~ c1 + c2 + c3, family = "poisson", margin = 0, bsize = 2,
   alternative = "greater", m = 100, use_z = TRUE
 )
+a1
 
-a <- rqlm(outcome ~ trt0 + c1 + c2 + c3, family=gaussian, data=NULL)["trt0","coef"]
-summary(glm(outcome ~ trt0 + c1 + c2 + c3, family = binomial, data=NULL))$coefficients
+# superiority test based on RD via a modified least-squares regression:
+a2 <- rtrisk(
+  response = outcome, trt0 = trt0, covdf = covdf, rand = "strblock",
+  rform = ~ c1 + c2 + c3, family = "gaussian", margin = 0, bsize = 2,
+  alternative = "greater", m = 100, use_z = TRUE
+)
+a2
 
-rt_cate(data=df, response=outcome, trt0=trt0, cov=covmat, rand = "strblock",
-        rform=~c1+c2+c3, family="binomial", margin = 0, m=500)
-
-c <- rt_cate(response=outcome, trt0=trt0, cov=covmat, rand = "simple",
-             rform=~c1+c2+c3, family="poisson", margin = 0, m=200, zstat=TRUE)
-c
-d <- rt_cate(response=outcome, trt0=trt0, cov=covmat, rand = "simple",
-             rform=~c1+c2+c3, family="gaussian", margin = 0, m=200, zstat=TRUE)
-
-
-
-# # #
-# k <- rbci(trt0=trt0, trt1=a$rerand_trt1, rdist=a$rdist, l_init=-30, u_init=30,
-#      sobs=a$estimate, print_log=FALSE)
-
-# strata <- as.numeric(strata(covmat))
-
-# sblockrand <- function(strata, block.sizes){
-#   n <- length(strata)
-#   trt <- numeric(n)
-#   nstrata <- max(strata)
-#   br <- vector("list", length = nstrata)
-#
-#   for (k in 1:nstrata){
-#     idx <- which(strata == k)
-#     n_k <- length(idx)
-#     br_k <- blockrand(n = n_k, num.levels = 2,
-#                       levels = c(1,0),
-#                       stratum = k,
-#                       block.sizes = block.sizes)
-#     trt[idx] <- as.numeric(as.character(br_k$treatment[1:n_k]))
-#
-#     br[[k]] <- br_k[1:n_k, c("stratum", "block.size", "treatment")]
-#     br[[k]]$idx <- idx
-#   }
-#
-#   list(trt = trt, by.str = br)
-# }
+rbci(
+  trt0 = trt0, res0 = a1$res0, rt = a1$rt, use_z = TRUE,
+  l_init = -5, u_init = 5
+)
 
 
-# set.seed(123)
-# Time comparison for n=500
-
-# # 42.94
-# system.time({
-#   for (i in 1:5000) {
-#     trt0 <- trtps(~ c1 + c2 + c3, data = data.frame(c1, c2, c3), ntrt = 2, p = 0.7)
-#   }
-# })
-#
-# # 0.19
-# system.time({
-#   for (i in 1:5000) {
-#     trt1 <- sample(sample(c(0, 1), n, replace = TRUE, prob = c(1/2, 1/2)), replace = FALSE)
-#   }
-# })
-#
-# #  8.61
-# system.time({
-#   for (i in 1:5000) {
-#     trt1 <- sbrand(~c1+c2+c3, data=covmat, bsize=2, ntrt=2)$trt
-#   }
-# })
-#
-# # 15.53, using blockrand package
-# system.time({
-#   for (i in 1:5000) {
-#     trt1 <- sblockrand(strata, block.sizes=2)$trt
-#   }
-# })
 
 
-# # 11.24
-# system.time({
-#   for (i in 1:10) {
-#     a <- rerandtest(time=outcome, event=event, trt0=trt0, cov=covmat, rand = "ps",
-#                     strat_formula=~c1+c2+c3, est="str_drmst", weight="equal", m=50, tau=20)  }
-# })
-#
-# # 6.72
-# system.time({
-#   for (i in 1:10) {
-#     a <- rerandtest(time=outcome, event=event, trt0=trt0, cov=covmat, rand = "simple",
-#                     strat_formula=~c1+c2+c3, est="str_drmst", weight="equal", m=50, tau=20)  }
-# })
-#
-# # 7.56
-# system.time({
-#   for (i in 1:10) {
-#     a <- rerandtest(time=outcome, event=event, trt0=trt0, cov=covmat, rand = "strblock",
-#                     strat_formula=~c1+c2+c3, est="str_drmst", weight="equal", m=50, tau=20)  }
-# })
+
+
 
 
 # 推定失敗時のnの除外割合

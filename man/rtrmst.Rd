@@ -14,13 +14,13 @@ rtrmst(
   m = 10000,
   rand = c("simple", "strblock", "minimization"),
   cov_adj = c("str", "reg"),
-  use_z = TRUE,
   p = NULL,
   bsize = NULL,
   weight = c("n", "invvar", "equal", "mh"),
   alternative = c("greater", "less", "two_sided"),
-  tau,
+  use_z = TRUE,
   margin = 0,
+  tau,
   handling_rerand = c("extend_to_tau", "switch_to_event"),
   handling_obs = c("none", "extend_to_tau", "switch_to_event"),
   seed = 123
@@ -55,10 +55,6 @@ and \code{"minimization"}.}
 \item{cov_adj}{A character string specifying the covariate-adjustment method.
 One of "stratification" or "regression".}
 
-\item{use_z}{Logical; if \code{TRUE}, Z statistics are used for
-re-randomization test and returned instead of estimates
-(default is \code{FALSE}).}
-
 \item{p}{A numeric value between 0 and 1 specifying the allocation
 probability for reducing the total imbalance under minimization.
 This argument is used only when \code{rand = "ps"}.}
@@ -85,14 +81,18 @@ Options include:
 \item \code{"two_sided"}: two-sided test.
 }}
 
-\item{tau}{A numeric value specifying the truncation time for RMST
-calculation.}
+\item{use_z}{Logical; if \code{TRUE}, Z statistics are used for
+re-randomization test and returned instead of estimates
+(default is \code{FALSE}).}
 
 \item{margin}{A non-negative numeric value specifying the margin for
 the chosen estimand (default is 0).
 If \code{use_z = TRUE}, the margin is specified on the Z-statistic scale.
 When \code{margin = 0}, the procedure corresponds to a superiority test;
 when \code{margin > 0}, it corresponds to a non-inferiority test.}
+
+\item{tau}{A numeric value specifying the truncation time for RMST
+calculation.}
 
 \item{handling_rerand}{Option for handling cases where RMST cannot be
 computed in re-randomized datasets, as proposed by
@@ -171,12 +171,6 @@ a1 <- rtrmst(
 )
 print(a1)
 
-# randomization-based 95\% confidence interval
-rbci(
-  trt0 = trt0, trt1 = a1$rerand_trt1, rdist = a1$rdist, sobs = a1$estimate,
-  l_init = -30, u_init = 30
-)
-
 # superiority test based on stratified dRMST with sample size weights.
 a2 <- rtrmst(
   time = outcome, event = event, trt0 = trt0, covdf = covdf,
@@ -195,13 +189,13 @@ a3 <- rtrmst(
   cov_adj = "reg",
   rform = ~ c1 + c2 + c3,
   tau = 30,
-  margin = 2
+  margin = 0.5
 )
 print(a3)
 
 # check the re-randomization distributions
-hist(a1$rdist)
-hist(a2$rdist)
-hist(a3$ninf_rdist1) # modified GW method
-hist(a3$ninf_rdist2, add = TRUE) # simple method
+hist(a1$rt$z_trt1)
+hist(a2$rt$z_trt1)
+hist(a3$rt$z_trt1_shift1) # modified GW method
+hist(a3$rt$z_trt1_shift2, add = TRUE) # simple method
 }

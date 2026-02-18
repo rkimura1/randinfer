@@ -55,7 +55,7 @@ print.rtrmst <- function(x, pdigit = 3, ...) {
 
   if (x$cov_adj == "reg") {
     cat(sprintf(
-      "Adjusted dRMST using IPCW (tau = %.1f): %.3f\n", x$tau,
+      "Estimated dRMST using IPCW (tau = %.1f): %.3f\n", x$tau,
       x$res0$stat
     ))
     cat(

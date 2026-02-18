@@ -80,7 +80,6 @@ rbci <- function(trt0, res0, rt, use_z = TRUE,
     upper <- u
   }
 
-
   # Lower limit of rbci
   l <- l_init
   u <- u_init

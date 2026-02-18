@@ -17,7 +17,7 @@ rtloghr(
   bsize = NULL,
   strat = FALSE,
   alternative = c("greater", "less", "two_sided"),
-  use_z = FALSE,
+  use_z = TRUE,
   margin = 0,
   seed = 123
 )
@@ -89,21 +89,24 @@ It supports the difference in restricted mean survival time (dRMST),
 log-rank test, and hazard ratio.
 }
 \examples{
-set.seed(1234)
+set.seed(12345)
 n <- 100
 # Generate covariates and treatment assignment
 c1 <- sample(c(1, 0), n, replace = TRUE, prob = c(2 / 3, 1 / 3))
 c2 <- sample(c(1, 0), n, replace = TRUE, prob = c(2 / 3, 1 / 3))
 c3 <- sample(c(1, 0), n, replace = TRUE, prob = c(1 / 3, 2 / 3))
-trt0 <- trtps(~ c1 + c2 + c3,
-  data = data.frame(c1, c2, c3),
-  ntrt = 2, p = 0.7
+covdf <- data.frame(c1, c2, c3)
+trt0 <- trtps(
+  ~ c1 + c2 + c3,
+  data = covdf,
+  ntrt = 2,
+  p = 0.7
 )
 
 # Simulate survival time
-beta0 <- 0.5
-beta1 <- 0.5
-r <- -1
+beta0 <- -0.5
+beta1 <- -0.5
+r <- -0.5
 eps <- 0
 lam0 <- 0.4 * exp(beta0 * trt0 + r * c1 + r * c2 + r * c3)
 lam1 <- 0.4 * exp(beta1 * trt0 + r * c1 + r * c2 + r * c3)
@@ -120,33 +123,12 @@ for (j in 1:n) {
 ctime <- runif(n, min = 20, max = 40)
 outcome <- ifelse(ctime < etime, ctime, etime)
 event <- ifelse(ctime < etime, 0, 1)
-covmat <- data.frame(c1, c2, c3)
-df <- data.frame(trt0, c1, c2, c3, event, outcome)
 
-# superiority test based on adjusted dRMST
-a1 <- rerandtest(
-  data = df, time = outcome, event = event, trt0 = trt0, cov = covmat,
-  rand = "minimization", p = 0.7, rform = ~ c1 + c2 + c3,
-  est = "adj_drmst", m = 500, tau = 30
+# superiority test based on log-HR estimated by Cox model.
+a1 <- rtloghr(
+  time = outcome, event = event, trt0 = trt0, covdf = covdf,
+  rand = "minimization", p = 0.7, m = 100,
+  rform = ~ c1 + c2 + c3
 )
 print(a1)
-# randomization-based 95\% confidence interval
-rbci(
-  trt0 = trt0, trt1 = a1$rerand_trt1, rdist = a1$rdist, sobs = a1$estimate,
-  l_init = -30, u_init = 30
-)
-
-# non-inferiority test with margin = 2 based on adjusted dRMST
-a2 <- rerandtest(
-  data = df, time = outcome, event = event, trt0 = trt0, cov = covmat,
-  margin = 2,
-  rand = "minimization", p = 0.7, rform = ~ c1 + c2 + c3,
-  est = "adj_drmst", m = 500, tau = 30
-)
-print(a2)
-
-# check the re-randomization distributions
-hist(a1$rdist)
-hist(a2$ninf_rdist1) # modified GW method
-hist(a2$ninf_rdist2, add = TRUE) # simple method
 }

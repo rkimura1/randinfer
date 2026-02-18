@@ -1,6 +1,6 @@
 Package: rerand
 Title: Inference based on the re-randomization test
-Version: 0.3.0
+Version: 0.3.2
 Authors@R: 
     c(person("Ryusei", "Kimura", , "kimura.ryusei1@gmail.com", role = c("aut", "cre")),
     person("Kengo", "Nagashima", role = "aut"),
