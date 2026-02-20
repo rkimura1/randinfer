@@ -2,7 +2,6 @@
 
 S3method(print,rbci)
 S3method(print,rerandtest)
-S3method(print,rt_cate)
 S3method(print,rtcate)
 S3method(print,rtloghr)
 S3method(print,rtrmst)

@@ -28,13 +28,14 @@ rbci <- function(trt0, res0, rt, use_z = TRUE,
   if (isTRUE(use_z)){
     sobs <- res0$z
     rdist <- rt$z_trt1
+    chg_ratio <- rt$chg_ratio / rt$se_trt1
   } else {
     sobs <- res0$stat
     rdist <- rt$est_trt1
+    chg_ratio <- rt$chg_ratio
   }
 
   m <- length(rdist)
-  chg_ratio <- rt$chg_ratio
 
   # Upper limit of rbci
   l <- l_init
@@ -74,11 +75,8 @@ rbci <- function(trt0, res0, rt, use_z = TRUE,
     }
   }
 
-  if (isTRUE(use_z)){
-    upper <- u * res0$se
-  } else {
-    upper <- u
-  }
+  upper <- u
+
 
   # Lower limit of rbci
   l <- l_init
@@ -118,16 +116,11 @@ rbci <- function(trt0, res0, rt, use_z = TRUE,
     }
   }
 
-  if (isTRUE(use_z)){
-    lower <- l * res0$se
-  } else {
-    lower <- l
-  }
+  lower <- l
 
   result <- list()
   result$alpha <- alpha
   result$m <- m
-  result$chg_ratio <- chg_ratio
   result$estimate <- res0$stat
   result$lower <- lower
   result$upper <- upper
