@@ -22,17 +22,27 @@
 #'   iterations (default is 20).
 #' @param print_log Logical; if TRUE, prints iteration logs.
 #' @export
-rbci <- function(trt0, res0, rt, use_z = TRUE,
+rbci <- function(trt0, res0, rt, use_z = TRUE, shift_adj = TRUE,
+                 denom_se = c("se_obs", "se_rdist"),
                  alpha = 0.05, l_init, u_init, maxiter = 20,
                  print_log = FALSE) {
+  denom_se <- match.arg(denom_se)
+  shift_ratio <- if (isTRUE(shift_adj)) rt$switch_ratio else 1
+
   if (isTRUE(use_z)){
     sobs <- res0$z
     rdist <- rt$z_trt1
-    chg_ratio <- rt$chg_ratio / rt$se_trt1
+
+    if (denom_se == c("se_obs")) {
+      shift_scale <- shift_ratio / res0$se
+    }
+    else if (denom_se == c("se_rdist")) {
+      shift_scale <- shift_ratio / rt$se_trt1
+    }
   } else {
     sobs <- res0$stat
     rdist <- rt$est_trt1
-    chg_ratio <- rt$chg_ratio
+    shift_scale <- shift_ratio
   }
 
   m <- length(rdist)
@@ -48,12 +58,13 @@ rbci <- function(trt0, res0, rt, use_z = TRUE,
   iter1 <- 0
   uconf_log <- list()
 
+
   while (abs(l_pval - u_pval) >= 0.1 * alpha / 2) {
     mid <- (l + u) / 2
     iter1 <- iter1 + 1
-    u_rdist <- rdist + chg_ratio * u
-    l_rdist <- rdist + chg_ratio * l
-    mid_rdist <- rdist + chg_ratio * mid
+    u_rdist <- rdist + shift_scale * u
+    l_rdist <- rdist + shift_scale * l
+    mid_rdist <- rdist + shift_scale * mid
     u_pval <- sum((sobs - u_rdist) >= 0) / m
     l_pval <- sum((sobs - l_rdist) >= 0) / m
     mid_pval <- sum((sobs - mid_rdist) >= 0) / m
@@ -77,7 +88,6 @@ rbci <- function(trt0, res0, rt, use_z = TRUE,
 
   upper <- u
 
-
   # Lower limit of rbci
   l <- l_init
   u <- u_init
@@ -92,9 +102,9 @@ rbci <- function(trt0, res0, rt, use_z = TRUE,
   while (abs(u_pval - l_pval) >= 0.1 * alpha / 2) {
     mid <- (l + u) / 2
     iter2 <- iter2 + 1
-    u_rdist <- rdist + chg_ratio * u
-    l_rdist <- rdist + chg_ratio * l
-    mid_rdist <- rdist + chg_ratio * mid
+    u_rdist <- rdist + shift_scale * u
+    l_rdist <- rdist + shift_scale * l
+    mid_rdist <- rdist + shift_scale * mid
     u_pval <- sum((u_rdist - sobs) >= 0) / m
     l_pval <- sum((l_rdist - sobs) >= 0) / m
     mid_pval <- sum((mid_rdist - sobs) >= 0) / m
@@ -118,19 +128,21 @@ rbci <- function(trt0, res0, rt, use_z = TRUE,
 
   lower <- l
 
-  result <- list()
-  result$alpha <- alpha
-  result$m <- m
-  result$estimate <- res0$stat
-  result$lower <- lower
-  result$upper <- upper
-  result$iter1 <- iter1
-  result$iter2 <- iter2
-  result$lconf_log <- lconf_log
-  result$uconf_log <- uconf_log
-  result$print_log <- print_log
-  result$use_z <- use_z
+  out <- list()
+  out$alpha <- alpha
+  out$m <- m
+  out$estimate <- res0$stat
+  out$lower <- lower
+  out$upper <- upper
+  out$iter1 <- iter1
+  out$iter2 <- iter2
+  out$lconf_log <- lconf_log
+  out$uconf_log <- uconf_log
+  out$print_log <- print_log
+  out$use_z <- use_z
+  out$shift_adj <- shift_adj
+  out$denom_se <- denom_se
 
-  class(result) <- "rbci"
-  result
+  class(out) <- "rbci"
+  out
 }

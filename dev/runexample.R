@@ -57,6 +57,17 @@ rbci(
   l_init = -30, u_init = 30
 )
 
+rbci(
+  trt0 = trt0, res0 = a1$res0, rt = a1$rt, use_z=FALSE,
+  l_init = -30, u_init = 30
+)
+
+rbci(
+  trt0 = trt0, res0 = a1$res0, rt = a1$rt, use_z=TRUE,
+  denom_se = "se_rdist",
+  l_init = -30, u_init = 30
+)
+
 # superiority test based on stratified dRMST with sample size weights.
 a2 <- rtrmst(
   time = outcome, event = event, trt0 = trt0, covdf = covdf,
@@ -97,7 +108,7 @@ print(a1)
 
 # randomization-based 95% confidence interval
 rbci(
-  trt0 = trt0, res0 = a1$res0, rt = a1$rt, use_z=TRUE,
+  trt0 = trt0, res0 = a1$res0, rt = a1$rt, use_z=TRUE, denom_se = "se_rdist",
   l_init = -30, u_init = 30
 )
 
@@ -151,7 +162,7 @@ c1 <- sample(c(1, 0), n, replace = TRUE, prob = c(2 / 3, 1 / 3))
 c2 <- sample(c(1, 0), n, replace = TRUE, prob = c(2 / 3, 1 / 3))
 c3 <- sample(c(1, 0), n, replace = TRUE, prob = c(1 / 3, 2 / 3))
 covdf <- data.frame(c1, c2, c3)
-trt0 <- sbrand(~ c1 + c2 + c3, data = covmat, ntrt = 2, bsize = 2)$trt
+trt0 <- sbrand(~ c1 + c2 + c3, data = covdf, ntrt = 2, bsize = 2)$trt
 
 # Generate binary outcome
 h0 <- 0.3
@@ -181,18 +192,31 @@ a1 <- rtrisk(
 a1
 
 # superiority test based on RD via a modified least-squares regression:
-a2 <- rtrisk(
+a1 <- rtrisk(
   response = outcome, trt0 = trt0, covdf = covdf, rand = "strblock",
   rform = ~ c1 + c2 + c3, family = "gaussian", margin = 0, bsize = 2,
-  alternative = "greater", m = 100, use_z = TRUE
+  alternative = "greater", m = 5000, use_z = TRUE
 )
-a2
+a1
+
+a1
 
 rbci(
-  trt0 = trt0, res0 = a1$res0, rt = a1$rt, use_z = TRUE,
+  trt0 = trt0, res0 = a1$res0, rt = a1$rt, use_z = TRUE, shift_adj = TRUE,
   l_init = -5, u_init = 5
 )
-
+rbci(
+  trt0 = trt0, res0 = a1$res0, rt = a1$rt, use_z = TRUE, shift_adj = FALSE,
+  l_init = -5, u_init = 5
+)
+rbci(
+  trt0 = trt0, res0 = a1$res0, rt = a1$rt, use_z = FALSE, shift_adj = TRUE,
+  l_init = -5, u_init = 5
+)
+rbci(
+  trt0 = trt0, res0 = a1$res0, rt = a1$rt, use_z = FALSE, shift_adj = FALSE,
+  l_init = -5, u_init = 5
+)
 
 
 

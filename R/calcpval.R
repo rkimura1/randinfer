@@ -1,9 +1,11 @@
 #' Internal function to calculate pvalues.
 #' @keywords internal
-calcpval <- function(trt1, trt0, res0, res1, margin, alternative
+calcpval <- function(trt1, trt0, res0, res1, margin, alternative,
+                     shift_adj = TRUE,
+                     use_se_trt0 = TRUE
                      ) {
   n <- length(trt0)
-  chg_ratio <- apply(
+  switch_ratio <- apply(
     trt1,
     2,
     function(x) {
@@ -12,25 +14,30 @@ calcpval <- function(trt1, trt0, res0, res1, margin, alternative
     }
   )
 
+  if (isTRUE(shift_adj)){
+    shift_ratio <- switch_ratio
+  } else {
+    shift_ratio <- 1
+  }
+
   z_trt0 <- res0$z
   z_trt1 <- sapply(res1, function(x) x$z)
+  se_trt0 <- res0$se
   se_trt1 <- sapply(res1, function(x) x$se)
-  z_trt1_shift1 <- z_trt1 - chg_ratio * margin / se_trt1
-  z_trt1_shift2 <- z_trt1 - margin / se_trt1
-
   est_trt0 <- res0$stat
   est_trt1 <- sapply(res1, function(x) x$stat)
-  est_trt1_shift1 <- est_trt1 - chg_ratio * margin
-  est_trt1_shift2 <- est_trt1 - margin
+  est_trt1_shift <- est_trt1 - shift_ratio * margin
+
+  if (isTRUE(use_se_trt0)){
+    z_trt1_shift <- z_trt1 - shift_ratio * margin / se_trt0
+  } else {
+    z_trt1_shift <- z_trt1 - shift_ratio * margin / se_trt1
+  }
 
   if (margin != 0) {
-    p_gre1 <- mean(est_trt1_shift1 - est_trt0 >= 0, na.rm = TRUE)
-    p_gre2 <- mean(est_trt1_shift2 - est_trt0 >= 0, na.rm = TRUE)
-    zp_gre1 <- mean(z_trt1_shift1 - z_trt0 >= 0, na.rm = TRUE)
-    zp_gre2 <- mean(z_trt1_shift2 - z_trt0 >= 0, na.rm = TRUE)
-
-    pval <- c(p_gre1, p_gre2)
-    zpval <- c(zp_gre1, zp_gre2)
+    # upper one-sided
+    pval <- mean(est_trt1_shift - est_trt0 >= 0, na.rm = TRUE)
+    zpval <- mean(z_trt1_shift - z_trt0 >= 0, na.rm = TRUE)
   } else {
     p_gre <- mean(est_trt1 - est_trt0 >= 0, na.rm = TRUE)
     p_les <- mean(est_trt0 - est_trt1 >= 0, na.rm = TRUE)
@@ -59,13 +66,11 @@ calcpval <- function(trt1, trt0, res0, res1, margin, alternative
   list(
     trt1 = trt1,
     est_trt1 = est_trt1,
-    est_trt1_shift1 = est_trt1_shift1,
-    est_trt1_shift2 = est_trt1_shift2,
+    est_trt1_shift = est_trt1_shift,
     se_trt1 = se_trt1,
     z_trt1 = z_trt1,
-    z_trt1_shift1 = z_trt1_shift1,
-    z_trt1_shift2 = z_trt1_shift2,
-    chg_ratio = chg_ratio,
+    z_trt1_shift = z_trt1_shift,
+    switch_ratio = switch_ratio,
     pval = pval,
     zpval = zpval
   )

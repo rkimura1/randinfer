@@ -10,6 +10,8 @@ rbci(
   res0,
   rt,
   use_z = TRUE,
+  shift_adj = TRUE,
+  denom_se = c("se_obs", "se_rdist"),
   alpha = 0.05,
   l_init,
   u_init,
