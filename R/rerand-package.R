@@ -35,7 +35,7 @@
 #' \code{\link[rqlm]{rqlm}}
 #'
 #' @importFrom nph logrank.test
-#' @importFrom survival Surv survfit coxph strata
+#' @importFrom survival Surv survfit coxph strata coxph.control coxph.fit
 #' @importFrom survRM2 rmst2
 #' @importFrom Rcpp evalCpp
 #' @importFrom stats model.frame model.matrix terms glm as.formula reformulate

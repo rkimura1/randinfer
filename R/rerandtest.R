@@ -216,7 +216,9 @@ rerandtest <- function(data, time, event, trt0, cov,
     )$RMST.difference.adjusted
 
     res0 <- list(
-      z = tmp["arm", "z"], stat = tmp["arm", "coef"],
+      fit = tmp,
+      z = tmp["arm", "z"],
+      stat = tmp["arm", "coef"],
       se = tmp["arm", "se(coef)"]
     )
 
@@ -234,7 +236,9 @@ rerandtest <- function(data, time, event, trt0, cov,
       )$RMST.difference.adjusted
 
       list(
-        z = tmp["arm", "z"], stat = tmp["arm", "coef"],
+        fit = tmp,
+        z = tmp["arm", "z"],
+        stat = tmp["arm", "coef"],
         se = tmp["arm", "se(coef)"]
       )
     })
@@ -260,8 +264,11 @@ rerandtest <- function(data, time, event, trt0, cov,
         handling = handling_rerand
       )
       list(
-        z = tmp$z, stat = tmp$sdrmst, se = tmp$se, nlos = tmp$nlos,
-        case = tmp$case, note = tmp$note
+        fit = tmp,
+        z = tmp$z,
+        stat = tmp$sdrmst,
+        se = tmp$se,
+        nlos = tmp$nlos, case = tmp$case, note = tmp$note
       )
     })
 
@@ -277,6 +284,7 @@ rerandtest <- function(data, time, event, trt0, cov,
     )
     tmp <- summary(coxph(form0, data = data))$coefficients
     res0 <- list(
+      fit = tmp,
       z = tmp["trt0", "z"],
       stat = tmp["trt0", "coef"],
       se = tmp["trt0", "se(coef)"]
@@ -290,6 +298,7 @@ rerandtest <- function(data, time, event, trt0, cov,
       tmpdat <- cbind(data, x = x)
       tmp <- summary(coxph(form1, data = tmpdat))$coefficients
       list(
+        fit = tmp,
         z = tmp["x", "z"],
         stat = tmp["x", "coef"],
         se = tmp["x", "se(coef)"]
@@ -302,6 +311,7 @@ rerandtest <- function(data, time, event, trt0, cov,
     form0 <- as.formula(bquote(Surv(time, event) ~ trt0 + .(sform)))
     tmp <- summary(coxph(form0, data = data))$coefficients
     res0 <- list(
+      fit = tmp,
       z = tmp["trt0", "z"],
       stat = tmp["trt0", "coef"],
       se = tmp["trt0", "se(coef)"]
@@ -312,6 +322,7 @@ rerandtest <- function(data, time, event, trt0, cov,
       tmpdat <- cbind(data, x = x)
       tmp <- summary(coxph(form1, data = tmpdat))$coefficients
       list(
+        fit = tmp,
         z = tmp["x", "z"],
         stat = tmp["x", "coef"],
         se = tmp["x", "se(coef)"]
@@ -398,6 +409,7 @@ rerandtest <- function(data, time, event, trt0, cov,
   result$chg_ratio <- chg_ratio
   result$rdist <- calc$stat_trt1
   result$se_rdist <- sapply(res1, function(x) x$se)
+  result$fit_rdist <- sapply(res1, function(x) x$fit)
   result$ninf_rdist1 <- calc$stat_trt1_shift1
   result$ninf_rdist2 <- calc$stat_trt1_shift2
   result$strata <- strata

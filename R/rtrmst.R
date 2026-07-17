@@ -186,6 +186,7 @@ rtrmst <- function(time, event, trt0, covdf,
   strata <- as.numeric(strata(ccov))
   nstrata <- max(strata)
   n <- length(time)
+  browser()
   trt1 <- gentrt(
     rand = rand, trt0 = trt0, cov = rcov, rform = rform,
     bsize = bsize, p = p, n = n, m = m

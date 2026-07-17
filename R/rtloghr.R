@@ -88,19 +88,36 @@ rtloghr <- function(time, event, trt0, covdf,
   data <- cbind(time, event, trt0, ccov)
 
   if (strat == FALSE) {
+    form0 <- as.formula(
+      bquote(Surv(time, event) ~ trt0 + .(cform[[2]]))
+    )
 
-    form0 <- as.formula(bquote(Surv(time, event) ~ trt0 + .(cform[[2]])))
-    tmp <- summary(coxph(form0, data = data))$coefficients
+    fit0 <- coxph(
+      form0, data = data, x = TRUE, y = TRUE, model = TRUE
+    )
+
+    tmp <- summary(fit0)$coefficients
+
     res0 <- list(
       z = tmp["trt0", "z"],
       stat = tmp["trt0", "coef"],
+      stats = tmp[, "coef"],
       se = tmp["trt0", "se(coef)"]
     )
 
-    form1 <- as.formula(bquote(Surv(time, event) ~ x + .(cform[[2]])))
+    form1 <- as.formula(
+      bquote(Surv(time, event) ~ x + .(cform[[2]]))
+    )
+
     res1 <- apply(trt1, 2, function(x) {
       tmpdat <- cbind(data, x = x)
-      tmp <- summary(coxph(form1, data = tmpdat))$coefficients
+
+      fit1 <- coxph(
+        form1, data = tmpdat, x = TRUE, y = TRUE, model = TRUE
+      )
+
+      tmp <- summary(fit1)$coefficients
+
       list(
         z = tmp["x", "z"],
         stat = tmp["x", "coef"],

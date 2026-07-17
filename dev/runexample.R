@@ -1,6 +1,6 @@
 
 set.seed(12345)
-n <- 100
+n <- 50
 # Generate covariates and treatment assignment
 c1 <- sample(c(1, 0), n, replace = TRUE, prob = c(2 / 3, 1 / 3))
 c2 <- sample(c(1, 0), n, replace = TRUE, prob = c(2 / 3, 1 / 3))
@@ -18,8 +18,8 @@ beta0 <- -0.5
 beta1 <- -0.5
 r <- -0.5
 eps <- 0
-lam0 <- 0.4 * exp(beta0 * trt0 + r * c1 + r * c2 + r * c3)
-lam1 <- 0.4 * exp(beta1 * trt0 + r * c1 + r * c2 + r * c3)
+lam0 <- 0.2 * exp(beta0 * trt0 + r * c1 + r * c2 + r * c3)
+lam1 <- 0.2 * exp(beta1 * trt0 + r * c1 + r * c2 + r * c3)
 x <- rexp(n, rate = 1)
 etime <- numeric(n)
 
@@ -35,86 +35,91 @@ outcome <- ifelse(ctime < etime, ctime, etime)
 event <- ifelse(ctime < etime, 0, 1)
 df <- data.frame(outcome, trt0, event, covdf)
 
+
 library(survival)
 library(survminer)
-ggsurvplot(survfit(Surv(outcome, event)~trt0, data=df),
+
+ggsurvplot(survfit(Surv(outcome, event)~trt0, data=df, conf.type="log-log"),
            title= "", xlab="", ylab="", censor=TRUE,
-           legend.title = "", legend=c(.8,.8), palette = "nejm")
-
-# superiority test based on dRMST adjusted by IPCW approach.
-a1 <- rtrmst(
-  time = outcome, event = event, trt0 = trt0, covdf = covdf,
-  rand = "minimization", p = 0.7, m = 100,
-  cov_adj = "reg",
-  rform = ~ c1 + c2 + c3,
-  tau = 30
-)
-print(a1)
-
-# randomization-based 95% confidence interval
-rbci(
-  trt0 = trt0, res0 = a1$res0, rt = a1$rt, use_z=TRUE,
-  l_init = -30, u_init = 30
-)
-
-rbci(
-  trt0 = trt0, res0 = a1$res0, rt = a1$rt, use_z=FALSE,
-  l_init = -30, u_init = 30
-)
-
-rbci(
-  trt0 = trt0, res0 = a1$res0, rt = a1$rt, use_z=TRUE,
-  denom_se = "se_rdist",
-  l_init = -30, u_init = 30
-)
-
-# superiority test based on stratified dRMST with sample size weights.
-a2 <- rtrmst(
-  time = outcome, event = event, trt0 = trt0, covdf = covdf,
-  rand = "minimization", p = 0.7, m = 100,
-  cov_adj = "str",
-  rform = ~ c1 + c2 + c3,
-  handling_obs = "extend_to_tau",
-  tau = 30, weight = "n"
-)
-print(a2)
-
-# non-inferiority test with margin = 2 based on adjusted dRMST
-a3 <- rtrmst(
-  time = outcome, event = event, trt0 = trt0, covdf = covdf,
-  rand = "minimization", p = 0.7, m = 100,
-  cov_adj = "reg",
-  rform = ~ c1 + c2 + c3,
-  tau = 30,
-  margin = 0.5
-)
-print(a3)
-
-# check the re-randomization distributions
-hist(a1$rt$z_trt1)
-hist(a2$rt$z_trt1)
-hist(a3$rt$z_trt1_shift1) # modified GW method
-hist(a3$rt$z_trt1_shift2, add = TRUE) # simple method
+           legend.title = "", legend=c(.8,.8), palette = "nejm",
+           conf.int = TRUE)
 
 
+dat <- read.csv("./sstr50a2.csv")
+covdf <- dat[dat$rep==1, ]
+outcome <- covdf$outcome
+event <- covdf$event
+trt0 <- covdf$trt0
 
 # superiority test based on log-HR estimated by Cox model.
 a1 <- rtloghr(
   time = outcome, event = event, trt0 = trt0, covdf = covdf,
-  rand = "minimization", p = 0.7, m = 100,
+  rand = "minimization", p = 0.7, m = 200, alternative = "less",
   rform = ~ c1 + c2 + c3
 )
 print(a1)
 
-# randomization-based 95% confidence interval
-rbci(
-  trt0 = trt0, res0 = a1$res0, rt = a1$rt, use_z=TRUE, denom_se = "se_rdist",
-  l_init = -30, u_init = 30
+a1 <- sfun(
+  time = outcome, event = event, trt0 = trt0, covdf = covdf,
+  rand = "minimization", p = 0.7, m = 2000, alternative = "less",
+  rform = ~ c1 + c2 + c3
 )
 
+a1
+source("dev/rbci_nc.R")
+rbci_nc(
+  time = outcome, event = event, trt0 = trt0, covdf = covdf,
+  cform = ~ c1 + c2 + c3,
+  res0 = a1$res0, rt = a1$rt, print_log = TRUE,
+  l_init = -20, u_init = 20)
 
+# randomization-based 95% confidence interval
+rbci(
+  trt0 = trt0, res0 = a1$res0, rt = a1$rt, use_z=FALSE,
+  l_init = -30, u_init = 30,
+)
 
+rbci2(
+  time = outcome, event = event, trt0 = trt0, covdf = covdf,
+  cform = ~ c1 + c2 + c3,
+  res0 = a1$res0, rt = a1$rt, print_log = TRUE,
+  l_init = -2, u_init = 2)
 
+system.time(
+  test <- rbci3(
+    time = outcome, event = event, trt0 = trt0, covdf = covdf,
+    cform = ~ c1 + c2 + c3,
+    res0 = a1$res0, rt = a1$rt,
+    l_init = -4, u_init = 4, print_log = TRUE)
+)
+test
+
+system.time(
+  test <- rbci3_sim(
+    time = outcome, event = event, trt0 = trt0, covdf = covdf,
+    cform = ~ c1 + c2 + c3,
+    res0 = a1$res0, rt = a1$rt, truebeta = -0.5,
+    l_init = -4, u_init = 4, print_log = TRUE)
+)
+test
+
+out <- checkmonos(
+  time = outcome,
+  event = event,
+  trt0 = trt0,
+  covdf = covdf,
+  rform = ~ c1 + c2,
+  cform = ~ c1 + c2,
+  margins = seq(-20, 20, by = 1),
+  m = 100,
+  rand = "minimization",
+  p = 0.7,
+  alternative = "greater",
+  seed = 123
+)
+
+out$summary
+out$reference_zscore
 
 #######
 as.numeric(strata(covmat))
@@ -146,9 +151,19 @@ rmst2(time = outcome, status = event, arm = trt0, tau = 3, covariates = NULL)
 rmst2(time=outcome, status=event, arm=trt0,
       tau=20, covariates=covmat)
 
-summary(coxph(Surv(outcome, event) ~ trt0 +
-                        covmat$c1 + covmat$c2 + covmat$c3))$coefficients
-summary(coxph(Surv(outcome, event) ~ trt0 + c1 + c2 + c3, data = covmat))$coefficients
+
+summary(coxph(Surv(outcome, event) ~ trt0 + c1 + c2 + c3,
+              data = df))$coefficients
+
+est <- coxph(Surv(outcome, event) ~ trt0 + c1 + c2 + c3,
+             data = df)
+est
+est$coefficients
+est$coefficients[2] <- -0.1
+
+coxph(Surv(outcome, event) ~ trt0 + c1 + c2 + c3,
+      data = df, init=est$coefficients, iter.max=0)
+
 
 
 
@@ -173,6 +188,11 @@ outcome <- rbinom(n = n, size = 1, prob = p)
 
 df <- data.frame(trt0, c1, c2, c3, outcome)
 mean(outcome)
+
+
+
+data(exdata02)
+rqlm(y ~ x1 + x2 + x3 + x4, data=exdata02, family=gaussian)
 
 #' # superiority test based on log-OR via a logistic regression model
 a1 <- rtlogor(
@@ -201,10 +221,11 @@ a1
 
 a1
 
-rbci(
-  trt0 = trt0, res0 = a1$res0, rt = a1$rt, use_z = TRUE, shift_adj = TRUE,
+rbci2(
+  trt0 = trt0, res0 = a1$res0, rt = a1$rt,
   l_init = -5, u_init = 5
 )
+
 rbci(
   trt0 = trt0, res0 = a1$res0, rt = a1$rt, use_z = TRUE, shift_adj = FALSE,
   l_init = -5, u_init = 5
