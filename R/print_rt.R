@@ -1,0 +1,113 @@
+#' @keywords internal
+print_rt <- function(x, digits = 3, analysis, extra_txt = NULL) {
+  ## p-value and alternative hypothesis
+  if (x$config$alternative == "greater") {
+    pval <- x$rt$u_pval
+    alt_txt <- sprintf(
+      "%s > %.3f",
+      x$estimand,
+      x$config$beta0
+    )
+  } else if (x$config$alternative == "less") {
+    pval <- x$rt$l_pval
+    alt_txt <- sprintf(
+      "%s < %.3f",
+      x$estimand,
+      x$config$beta0
+    )
+  } else if (x$config$alternative == "two_sided") {
+    pval <- x$rt$two_pval
+    alt_txt <- sprintf(
+      "%s != %.3f",
+      x$estimand,
+      x$config$beta0
+    )
+  }
+
+  ## test method
+  if (x$config$test == "score") {
+    stat_txt <- "z.score"
+    method_txt <- "Score-based re-randomization test"
+  } else if (x$config$test == "wald") {
+    stat_txt <- "z.wald"
+    method_txt <- "Wald-based re-randomization test"
+  } else if (x$config$test == "naive") {
+    stat_txt <- "estimate - beta0"
+    method_txt <- "Naive re-randomization test"
+  }
+
+  ## randomization method
+  if (x$config$rand == "simple") {
+    rand_txt <- "Simple 1:1"
+  } else if (x$config$rand == "permutation") {
+    rand_txt <- "Permutation"
+  } else if (x$config$rand == "strblock") {
+    rand_txt <- sprintf(
+      "Stratified block (block size = %d)",
+      x$config$bsize * 2
+    )
+  } else if (x$config$rand == "minimization") {
+    rand_txt <- sprintf(
+      "Minimization (p = %.3f)",
+      x$config$p
+    )
+  }
+
+  ## result table
+  est_width <- max(
+    nchar("estimand"),
+    nchar(x$estimand)
+  ) + 2
+
+  cat(sprintf(
+    " %-*s %10s %10s %10s\n",
+    est_width,
+    "estimand",
+    "estimate",
+    stat_txt,
+    "p.value"
+  ))
+
+  cat(sprintf(
+    " %-*s %10.3f %10.3f %10.*f\n",
+    est_width,
+    x$estimand,
+    x$res0$est,
+    x$res0$stat,
+    digits,
+    pval
+  ))
+
+  ## method
+  cat("\n")
+  cat("Method:", method_txt, "\n")
+  cat(" Alternative hypothesis:", alt_txt, "\n")
+
+  ## class-specific information
+  if (!is.null(extra_txt)) {
+    cat(extra_txt)
+  }
+
+  ## analysis
+  cat(" Analysis method:", analysis, "\n")
+  cat(
+    " Analysis covariates:",
+    paste(deparse(x$config$cform), collapse = " "),
+    "\n"
+  )
+
+  ## randomization
+  cat(
+    " Re-randomizations:",
+    format(x$config$m, big.mark = ","),
+    "\n"
+  )
+  cat(" Randomization:", rand_txt, "\n")
+  cat(
+    " Randomization factors:",
+    paste(deparse(x$config$rform), collapse = " "),
+    "\n"
+  )
+
+  invisible(x)
+}

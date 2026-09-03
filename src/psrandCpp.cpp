@@ -61,7 +61,7 @@ NumericVector pk(const IntegerVector x, const double ptarget) {
 }
 
 // [[Rcpp::export]]
-IntegerVector trtpsCpp(const IntegerMatrix x, const int ni, const int nj, const int narm, const double ptarget) {
+IntegerVector psrandCpp(const IntegerMatrix x, const int ni, const int nj, const int narm, const double ptarget) {
 
   IntegerVector imbv(narm);
   IntegerVector arm(ni);

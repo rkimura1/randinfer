@@ -1,19 +1,17 @@
 
 set.seed(12345)
-n <- 50
-# Generate covariates and treatment assignment
+n <-100
 c1 <- sample(c(1, 0), n, replace = TRUE, prob = c(2 / 3, 1 / 3))
 c2 <- sample(c(1, 0), n, replace = TRUE, prob = c(2 / 3, 1 / 3))
 c3 <- sample(c(1, 0), n, replace = TRUE, prob = c(1 / 3, 2 / 3))
 covdf <- data.frame(c1, c2, c3)
-trt0 <- trtps(
+trt0 <- psrand(
   ~ c1 + c2 + c3,
   data = covdf,
-  ntrt = 2,
+  narm = 2,
   p = 0.7
 )
 
-# Simulate survival time
 beta0 <- -0.5
 beta1 <- -0.5
 r <- -0.5
@@ -44,82 +42,312 @@ ggsurvplot(survfit(Surv(outcome, event)~trt0, data=df, conf.type="log-log"),
            legend.title = "", legend=c(.8,.8), palette = "nejm",
            conf.int = TRUE)
 
-
-dat <- read.csv("./sstr50a2.csv")
-covdf <- dat[dat$rep==1, ]
-outcome <- covdf$outcome
-event <- covdf$event
-trt0 <- covdf$trt0
-
-# superiority test based on log-HR estimated by Cox model.
-a1 <- rtloghr(
-  time = outcome, event = event, trt0 = trt0, covdf = covdf,
-  rand = "minimization", p = 0.7, m = 200, alternative = "less",
-  rform = ~ c1 + c2 + c3
-)
-print(a1)
-
-a1 <- sfun(
-  time = outcome, event = event, trt0 = trt0, covdf = covdf,
+a1_score <- rtloghr(
+  time = outcome, event = event, trt0 = trt0, covdf = covdf, beta0 = -0.1,
   rand = "minimization", p = 0.7, m = 2000, alternative = "less",
-  rform = ~ c1 + c2 + c3
+  rform = ~ c1 + c2 + c3, test = "score", cores = 5, strat = TRUE
 )
+print(a1_score)
 
-a1
-source("dev/rbci_nc.R")
-rbci_nc(
+# rtloghr: Wald statistic with permutation
+a1_wald <- rtloghr(
+  time = outcome, event = event, trt0 = trt0, covdf = covdf, beta0 = 0,
+  rand = "permutation", m = 500, alternative = "two_sided",
+  rform = ~ c1 + c2 + c3, cform = ~ c1 + c2,
+  test = "wald"
+)
+print(a1_wald)
+
+# rtloghr: unstandardized statistic with stratified block randomization
+a1_naive <- rtloghr(
+  time = outcome, event = event, trt0 = trt0, covdf = covdf, beta0 = 0,
+  rand = "strblock", bsize = 2, m = 500, alternative = "greater",
+  rform = ~ c1 + c2 + c3, cform = ~ c1 + c2 + c3,
+  test = "naive"
+)
+print(a1_naive)
+
+# rtloghr: stratified Cox model
+a1_strat <- rtloghr(
+  time = outcome, event = event, trt0 = trt0, covdf = covdf, beta0 = -0.1,
+  rand = "minimization", p = 0.7, m = 500, alternative = "less",
+  rform = ~ c1 + c2 + c3, cform = ~ c1 + c2,
+  test = "score", strat = TRUE
+)
+print(a1_strat)
+
+# randomization-based confidence intervals
+ci1_grid <- rbci(
+  a1_score, tech = "grid", range = c(-2, 2), ngrid = 101,
+  conf_level = 0.95
+)
+ci1_grid
+
+ci1_bisection <- rbci(
+  a1, tech = "bisection", range = c(-2, 2), tol = 0.001,
+  conf_level = 0.95
+)
+ci1_bisection
+
+ci1_quantile <- rbci(
+  a1, tech = "quantile", conf_level = 0.95
+)
+ci1_quantile
+
+a2_wald <- rtrmst(
   time = outcome, event = event, trt0 = trt0, covdf = covdf,
-  cform = ~ c1 + c2 + c3,
-  res0 = a1$res0, rt = a1$rt, print_log = TRUE,
-  l_init = -20, u_init = 20)
-
-# randomization-based 95% confidence interval
-rbci(
-  trt0 = trt0, res0 = a1$res0, rt = a1$rt, use_z=FALSE,
-  l_init = -30, u_init = 30,
+  rand = "minimization", p = 0.7, m = 100, test = "wald",
+  rform = ~ c1 + c2 + c3,
+  tau = 30, by_arm = TRUE,
+  beta0 = 0.5
 )
+a2_wald
+rbci(a2_wald, tech = "grid", range = c(-10, 10), ngrid = 101)
+rbci(a2_wald, tech = "bisection", range = c(-10, 10))
 
-rbci2(
+# rtrmst: score statistic with a common censoring model
+a2_score <- rtrmst(
   time = outcome, event = event, trt0 = trt0, covdf = covdf,
-  cform = ~ c1 + c2 + c3,
-  res0 = a1$res0, rt = a1$rt, print_log = TRUE,
-  l_init = -2, u_init = 2)
-
-system.time(
-  test <- rbci3(
-    time = outcome, event = event, trt0 = trt0, covdf = covdf,
-    cform = ~ c1 + c2 + c3,
-    res0 = a1$res0, rt = a1$rt,
-    l_init = -4, u_init = 4, print_log = TRUE)
+  rand = "permutation", m = 100, test = "score",
+  rform = ~ c1 + c2 + c3, cform = ~ c1 + c2,
+  tau = 30, by_arm = FALSE, beta0 = 0,
+  alternative = "two_sided"
 )
-test
+print(a2_score)
+rbci(a2_score, tech = "grid", range = c(-10, 10), ngrid = 101)
 
-system.time(
-  test <- rbci3_sim(
-    time = outcome, event = event, trt0 = trt0, covdf = covdf,
-    cform = ~ c1 + c2 + c3,
-    res0 = a1$res0, rt = a1$rt, truebeta = -0.5,
-    l_init = -4, u_init = 4, print_log = TRUE)
+# rtrmst: unstandardized statistic and switch-to-event handling
+a2_naive <- rtrmst(
+  time = outcome, event = event, trt0 = trt0, covdf = covdf,
+  rand = "strblock", bsize = 2, m = 100, test = "naive",
+  rform = ~ c1 + c2 + c3,
+  tau = 30, by_arm = TRUE, beta0 = 0,
+  handling_obs = "switch_to_event",
+  handling_rerand = "switch_to_event",
+  alternative = "greater"
 )
-test
+print(a2_naive)
+rbci(a2_naive, tech = "quantile")
 
-out <- checkmonos(
+a3_score <- rtrmst_str(
+  time = outcome, event = event, trt0 = trt0, covdf = covdf,
+  rand = "minimization", p = 0.7, m = 100, test = "score",
+  rform = ~ c1 + c2 + c3,
+  handling_obs = "extend_to_tau",
+  tau = 20,
+  beta0 = 0.5
+)
+a3_score
+rbci(a3_score) ##これ時間かかりすぎる###############################
+
+# rtrmst_str: Wald statistic with equal stratum weights
+a3_wald <- rtrmst_str(
+  time = outcome, event = event, trt0 = trt0, covdf = covdf,
+  rand = "permutation", m = 100, test = "wald",
+  rform = ~ c1 + c2 + c3, cform = ~ c1 + c2,
+  weight = "equal", tau = 20, beta0 = 0,
+  alternative = "two_sided"
+)
+print(a3_wald)
+rbci(a3_wald, tech = "bisection", range = c(-10, 10), tol = 0.001)
+
+# rtrmst_str: unstandardized statistic with Mantel-Haenszel weights
+a3_naive <- rtrmst_str(
+  time = outcome, event = event, trt0 = trt0, covdf = covdf,
+  rand = "strblock", bsize = 2, m = 100, test = "naive",
+  rform = ~ c1 + c2 + c3, weight = "mh",
+  handling_obs = "switch_to_event",
+  handling_rerand = "switch_to_event",
+  tau = 20, beta0 = 0, alternative = "less"
+)
+print(a3_naive)
+rbci(a3_naive, tech = "quantile", conf_level = 0.90)
+
+
+
+##
+# Generate binary outcome
+##
+
+set.seed(12345)
+n <- 50
+
+c1 <- sample(c(1, 0), n, replace = TRUE, prob = c(2 / 3, 1 / 3))
+c2 <- sample(c(1, 0), n, replace = TRUE, prob = c(2 / 3, 1 / 3))
+c3 <- sample(c(1, 0), n, replace = TRUE, prob = c(1 / 3, 2 / 3))
+covdf <- data.frame(c1, c2, c3)
+trt0 <- sbrand(~ c1 + c2 + c3, data = covdf, ntrt = 2, bsize = 2)$trt
+
+# Generate binary outcome
+h0 <- 0.3
+beta0 <- 0.1
+r <- 0.1
+p <- h0 + beta0 * trt0 + r * c1 + r * c2 + r * c3
+outcome <- rbinom(n = n, size = 1, prob = p)
+
+df <- data.frame(trt0, c1, c2, c3, outcome)
+mean(outcome)
+
+
+a4_wald <- rtrisk(
+  response = outcome, trt0 = trt0, covdf = covdf, rand = "strblock",
+  rform = ~ c1 + c2 + c3, family = "poisson", beta0 = 0.1, bsize = 2,
+  alternative = "greater", m = 100, test = "wald"
+)
+print(a4_wald)
+
+a4_score <- rtrisk(
+  response = outcome, trt0 = trt0, covdf = covdf,
+  rand = "minimization", p = 0.7,
+  rform = ~ c1 + c2 + c3, cform = ~ c1 + c2,
+  family = "poisson", beta0 = 0, alternative = "two_sided",
+  m = 100, test = "score"
+)
+print(a4_score)
+
+a5 <- rtrisk(
+  response = outcome, trt0 = trt0, covdf = covdf, rand = "strblock",
+  rform = ~ c1 + c2 + c3, family = "gaussian", beta0 = 0, bsize = 2,
+  alternative = "greater", m = 100, test = "score"
+)
+a5
+
+# rtrisk: unstandardized log-odds-ratio statistic
+a6 <- rtrisk(
+  response = outcome, trt0 = trt0, covdf = covdf,
+  rand = "permutation",
+  rform = ~ c1 + c2 + c3, family = "binomial", beta0 = 0,
+  alternative = "less", m = 100, test = "naive"
+)
+print(a6)
+
+# randomization-based confidence intervals for rtrisk
+ci4_grid <- rbci(
+  a4, tech = "grid", range = c(-2, 2), ngrid = 101,
+  conf_level = 0.95
+)
+ci4_grid
+
+ci4_bisection <- rbci(
+  a4, tech = "bisection", range = c(-2, 2), tol = 0.001,
+  conf_level = 0.95
+)
+ci4_bisection
+
+ci4_quantile <- rbci(
+  a4, tech = "quantile", conf_level = 0.90
+)
+ci4_quantile
+
+
+
+# 単調性のプロット
+source("dev/checkmonos.R")
+
+out_score_cox <- checkmonos(
   time = outcome,
   event = event,
   trt0 = trt0,
   covdf = covdf,
   rform = ~ c1 + c2,
   cform = ~ c1 + c2,
+  method = "cox",
   margins = seq(-20, 20, by = 1),
-  m = 100,
+  m = 2000,
   rand = "minimization",
   p = 0.7,
-  alternative = "greater",
   seed = 123
 )
 
-out$summary
-out$reference_zscore
+out_score_cox$summary
+out_score_cox$reference_zscore
+
+out_score_rmst <- checkmonos(
+  time = outcome,
+  event = event,
+  trt0 = trt0,
+  covdf = covdf,
+  rform = ~ c1 + c2,
+  cform = ~ c1 + c2,
+  method = "ipcw",
+  tau = 30,
+  margins = seq(-20, 20, by = 1),
+  m = 2000,
+  rand = "minimization",
+  p = 0.7,
+  seed = 123
+)
+
+out_score_rmst$summary
+out_score_rmst$reference_zscore
+
+
+
+
+devtools::load_all()
+source("dev/checkmonow.R")
+
+out_wald <- checkmonow(
+  time = outcome,
+  event = event,
+  trt0 = trt0,
+  covdf = covdf,
+  rform = ~ c1 + c2 + c3,
+  cform = ~ c1 + c2 + c3,
+  margins = seq(-20, 20, by = 1),
+  m = 100,
+  rand = "simple",
+  seed = 123,
+  plot = TRUE
+)
+
+out_wald$summary
+out_wald$reference_zscore
+out_wald$null_fits
+
+
+source("dev/checkmonow_rmst.R")
+
+out_wald_rmst <- checkmonow_rmst(
+  time = outcome,
+  event = event,
+  trt0 = trt0,
+  covdf = covdf,
+  rform = ~ c1 + c2 + c3,
+  cform = ~ c1 + c2 + c3,
+  tau = 30,
+  margins = seq(-20, 20, by = 1),
+  m = 2000,
+  rand = "simple",
+  seed = 123,
+  plot = TRUE
+)
+
+out_wald_rmst$summary
+out_wald_rmst$reference_zscore
+out_wald_rmst$null_fits
+
+
+
+
+# 推定失敗時のnの除外割合
+tab <- table(x$strata)
+ratio <- rowMeans(x$nlos_trt1) / (as.numeric(tab) * x$m)
+names(ratio) <- names(tab)
+pos <- which(ratio != 0)
+if (length(pos) > 0) {
+  per_stratum <- sprintf(
+    "%.*g%% in stratum %s",
+    1, 100 * ratio[pos],
+    names(ratio)[pos]
+  )
+  cli::cli_text(
+    "- In the re-randomized datasets, the average proportion of
+        excluded subjects (because dRMST could not be calculated) was
+        {cli::cli_vec(per_stratum)}."
+  )
+}
+
 
 #######
 as.numeric(strata(covmat))
@@ -145,120 +373,14 @@ ggsurvplot(survfit(Surv(outcome, event)~trt0, data=df),
            title="", xlab="", ylab="", censor=TRUE,
            legend.title = "",
            legend=c(.8,.8), palette = "nejm")
-rmst2(time = outcome, status = event, arm = trt0, tau = 3, covariates = NULL)
 
 
-rmst2(time=outcome, status=event, arm=trt0,
-      tau=20, covariates=covmat)
+#############
 
+c1 <- factor(c("A", "B", "C", "A", "B", "C"))
+c2 <- factor(c("X", "X", "Y", "Y", "X", "Y"))
 
-summary(coxph(Surv(outcome, event) ~ trt0 + c1 + c2 + c3,
-              data = df))$coefficients
+data <- data.frame(c1, c2)
+mf <- model.frame(~ c1 + c2, data = data)
+model.matrix(terms(mf), mf)[, -1]
 
-est <- coxph(Surv(outcome, event) ~ trt0 + c1 + c2 + c3,
-             data = df)
-est
-est$coefficients
-est$coefficients[2] <- -0.1
-
-coxph(Surv(outcome, event) ~ trt0 + c1 + c2 + c3,
-      data = df, init=est$coefficients, iter.max=0)
-
-
-
-
-
-# Generate binary outcome
-set.seed(12345)
-n <- 50
-
-# Generate covariates and treatment assignment
-c1 <- sample(c(1, 0), n, replace = TRUE, prob = c(2 / 3, 1 / 3))
-c2 <- sample(c(1, 0), n, replace = TRUE, prob = c(2 / 3, 1 / 3))
-c3 <- sample(c(1, 0), n, replace = TRUE, prob = c(1 / 3, 2 / 3))
-covdf <- data.frame(c1, c2, c3)
-trt0 <- sbrand(~ c1 + c2 + c3, data = covdf, ntrt = 2, bsize = 2)$trt
-
-# Generate binary outcome
-h0 <- 0.3
-beta0 <- 0.1
-r <- 0.1
-p <- h0 + beta0 * trt0 + r * c1 + r * c2 + r * c3
-outcome <- rbinom(n = n, size = 1, prob = p)
-
-df <- data.frame(trt0, c1, c2, c3, outcome)
-mean(outcome)
-
-
-
-data(exdata02)
-rqlm(y ~ x1 + x2 + x3 + x4, data=exdata02, family=gaussian)
-
-#' # superiority test based on log-OR via a logistic regression model
-a1 <- rtlogor(
-  response = outcome, trt0 = trt0, covdf = covdf,
-  rand = "strblock", bsize = 2,
-  rform = ~ c1 + c2 + c3, margin = 0,
-  alternative = "greater", m = 500
-)
-a1
-
-# superiority test based on log-RR via a modified poisson regression model
-a1 <- rtrisk(
-  response = outcome, trt0 = trt0, covdf = covdf, rand = "strblock",
-  rform = ~ c1 + c2 + c3, family = "poisson", margin = 0, bsize = 2,
-  alternative = "greater", m = 100, use_z = TRUE
-)
-a1
-
-# superiority test based on RD via a modified least-squares regression:
-a1 <- rtrisk(
-  response = outcome, trt0 = trt0, covdf = covdf, rand = "strblock",
-  rform = ~ c1 + c2 + c3, family = "gaussian", margin = 0, bsize = 2,
-  alternative = "greater", m = 5000, use_z = TRUE
-)
-a1
-
-a1
-
-rbci2(
-  trt0 = trt0, res0 = a1$res0, rt = a1$rt,
-  l_init = -5, u_init = 5
-)
-
-rbci(
-  trt0 = trt0, res0 = a1$res0, rt = a1$rt, use_z = TRUE, shift_adj = FALSE,
-  l_init = -5, u_init = 5
-)
-rbci(
-  trt0 = trt0, res0 = a1$res0, rt = a1$rt, use_z = FALSE, shift_adj = TRUE,
-  l_init = -5, u_init = 5
-)
-rbci(
-  trt0 = trt0, res0 = a1$res0, rt = a1$rt, use_z = FALSE, shift_adj = FALSE,
-  l_init = -5, u_init = 5
-)
-
-
-
-
-
-
-
-# 推定失敗時のnの除外割合
-tab <- table(x$strata)
-ratio <- rowMeans(x$nlos_trt1) / (as.numeric(tab) * x$m)
-names(ratio) <- names(tab)
-pos <- which(ratio != 0)
-if (length(pos) > 0) {
-  per_stratum <- sprintf(
-    "%.*g%% in stratum %s",
-    1, 100 * ratio[pos],
-    names(ratio)[pos]
-  )
-  cli::cli_text(
-    "- In the re-randomized datasets, the average proportion of
-        excluded subjects (because dRMST could not be calculated) was
-        {cli::cli_vec(per_stratum)}."
-  )
-}

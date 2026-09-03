@@ -1,5 +1,5 @@
 Package: rerand
-Title: Inference based on the re-randomization test
+Title: Randomization-based Inference for Randomized Controlled Trials
 Version: 0.4.0
 Authors@R: 
     c(person("Ryusei", "Kimura", , "kimura.ryusei1@gmail.com", role = c("aut", "cre")),
@@ -13,10 +13,9 @@ RoxygenNote: 7.3.2
 Imports: 
     survival,
     Rcpp,
-    survRM2,
-    nph,
-    rqlm,
-    cli
+    cli,
+    parallel,
+    stats
 LinkingTo:
     Rcpp
 Suggests: 

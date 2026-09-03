@@ -4,16 +4,7 @@
 \alias{calcpval}
 \title{Internal function to calculate pvalues.}
 \usage{
-calcpval(
-  trt1,
-  trt0,
-  res0,
-  res1,
-  margin,
-  alternative,
-  shift_adj = TRUE,
-  use_se_trt0 = TRUE
-)
+calcpval(stat_obs, stat_rdist)
 }
 \description{
 Internal function to calculate pvalues.

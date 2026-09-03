@@ -4,34 +4,39 @@
 \name{rerand-package}
 \alias{rerand}
 \alias{rerand-package}
-\title{Re-randomization Tests for Survival Outcome}
+\title{Randomization-Based Inference for Randomized Controlled Trials}
 \description{
-Performs superiority and non-inferiority tests for survival outcomes
-in randomized controlled trials using the minimization method.
-Test statistics include RMST differences, log-rank scores, and hazard ratios.
+The \code{rerand} package provides randomization-based inference for
+randomized controlled trials. It performs randomization tests for
+the log hazard ratio, restricted mean survival time difference (dRMST),
+stratified pooled dRMST, risk difference (RD), log risk ratio (log-RR),
+and log odds ratio (log-OR). It also constructs randomization-based
+confidence intervals.
 
-This package provides the following functions:
+Re-randomized treatment assignments can be generated according to simple
+randomization, stratified block randomization, or minimization. Permutation
+tests are also supported. Parallel processing using multiple CPU cores is
+supported for randomization tests.
+
+Main functions include:
 \itemize{
-\item \code{\link[=trtps]{trtps()}}: generates assignments based on Pocock-Simon's covariate-adaptive
-randomization.
-\item \code{\link[=sbrand]{sbrand()}}: generates treatment assignments based on stratified block
-randomization.
-\item \code{\link[=rerandtest]{rerandtest()}}: performs a randomization test for a survival outcome.
-\item \code{\link[=rt_cate]{rt_cate()}}: performs a randomization test for a categorical outcome.
-\item \code{\link[=rbci]{rbci()}}: provides a randomization-based confidence interval for
-a survival outcome.
+\item \code{\link[=rtloghr]{rtloghr()}}: randomization test for the log hazard ratio.
+\item \code{\link[=rtrmst]{rtrmst()}}: randomization test for the dRMST.
+\item \code{\link[=rtrmst_str]{rtrmst_str()}}: randomization test for the stratified pooled dRMST.
+\item \code{\link[=rtrisk]{rtrisk()}}: randomization test for binary outcomes.
+\item \code{\link[=rbci]{rbci()}}: constructs randomization-based confidence intervals.
+\item \code{\link[=psrand]{psrand()}}: generates treatment assignments using the Pocock-Simon
+minimization method with a fast C++ implementation.
 }
 }
 \references{
-Kimura R, et al. (2024).
-\emph{BMC Medical Research Methodology}, \strong{24}(1).
-\url{https://doi.org/10.1186/s12874-024-02295-2}.
-}
-\seealso{
-\code{\link[nph]{logrank.test}},
-\code{\link{survival}},
-\code{\link[survRM2]{rmst2}},
-\code{\link[rqlm]{rqlm}}
+Kimura R, Nomura S, Nagashima K, and Sato Y (2024).
+Comparison between asymptotic and re-randomisation tests under
+non-proportional hazards in a randomised controlled trial using the
+minimisation method.
+\emph{BMC Medical Research Methodology.}
+\strong{24}: 166.
+\url{https://doi.org/10.1186/s12874-024-02295-2}
 }
 \author{
 Ryusei Kimura, Kengo Nagashima, Shogo Nomura

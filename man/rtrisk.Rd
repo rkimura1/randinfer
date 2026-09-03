@@ -2,7 +2,7 @@
 % Please edit documentation in R/rtrisk.R
 \name{rtrisk}
 \alias{rtrisk}
-\title{Re-randomization test for the categorical outcome}
+\title{Randomization test for binary outcomes}
 \usage{
 rtrisk(
   response,
@@ -11,57 +11,62 @@ rtrisk(
   rform,
   cform = NULL,
   m = 10000,
-  rand = c("simple", "strblock", "minimization"),
+  rand = c("simple", "permutation", "strblock", "minimization"),
+  test = c("score", "wald", "naive"),
   p = NULL,
   bsize = NULL,
-  family = c("gaussian", "poisson"),
+  family = c("gaussian", "poisson", "binomial"),
   alternative = c("greater", "less", "two_sided"),
-  use_z = TRUE,
-  margin = 0,
-  seed = 123
+  beta0 = 0,
+  seed = 123,
+  cores = 1
 )
 }
 \arguments{
-\item{response}{A numeric vector indicating the binary outcome}
+\item{response}{A numeric vector indicating the binary outcome
+(\code{1} = event, \code{0} = no event).}
 
 \item{trt0}{A numeric vector indicating the treatment assignment
 (\code{1} = test group, \code{0} = control group).}
 
-\item{covdf}{A data.frame containing covariates used for randomization and/or
-adjustment in the analysis.}
+\item{covdf}{A data.frame containing variables used for randomization
+and/or analysis.}
 
-\item{rform}{A formula specifying the stratification factors used in
-\code{trtps} (e.g., \code{~ c1 + c2 + c3}).}
+\item{rform}{A formula specifying the randomization factors
+(e.g., \code{~ c1 + c2 + c3}).}
 
-\item{cform}{A formula specifying the covariates to be adjusted for
-in the analysis (e.g., \code{~ c1 + c2 + c3}).
+\item{cform}{A formula specifying covariates to be adjusted for in the
+analysis (e.g., \code{~ c1 + c2 + c3}).
 If unspecified, \code{cform} defaults to \code{rform}.}
 
-\item{m}{An integer specifying the number of re-randomization to perform
+\item{m}{An integer specifying the number of re-randomizations to perform
 (default is \code{10000}).}
 
-\item{rand}{A character string specifying which randomization method to use.
-Options include: \code{"simple"} (default), \code{"strblock"},
-and \code{"minimization"}.}
+\item{rand}{A character string specifying the randomization method used to
+generate re-randomized treatment assignments. Options include:
+\code{"simple"} (default), \code{"permutation"}, \code{"strblock"}, and \code{"minimization"}.}
 
-\item{p}{A numeric value between 0 and 1 specifying the allocation
-probability for reducing the total imbalance under minimization.
-This argument is used only when \code{rand = "ps"}.}
+\item{test}{A character string specifying the test statistic. Options include:
+\code{"score"}, \code{"wald"}, and \code{"naive"}.}
+
+\item{p}{A numeric value in the interval (0, 1] specifying the allocation
+probability for reducing total imbalance under minimization.
+This argument is used only when \code{rand = "minimization"}.}
 
 \item{bsize}{A positive integer or a vector of positive integers specifying
 the block size(s). If a vector is provided, the block size for each block
 is randomly chosen from the vector. The actual block size is calculated as
 \code{2 * bsize}. This argument is used only when \code{rand = "strblock"}.}
 
-\item{family}{Character string specifying the family of distribution.
-in the \code{rqlm} function.
-Options include:
+\item{family}{A character string specifying the regression model and
+estimand. Options include:
 \itemize{
-\item \code{"gaussian"}: adjusted risk difference using modified OLS (default)
-\item \code{"poisson"}: adjusted risk ratio using modified Poisson regression
+\item \code{"gaussian"}: risk difference using linear regression.
+\item \code{"poisson"}: log risk ratio using modified Poisson regression.
+\item \code{"binomial"}: log odds ratio using logistic regression.
 }}
 
-\item{alternative}{Character string specifying the alternative hypothesis.
+\item{alternative}{A character string specifying the alternative hypothesis.
 Options include:
 \itemize{
 \item \code{"greater"}: upper one-sided test.
@@ -69,22 +74,23 @@ Options include:
 \item \code{"two_sided"}: two-sided test.
 }}
 
-\item{use_z}{Logical; if \code{TRUE}, Z statistics are used for
-re-randomization test and returned instead of estimates
-(default is \code{FALSE}).}
-
-\item{margin}{A non-negative numeric value specifying the margin for
-the chosen estimand (default is 0).
-If \code{use_z = TRUE}, the margin is specified on the Z-statistic scale.
-When \code{margin = 0}, the procedure corresponds to a superiority test;
-when \code{margin > 0}, it corresponds to a non-inferiority test.}
+\item{beta0}{A numeric value specifying the hypothesized value of the
+estimand under the null hypothesis (default is \code{0}).}
 
 \item{seed}{An integer seed for reproducibility (default is \code{123}).}
+
+\item{cores}{Number of CPU cores used for re-randomization analyses.
+The default is \code{1}, corresponding to sequential computation.}
+}
+\value{
+An object of class \code{rtrisk} containing the observed analysis
+results, re-randomization test results, analysis configuration, and input
+data.
 }
 \description{
-This function performs re-randomization tests for categorical outcomes
+This function performs randomization tests for binary outcomes
 in randomized controlled trials. It supports the risk difference,
-risk ratio, and odds ratio.
+log risk ratio, and log odds ratio.
 }
 \examples{
 set.seed(12345)
@@ -95,29 +101,33 @@ c1 <- sample(c(1, 0), n, replace = TRUE, prob = c(2 / 3, 1 / 3))
 c2 <- sample(c(1, 0), n, replace = TRUE, prob = c(2 / 3, 1 / 3))
 c3 <- sample(c(1, 0), n, replace = TRUE, prob = c(1 / 3, 2 / 3))
 covdf <- data.frame(c1, c2, c3)
-trt0 <- sbrand(~ c1 + c2 + c3, data = covmat, ntrt = 2, bsize = 2)$trt
+
+trt0 <- sbrand(
+  ~ c1 + c2 + c3,
+  data = covdf,
+  narm = 2,
+  bsize = 2
+)$trt
 
 # Generate binary outcome
 h0 <- 0.3
-beta0 <- 0.1
+beta <- 0.1
 r <- 0.1
-p <- h0 + beta0 * trt0 + r * c1 + r * c2 + r * c3
-outcome <- rbinom(n = n, size = 1, prob = p)
-mean(outcome)
+prob <- h0 + beta * trt0 + r * c1 + r * c2 + r * c3
+outcome <- rbinom(n = n, size = 1, prob = prob)
 
-# superiority test based on log-RR via a modified poisson regression model
+# Randomization test for the log risk ratio
 a1 <- rtrisk(
-  response = outcome, trt0 = trt0, covdf = covdf, rand = "strblock",
-  rform = ~ c1 + c2 + c3, family = "poisson", margin = 0, bsize = 2,
-  alternative = "greater", m = 100, use_z = TRUE
+  response = outcome,
+  trt0 = trt0,
+  covdf = covdf,
+  rand = "strblock",
+  rform = ~ c1 + c2 + c3,
+  family = "poisson",
+  bsize = 2,
+  alternative = "greater",
+  m = 100
 )
-a1
+print(a1)
 
-# superiority test based on RD via a modified least-squares regression:
-a2 <- rtrisk(
-  response = outcome, trt0 = trt0, covdf = covdf, rand = "strblock",
-  rform = ~ c1 + c2 + c3, family = "gaussian", margin = 0, bsize = 2,
-  alternative = "greater", m = 100, use_z = TRUE
-)
-a2
 }

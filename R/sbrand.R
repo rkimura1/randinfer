@@ -3,64 +3,84 @@
 #' This function generates treatment assignments based on stratified
 #' block randomization, intended for use in simulation studies.
 #'
-#' @param formula A formula specifying the covariates
-#'   used as randomization stratification factors (e.g., \code{~ c1 + c2 + c3}).
+#' @param formula A formula specifying the categorical variables used as
+#'   randomization stratification factors (e.g., \code{~ c1 + c2 + c3}).
 #' @param data A data.frame of categorical covariates,
 #'   where each column represents a covariate vector.
 #' @param bsize A positive integer or a vector of positive integers specifying
 #'   the block size(s). If a vector is provided, the block size for each block
 #'   is randomly chosen from the vector. The actual block size is calculated as
-#'   `ntrt * bsize`.
-#' @param ntrt An integer specifying the number of treatment assignments.
-#'
+#'   `narm * bsize`.
+#' @param narm An integer specifying the number of treatment arms.
+#' @return A list containing the treatment assignments (`trt`), block sizes
+#'   (`bsize`), stratum indicators (`stratum`), and the variables in `data`.
 #' @examples
 #' set.seed(123)
 #' n <- 100
 #' c1 <- sample(c(1, 0), n, replace = TRUE, prob = c(2 / 3, 1 / 3))
 #' c2 <- sample(c(1, 0), n, replace = TRUE, prob = c(2 / 3, 1 / 3))
 #' c3 <- sample(c(1, 0), n, replace = TRUE, prob = c(1 / 3, 2 / 3))
-#' result <- sbrand(~ c1 + c2 + c3,
+#'
+#' result <- sbrand(
+#'   ~ c1 + c2 + c3,
 #'   data = data.frame(c1, c2, c3),
-#'   bsize = c(2, 3), ntrt = 2
+#'   bsize = c(2, 3),
+#'   narm = 2
 #' )
+#'
 #' result$trt
 #' head(as.data.frame(result), 10)
 #' table(result$stratum, result$trt)
+#'
 #' @export
-sbrand <- function(formula, data, bsize, ntrt) {
+sbrand <- function(formula, data, bsize, narm) {
   if (!is.data.frame(data)) {
-    stop("data must be a data.frame.")
+    cli::cli_abort("`data` must be a data.frame.")
   }
 
   vars <- all.vars(formula)
   cov <- data[, vars, drop = FALSE]
-  strat <- as.numeric(strata(cov))
-  n <- length(strat)
-  trt <- integer(n)
-  out.bsize <- integer(n)
 
-  for (k in unique(strat)) {
-    idx <- which(strat == k)
+  for (i in seq_along(cov)) {
+    if (is.numeric(cov[[i]])) {
+      if (any(cov[[i]] != as.integer(cov[[i]]))) {
+        cli::cli_abort(
+          "Continuous randomization factors are not allowed."
+        )
+      }
+    }
+  }
+
+  if (!is.numeric(bsize) ||
+      any(bsize <= 0) ||
+      any(bsize %% 1 != 0)) {
+    cli::cli_abort("`bsize` must contain positive integers.")
+  }
+
+  stratum <- as.numeric(survival::strata(cov))
+  n <- length(stratum)
+  trt <- integer(n)
+  out_bsize <- integer(n)
+
+  for (k in unique(stratum)) {
+    idx <- which(stratum == k)
     n_k <- length(idx)
-    trt.levels <- 0:(ntrt - 1)
+    trt_levels <- 0:(narm - 1)
     pos <- 1
 
     while (pos <= n_k) {
-      unit.bs <- if (length(bsize) == 1) bsize else sample(bsize, 1)
-      if (!(is.numeric(unit.bs) && unit.bs > 0 && unit.bs %% 1 == 0)) {
-        stop("bsize must be positive integers.")
-      }
+      unit_bs <- if (length(bsize) == 1) bsize else sample(bsize, 1)
 
-      b <- rep(trt.levels, each = unit.bs)
+      b <- rep(trt_levels, each = unit_bs)
       btrt <- sample(b, replace = FALSE)
-      bs <- unit.bs * ntrt
+      bs <- unit_bs * narm
       endpos <- min(pos + bs - 1, n_k)
       fillen <- endpos - pos + 1
       trt[idx[pos:endpos]] <- btrt[1:fillen]
-      out.bsize[idx[pos:endpos]] <- bs
+      out_bsize[idx[pos:endpos]] <- bs
       pos <- pos + fillen
     }
   }
 
-  c(list(trt = trt, bsize = out.bsize, stratum = strat), as.list(data))
+  c(list(trt = trt, bsize = out_bsize, stratum = stratum), as.list(data))
 }

@@ -1,0 +1,60 @@
+#' @keywords internal
+risk <- function(arm, beta0, family, response, covdf, cform) {
+  ccov <- covdf[, all.vars(cform), drop = FALSE]
+
+  data <- data.frame(
+    response = response,
+    arm = arm,
+    ccov
+  )
+
+  if (is.null(beta0)){
+    form <- stats::update(cform, response ~ arm + .)
+  } else {
+    data$off <- beta0 * data$arm
+    form <- stats::update(cform, response ~ . + offset(off))
+  }
+
+  fit <- stats::glm(formula = form,
+                    family = family, data = data,
+                    x = TRUE, y = TRUE)
+
+  pred <- stats::fitted(fit)
+
+  xmat <- cbind(
+    arm = arm,
+    stats::model.matrix(cform, data)
+  )
+
+  sres <- xmat * (response - pred)
+  sres <- as.matrix(sres)
+
+  if (family == "poisson") {
+    info <- crossprod(xmat, pred * xmat)
+  } else if (family == "gaussian") {
+    info <- crossprod(xmat)
+  } else if (family == "binomial") {
+    info <- crossprod(xmat, pred * (1 - pred) * xmat)
+  } else {
+    cli::cli_abort(
+      "`risk()` currently supports Gaussian, Poisson, and binomial families."
+    )
+  }
+
+  bread <- solve(info)
+  meat <- crossprod(sres)
+
+  vcov <- bread %*% meat %*% t(bread)
+  se <- sqrt(vcov[1, 1])
+  est <- unname(stats::coef(fit)["arm"])
+
+  # sample scale
+  list(
+    fit = fit,
+    est = est,
+    se = se,
+    score_contrib = sres,
+    bread = bread,
+    meat = meat
+  )
+}

@@ -22,10 +22,10 @@
 #'   iterations (default is 20).
 #' @param print_log Logical; if TRUE, prints iteration logs.
 #' @export
-rbci_score <- function(trt0, event, time, cform, covdf,
-                  res0, rt,
-                  alpha = 0.05, l_init, u_init, maxiter = 20,
-                  print_log = FALSE) {
+rbci <- function(trt0, event, time, cform, covdf,
+                 res0, rt,
+                 alpha = 0.05, l_init, u_init, maxiter = 20,
+                 print_log = FALSE) {
 
   hatbeta <- res0$stat
   sobs <- 0

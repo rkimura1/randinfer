@@ -10,9 +10,9 @@ Rcpp::Rostream<true>&  Rcpp::Rcout = Rcpp::Rcpp_cout_get();
 Rcpp::Rostream<false>& Rcpp::Rcerr = Rcpp::Rcpp_cerr_get();
 #endif
 
-// trtpsCpp
-IntegerVector trtpsCpp(const IntegerMatrix x, const int ni, const int nj, const int narm, const double ptarget);
-RcppExport SEXP _rerand_trtpsCpp(SEXP xSEXP, SEXP niSEXP, SEXP njSEXP, SEXP narmSEXP, SEXP ptargetSEXP) {
+// psrandCpp
+IntegerVector psrandCpp(const IntegerMatrix x, const int ni, const int nj, const int narm, const double ptarget);
+RcppExport SEXP _rerand_psrandCpp(SEXP xSEXP, SEXP niSEXP, SEXP njSEXP, SEXP narmSEXP, SEXP ptargetSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::RNGScope rcpp_rngScope_gen;
@@ -21,13 +21,13 @@ BEGIN_RCPP
     Rcpp::traits::input_parameter< const int >::type nj(njSEXP);
     Rcpp::traits::input_parameter< const int >::type narm(narmSEXP);
     Rcpp::traits::input_parameter< const double >::type ptarget(ptargetSEXP);
-    rcpp_result_gen = Rcpp::wrap(trtpsCpp(x, ni, nj, narm, ptarget));
+    rcpp_result_gen = Rcpp::wrap(psrandCpp(x, ni, nj, narm, ptarget));
     return rcpp_result_gen;
 END_RCPP
 }
 
 static const R_CallMethodDef CallEntries[] = {
-    {"_rerand_trtpsCpp", (DL_FUNC) &_rerand_trtpsCpp, 5},
+    {"_rerand_psrandCpp", (DL_FUNC) &_rerand_psrandCpp, 5},
     {NULL, NULL, 0}
 };
 

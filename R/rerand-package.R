@@ -1,19 +1,26 @@
-#' Re-randomization Tests for Survival Outcome
+#' Randomization-Based Inference for Randomized Controlled Trials
 #'
 #' @description
-#' Performs superiority and non-inferiority tests for survival outcomes
-#' in randomized controlled trials using the minimization method.
-#' Test statistics include RMST differences, log-rank scores, and hazard ratios.
+#' The \code{rerand} package provides randomization-based inference for
+#' randomized controlled trials. It performs randomization tests for
+#' the log hazard ratio, restricted mean survival time difference (dRMST),
+#' stratified pooled dRMST, risk difference (RD), log risk ratio (log-RR),
+#' and log odds ratio (log-OR). It also constructs randomization-based
+#' confidence intervals.
 #'
-#' This package provides the following functions:
-#' * [trtps()]: generates assignments based on Pocock-Simon's covariate-adaptive
-#'   randomization.
-#' * [sbrand()]: generates treatment assignments based on stratified block
-#'   randomization.
-#' * [rerandtest()]: performs a randomization test for a survival outcome.
-#' * [rt_cate()]: performs a randomization test for a categorical outcome.
-#' * [rbci()]: provides a randomization-based confidence interval for
-#'   a survival outcome.
+#' Re-randomized treatment assignments can be generated according to simple
+#' randomization, stratified block randomization, or minimization. Permutation
+#' tests are also supported. Parallel processing using multiple CPU cores is
+#' supported for randomization tests.
+#'
+#' Main functions include:
+#' * [rtloghr()]: randomization test for the log hazard ratio.
+#' * [rtrmst()]: randomization test for the dRMST.
+#' * [rtrmst_str()]: randomization test for the stratified pooled dRMST.
+#' * [rtrisk()]: randomization test for binary outcomes.
+#' * [rbci()]: constructs randomization-based confidence intervals.
+#' * [psrand()]: generates treatment assignments using the Pocock-Simon
+#'   minimization method with a fast C++ implementation.
 #'
 #' @author
 #' Ryusei Kimura, Kengo Nagashima, Shogo Nomura
@@ -22,23 +29,17 @@
 #' @rdname rerand-package
 #' @docType package
 #' @keywords package
-#' @useDynLib rerand, .registration = TRUE
+#'
 #' @references
-#' Kimura R, et al. (2024).
-#' *BMC Medical Research Methodology*, **24**(1).
-#' <https://doi.org/10.1186/s12874-024-02295-2>.
+#' Kimura R, Nomura S, Nagashima K, and Sato Y (2024).
+#' Comparison between asymptotic and re-randomisation tests under
+#' non-proportional hazards in a randomised controlled trial using the
+#' minimisation method.
+#' \emph{BMC Medical Research Methodology.}
+#' \strong{24}: 166.
+#' \url{https://doi.org/10.1186/s12874-024-02295-2}
 #'
-#' @seealso
-#' \code{\link[nph]{logrank.test}},
-#' \code{\link{survival}},
-#' \code{\link[survRM2]{rmst2}},
-#' \code{\link[rqlm]{rqlm}}
-#'
-#' @importFrom nph logrank.test
-#' @importFrom survival Surv survfit coxph strata coxph.control coxph.fit
-#' @importFrom survRM2 rmst2
-#' @importFrom Rcpp evalCpp
-#' @importFrom stats model.frame model.matrix terms glm as.formula reformulate
-#' @import rqlm
-
+#' @importFrom survival Surv strata
+#' @importFrom stats offset
+#' @useDynLib rerand, .registration = TRUE
 "_PACKAGE"

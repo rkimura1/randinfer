@@ -2,57 +2,125 @@
 % Please edit documentation in R/rbci.R
 \name{rbci}
 \alias{rbci}
-\title{Helper function for rerandtest: bisection method for randomization-based
-confidence interval}
+\title{Randomization-based confidence interval (RBCI)}
 \usage{
 rbci(
-  trt0,
-  res0,
-  rt,
-  use_z = TRUE,
-  shift_adj = TRUE,
-  denom_se = c("se_obs", "se_rdist"),
-  alpha = 0.05,
-  l_init,
-  u_init,
-  maxiter = 20,
-  print_log = FALSE
+  data,
+  tech = c("grid", "bisection", "quantile"),
+  range = c(-2, 2),
+  ngrid = 501,
+  conf_level = 0.95,
+  tol = 0.001
 )
 }
 \arguments{
-\item{trt0}{A numeric vector indicating the treatment assignment
-(\code{1} = test group, \code{0} = control group) in \code{data}.}
+\item{data}{An object returned by \code{rtloghr}, \code{rtrmst},
+\code{rtrmst_str}, or \code{rtrisk}.}
 
-\item{use_z}{Logical; if \code{TRUE}, Z statistics are used for
-re-randomization test and returned instead of estimates
-(default is \code{FALSE}).}
+\item{tech}{A character string specifying the method used to construct
+the confidence interval. Options include:
+\itemize{
+\item \code{"grid"}: invert the randomization test over a grid of hypothesized
+values (default).
+\item \code{"bisection"}: search for the confidence limits using the bisection
+method, following Luo et al. (2021). This method assumes monotonicity
+of the one-sided p-value functions within the search range.
+\item \code{"quantile"}: construct the confidence interval using a quantile of the
+studentized re-randomization distribution, extending the permutation-based
+RMST confidence interval of Ditzhaus et al. (2023) to the estimands
+supported by this package. This option is available only for Wald-based
+inference.
+}}
 
-\item{alpha}{A numeric value indicating significance level (default = 0.05).}
+\item{range}{A numeric vector of length two specifying the lower and upper
+limits of the search range. This argument is used for
+\code{tech = "grid"} and \code{tech = "bisection"} (default is \code{c(-2, 2)}).}
 
-\item{l_init}{A numeric value for initial lower bound in bisection method.}
+\item{ngrid}{An integer specifying the number of grid points used when
+\code{tech = "grid"} (default is \code{501}).}
 
-\item{u_init}{A numeric value for initial upper bound in bisection method.}
+\item{conf_level}{A numeric value specifying the confidence level
+(default is \code{0.95}).}
 
-\item{maxiter}{A positive integer specifying the maximum number of
-iterations (default is 20).}
-
-\item{print_log}{Logical; if TRUE, prints iteration logs.}
-
-\item{trt1}{A numeric matrix with \eqn{n} rows (number of subjects) and
-\eqn{m} columns (number of re-randomizations),
-where each column corresponds to a re-randomized version of \code{trt0},
-generated internally within \code{\link[=rerandtest]{rerandtest()}}.}
-
-\item{rdist}{A numeric vector indicating randomization distribution vector,
-generated internally within \code{\link[=rerandtest]{rerandtest()}}.}
-
-\item{sobs}{A numeric value indicating observed test statistic,
-computed internally by \code{\link[=rerandtest]{rerandtest()}}.}
-
-\item{se_rdist}{A numeric vector giving the standard errors of the \code{sobs}
-vector, generated internally within \code{\link[=rerandtest]{rerandtest()}}.}
+\item{tol}{A positive numeric value specifying the convergence tolerance
+for the bisection method (default is \code{0.001}).}
+}
+\value{
+An object of class \code{rbci} containing the point estimate,
+confidence limits, confidence level, test and search methods, and
+information from the confidence interval search.
 }
 \description{
-This function implements the construction of randomization-based
-confidence intervals using the bisection algorithm.
+This function constructs confidence intervals by inverting randomization
+tests. Score-based RBCIs provide a unified framework applicable to
+a broad range of outcome types and estimands,
+as proposed by Kimura et al. (in preparation).
+The function can be applied to objects returned by \code{rtloghr},
+\code{rtrmst}, \code{rtrmst_str}, and \code{rtrisk}.
+}
+\examples{
+set.seed(12345)
+n <- 100
+
+# Generate covariates and treatment assignment
+c1 <- sample(c(1, 0), n, replace = TRUE, prob = c(2 / 3, 1 / 3))
+c2 <- sample(c(1, 0), n, replace = TRUE, prob = c(2 / 3, 1 / 3))
+c3 <- sample(c(1, 0), n, replace = TRUE, prob = c(1 / 3, 2 / 3))
+covdf <- data.frame(c1, c2, c3)
+
+trt0 <- psrand(
+  ~ c1 + c2 + c3,
+  data = covdf,
+  narm = 2,
+  p = 0.7
+)
+
+# Simulate survival time
+beta <- -0.5
+r <- -0.5
+rate <- 0.4 * exp(beta * trt0 + r * c1 + r * c2 + r * c3)
+etime <- rexp(n, rate = rate)
+ctime <- runif(n, min = 20, max = 40)
+time <- pmin(etime, ctime)
+event <- as.integer(etime <= ctime)
+
+# Randomization test for log-HR
+fit <- rtloghr(
+  time = time,
+  event = event,
+  trt0 = trt0,
+  covdf = covdf,
+  rform = ~ c1 + c2 + c3,
+  rand = "minimization",
+  p = 0.7,
+  m = 100,
+  test = "wald"
+)
+
+# Randomization-based confidence interval using grid search
+ci <- rbci(
+  fit,
+  tech = "grid",
+  range = c(-2, 2),
+  ngrid = 101,
+  conf_level = 0.95
+)
+
+print(ci)
+
+}
+\references{
+Luo X, Dasgupta T, Xie M, and Liu RY (2021).
+Leveraging the Fisher randomization test using confidence distributions:
+Inference, combination and fusion learning.
+\emph{Journal of the Royal Statistical Society: Series B.}
+\strong{83}: 777-797.
+\url{https://doi.org/10.1111/rssb.12429}
+
+Ditzhaus M, Yu M, and Xu J (2023).
+Studentized permutation method for comparing two restricted mean survival
+times with small sample from randomized trials.
+\emph{Statistics in Medicine.}
+\strong{42}(13): 2226-2240.
+\url{https://doi.org/10.1002/sim.9720}
 }

@@ -1,53 +1,74 @@
-#' Print method to summarize the output
-#'
-#' @param x An object of class 'rbci'.
-#' @param ... Further arguments passed to or from other methods.
+#' @rdname print_methods
 #' @exportS3Method
-print.rbci <- function(x, ...) {
-  level <- 100 * (1 - x$alpha)
-  lconf <- x$lconf_log
-  uconf <- x$uconf_log
-  ci_method <- if (isTRUE(x$use_z)) {
-    "via Z-based bisection"
-  } else {
-    "via bisection"
-  }
-
+print.rbci <- function(x, digits = 3, ...) {
+  est_width <- max(
+    nchar("estimand"),
+    nchar(x$estimand)
+  ) + 2
   cat(sprintf(
-    "%.0f%% Confidence interval %s: (%.3f, %.3f)\n",
-    level, ci_method, x$lower, x$upper
+    " %-*s %10s %10s %10s\n",
+    est_width,
+    "estimand",
+    "estimate",
+    "lower.CL",
+    "upper.CL"
   ))
 
   cat(sprintf(
-    "  Point estimate: %.3f\n",
-    x$estimate
+    " %-*s %10.*f %10.*f %10.*f\n",
+    est_width,
+    x$estimand,
+    digits, x$estimate,
+    digits, x$ci["lower"],
+    digits, x$ci["upper"]
   ))
 
-  cat(sprintf("  Bisection Iterations: lower=%d, upper=%d\n", x$iter2, x$iter1))
-  cat(sprintf("  Re-randomizations: %d\n", x$m))
-
-  if (isTRUE(x$print_log)) {
-    cat("\nBisection iteration for lower confidence limit:\n")
-    for (i in seq_along(lconf)) {
-      cat(sprintf(
-        "iter: %d | l=%.3f (p=%.3f), u=%.3f (p=%.3f), mid=%.3f (p=%.3f)\n",
-        i,
-        lconf[[i]][["l"]], lconf[[i]][["l_pval"]],
-        lconf[[i]][["u"]], lconf[[i]][["u_pval"]],
-        lconf[[i]][["mid"]], lconf[[i]][["mid_pval"]]
-      ))
-    }
-
-    cat("\nBisection iteration for upper confidence limit:\n")
-    for (i in seq_along(uconf)) {
-      cat(sprintf(
-        "iter: %d | l=%.3f (p=%.3f), u=%.3f (p=%.3f), mid=%.3f (p=%.3f)\n",
-        i,
-        uconf[[i]][["l"]], uconf[[i]][["l_pval"]],
-        uconf[[i]][["u"]], uconf[[i]][["u_pval"]],
-        uconf[[i]][["mid"]], uconf[[i]][["mid_pval"]]
-      ))
-    }
+  ## test method
+  if (x$test == "score") {
+    method_txt <- "Score-based RBCI"
+  } else if (x$test == "wald") {
+    method_txt <- "Wald-based RBCI"
+  } else if (x$test == "naive") {
+    method_txt <- "Naive RBCI"
   }
+
+  ## technique
+  if (x$tech == "grid") {
+    tech_txt <- "Grid search"
+    tech_info <- sprintf(
+      " Grid points: %d\n Search range: [%.*f, %.*f]\n",
+      length(x$search$grid),
+      digits, x$range[1],
+      digits, x$range[2]
+    )
+
+  } else if (x$tech == "bisection") {
+    tech_txt <- "Bisection"
+    tech_info <- sprintf(
+      paste0(
+        " Tolerance: %.*f\n",
+        " Initial range: [%.*f, %.*f]\n",
+        " Iterations: lower = %d, upper = %d\n"
+      ),
+      digits, x$tol,
+      digits, x$range[1],
+      digits, x$range[2],
+      x$search$iter_lower,
+      x$search$iter_upper
+    )
+
+  } else if (x$tech == "quantile") {
+    tech_txt <- "Randomization quantile"
+    tech_info <- sprintf(
+      " Randomization quantile: %.*f\n",
+      digits, x$search$quantile
+    )
+  }
+
+  cat("\nMethod:", method_txt, "\n")
+  cat(" Technique:", tech_txt, "\n")
+  cat(sprintf(" Confidence level: %.2f\n", x$conf_level))
+  cat(tech_info)
+
   invisible(x)
 }

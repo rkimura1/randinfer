@@ -2,7 +2,7 @@
 % Please edit documentation in R/rtrmst.R
 \name{rtrmst}
 \alias{rtrmst}
-\title{Re-randomization test for restricted mean survival time (RMST)}
+\title{Randomization test for restricted mean survival time difference (dRMST)}
 \usage{
 rtrmst(
   time,
@@ -12,18 +12,19 @@ rtrmst(
   rform,
   cform = NULL,
   m = 10000,
-  rand = c("simple", "strblock", "minimization"),
-  cov_adj = c("str", "reg"),
+  rand = c("simple", "permutation", "strblock", "minimization"),
+  test = c("score", "wald", "naive"),
   p = NULL,
   bsize = NULL,
-  weight = c("n", "invvar", "equal", "mh"),
   alternative = c("greater", "less", "two_sided"),
-  use_z = TRUE,
-  margin = 0,
+  beta0 = 0,
   tau,
   handling_rerand = c("extend_to_tau", "switch_to_event"),
   handling_obs = c("none", "extend_to_tau", "switch_to_event"),
-  seed = 123
+  seed = 123,
+  cores = 1,
+  by_arm = TRUE,
+  timefix = TRUE
 )
 }
 \arguments{
@@ -35,45 +36,35 @@ rtrmst(
 \item{trt0}{A numeric vector indicating the treatment assignment
 (\code{1} = test group, \code{0} = control group).}
 
-\item{covdf}{A data.frame containing covariates used for randomization and/or
-adjustment in the analysis.}
+\item{covdf}{A data.frame containing variables used for randomization
+and/or analysis.}
 
-\item{rform}{A formula specifying the stratification factors used in
-\code{trtps} (e.g., \code{~ c1 + c2 + c3}).}
+\item{rform}{A formula specifying the randomization factors
+(e.g., \code{~ c1 + c2 + c3}).}
 
-\item{cform}{A formula specifying the covariates to be adjusted for
-in the analysis (e.g., \code{~ c1 + c2 + c3}).
-If unspecified, \code{cform} defaults to \code{rform}.}
+\item{cform}{A formula specifying variables used in the regression model
+(e.g., \code{~ c1 + c2 + c3}). If unspecified, \code{cform} defaults to \code{rform}.}
 
-\item{m}{An integer specifying the number of re-randomization to perform
+\item{m}{An integer specifying the number of re-randomizations to perform
 (default is \code{10000}).}
 
-\item{rand}{A character string specifying which randomization method to use.
-Options include: \code{"simple"} (default), \code{"strblock"},
-and \code{"minimization"}.}
+\item{rand}{A character string specifying the randomization method used to
+generate re-randomized treatment assignments. Options include:
+\code{"simple"} (default), \code{"permutation"}, \code{"strblock"}, and \code{"minimization"}.}
 
-\item{cov_adj}{A character string specifying the covariate-adjustment method.
-One of "stratification" or "regression".}
+\item{test}{A character string specifying the test statistic. Options include:
+\code{"score"}, \code{"wald"}, and \code{"naive"}.}
 
-\item{p}{A numeric value between 0 and 1 specifying the allocation
-probability for reducing the total imbalance under minimization.
-This argument is used only when \code{rand = "ps"}.}
+\item{p}{A numeric value in the interval (0, 1] specifying the allocation
+probability for reducing total imbalance under minimization.
+This argument is used only when \code{rand = "minimization"}.}
 
 \item{bsize}{A positive integer or a vector of positive integers specifying
 the block size(s). If a vector is provided, the block size for each block
 is randomly chosen from the vector. The actual block size is calculated as
 \code{2 * bsize}. This argument is used only when \code{rand = "strblock"}.}
 
-\item{weight}{Character string specifying the weight for calculating the
-stratified dRMST. Options include:
-\itemize{
-\item \code{"n"}: stratum-size weights (default).
-\item \code{"invvar"}: inverse of variance weighting.
-\item \code{"equal"}: equal weights (see Hasegawa et al. 2020).
-\item \code{"mh"}: Mantel–Haenszel type weights.
-}}
-
-\item{alternative}{Character string specifying the alternative hypothesis.
+\item{alternative}{A character string specifying the alternative hypothesis.
 Options include:
 \itemize{
 \item \code{"greater"}: upper one-sided test.
@@ -81,62 +72,69 @@ Options include:
 \item \code{"two_sided"}: two-sided test.
 }}
 
-\item{use_z}{Logical; if \code{TRUE}, Z statistics are used for
-re-randomization test and returned instead of estimates
-(default is \code{FALSE}).}
-
-\item{margin}{A non-negative numeric value specifying the margin for
-the chosen estimand (default is 0).
-If \code{use_z = TRUE}, the margin is specified on the Z-statistic scale.
-When \code{margin = 0}, the procedure corresponds to a superiority test;
-when \code{margin > 0}, it corresponds to a non-inferiority test.}
+\item{beta0}{A numeric value specifying the hypothesized value of the
+estimand under the null hypothesis (default is \code{0}).}
 
 \item{tau}{A numeric value specifying the truncation time for RMST
 calculation.}
 
-\item{handling_rerand}{Option for handling cases where RMST cannot be
-computed in re-randomized datasets, as proposed by
-Horiguchi and Uno (2020).
-Options include:
+\item{handling_rerand}{A character string specifying how to handle cases
+where RMST cannot be computed in re-randomized datasets. Options include:
 \itemize{
-\item \code{extend_to_tau}: extends the right tail of Kaplan-Meier plot
-horizontally to tau (default).
-\item \code{switch_to_event}: switches the last censored observation to
-the event observation.
+\item \code{"extend_to_tau"}: extend the right tail of the Kaplan-Meier curve
+horizontally to \code{tau}.
+\item \code{"switch_to_event"}: switch the last censored observation to an event.
 }}
 
-\item{handling_obs}{Option for handling cases where RMST cannot be computed
-in the observed dataset.
+\item{handling_obs}{A character string specifying how to handle cases
+where RMST cannot be computed in the observed dataset. Options include:
 \itemize{
-\item \code{none}: do not apply any special handling (default).
-\item \code{extend_to_tau}: extends the right tail of Kaplan-Meier plot
-horizontally to tau (default).
-\item \code{switch_to_event}: switches the last censored observation to
-the event observation.
+\item \code{"none"}: do not apply any special handling and return an error if
+RMST cannot be computed.
+\item \code{"extend_to_tau"}: extend the right tail of the Kaplan-Meier curve
+horizontally to \code{tau}.
+\item \code{"switch_to_event"}: switch the last censored observation to an event.
 }}
 
 \item{seed}{An integer seed for reproducibility (default is \code{123}).}
+
+\item{cores}{Number of CPU cores used for re-randomization analyses.
+The default is \code{1}, corresponding to sequential computation.}
+
+\item{by_arm}{Logical; if \code{TRUE}, the censoring distribution is estimated
+separately within each treatment arm. If \code{FALSE}, a common censoring
+distribution is estimated using both treatment arms.}
+
+\item{timefix}{Logical; if \code{TRUE}, \code{survival::survfit()} adjudicates near
+ties caused by floating-point roundoff. Use \code{FALSE} for continuously
+generated simulation times that should remain distinct.}
+}
+\value{
+An object of class \code{rtrmst} containing the observed analysis
+results, re-randomization test results, analysis configuration, and input
+data.
 }
 \description{
-This function performs one-sided superiority or non-inferiority testing
-based on re-randomization tests for RMST
-in randomized controlled trials using minimization method.
-It supports inference for the RMST difference (dRMST) with covariate
-adjustment via an IPCW-based regression model,
-and a stratified dRMST defined as a pooled dRMST across strata.
+This function performs randomization tests for the difference in restricted
+mean survival time (dRMST) in randomized controlled trials.
+The dRMST is estimated using inverse probability of censoring weighting
+(IPCW) regression based on Tian et al. (2014), with optional covariate
+adjustment.
 }
 \examples{
 set.seed(12345)
 n <- 100
+
 # Generate covariates and treatment assignment
 c1 <- sample(c(1, 0), n, replace = TRUE, prob = c(2 / 3, 1 / 3))
 c2 <- sample(c(1, 0), n, replace = TRUE, prob = c(2 / 3, 1 / 3))
 c3 <- sample(c(1, 0), n, replace = TRUE, prob = c(1 / 3, 2 / 3))
 covdf <- data.frame(c1, c2, c3)
-trt0 <- trtps(
+
+trt0 <- psrand(
   ~ c1 + c2 + c3,
   data = covdf,
-  ntrt = 2,
+  narm = 2,
   p = 0.7
 )
 
@@ -157,45 +155,31 @@ for (j in 1:n) {
     etime[j] <- eps + (x[j] - lam0[j] * eps) / lam1[j]
   }
 }
+
 ctime <- runif(n, min = 20, max = 40)
 outcome <- ifelse(ctime < etime, ctime, etime)
 event <- ifelse(ctime < etime, 0, 1)
 
-# superiority test based on dRMST adjusted by IPCW approach.
 a1 <- rtrmst(
-  time = outcome, event = event, trt0 = trt0, covdf = covdf,
-  rand = "minimization", p = 0.7, m = 100,
-  cov_adj = "reg",
+  time = outcome,
+  event = event,
+  trt0 = trt0,
+  covdf = covdf,
+  rand = "minimization",
+  p = 0.7,
+  m = 100,
   rform = ~ c1 + c2 + c3,
   tau = 30
 )
+
 print(a1)
 
-# superiority test based on stratified dRMST with sample size weights.
-a2 <- rtrmst(
-  time = outcome, event = event, trt0 = trt0, covdf = covdf,
-  rand = "minimization", p = 0.7, m = 100,
-  cov_adj = "str",
-  rform = ~ c1 + c2 + c3,
-  handling_obs = "extend_to_tau",
-  tau = 30, weight = "n"
-)
-print(a2)
-
-# non-inferiority test with margin = 2 based on adjusted dRMST
-a3 <- rtrmst(
-  time = outcome, event = event, trt0 = trt0, covdf = covdf,
-  rand = "minimization", p = 0.7, m = 100,
-  cov_adj = "reg",
-  rform = ~ c1 + c2 + c3,
-  tau = 30,
-  margin = 0.5
-)
-print(a3)
-
-# check the re-randomization distributions
-hist(a1$rt$z_trt1)
-hist(a2$rt$z_trt1)
-hist(a3$rt$z_trt1_shift1) # modified GW method
-hist(a3$rt$z_trt1_shift2, add = TRUE) # simple method
+}
+\references{
+Tian L, Zhao L, and Wei LJ (2014).
+Predicting the restricted mean event time with the subject's baseline
+covariates in survival analysis.
+\emph{Biostatistics.}
+\strong{15}(2): 222-233.
+\url{https://doi.org/10.1093/biostatistics/kxt050}
 }
