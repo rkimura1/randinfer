@@ -1,7 +1,3 @@
-#' Internal function to check whether dRMST is estimable
-#'
-#' If not, one or both Kaplan–Meier curves are extended horizontally up to
-#' \code{tau}, following the method 2 proposed by Horiguchi and Uno (2020).
 #' @keywords internal
 check_rmst <- function(time, event, arm, tau = NULL, handling) {
   if (sum(arm == 1) == 0 || sum(arm == 0) == 0) {
