@@ -41,5 +41,6 @@
 #'
 #' @importFrom survival Surv strata
 #' @importFrom stats offset
+#' @importFrom Rcpp evalCpp
 #' @useDynLib rerand, .registration = TRUE
 "_PACKAGE"
