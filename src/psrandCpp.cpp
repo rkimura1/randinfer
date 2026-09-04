@@ -6,28 +6,48 @@ using namespace Rcpp;
 IntegerVector cmdiff(const int ni, const int narm, const IntegerVector arm) {
 
   IntegerVector cnarm = rep(0, narm);
-  IntegerVector diff_info = rep(0, 2);
 
   for (int i = 0; i < ni; i++) {
     cnarm(arm(i)) += 1;
   }
 
-  diff_info(0) = Rcpp::max(cnarm) - Rcpp::min(cnarm);
-  diff_info(1) = Rcpp::which_min(cnarm);
+  int min_val = Rcpp::min(cnarm);
+  int max_val = Rcpp::max(cnarm);
+
+  std::vector<int> min_arms;
+  for (int i = 0; i < narm; i++) {
+    if (cnarm(i) == min_val) {
+      min_arms.push_back(i);
+    }
+  }
+
+  IntegerVector diff_info(1 + min_arms.size());
+  diff_info(0) = max_val - min_val;
+  for (size_t i = 0; i < min_arms.size(); i++) {
+    diff_info(i + 1) = min_arms[i];
+  }
 
   return diff_info;
 
 }
 
-NumericVector pm(const int narm, const int min_arm, const double ptarget) {
+NumericVector pm(const int narm, const IntegerVector min_arms, const double ptarget) {
 
-  NumericVector prob = rep(0.0, narm);
+  NumericVector prob(narm, 0.0);
+  int n_min = min_arms.length();
+  double prob_min = ptarget / n_min;
+  double prob_other = (1.0 - ptarget) / (narm - n_min);
+
+  std::vector<bool> is_min(narm, false);
+  for (int i = 0; i < n_min; i++) {
+    is_min[min_arms(i)] = true;
+  }
 
   for (int i = 0; i < narm; i++) {
-    if (i == min_arm) {
-      prob(min_arm) = ptarget;
+    if (is_min[i]) {
+      prob(i) = prob_min;
     } else {
-      prob(i) = (1.0 - ptarget)/(narm - 1.0);
+      prob(i) = prob_other;
     }
   }
 
@@ -116,7 +136,8 @@ IntegerVector psrandCpp(const IntegerMatrix x, const int ni, const int nj,
     } else {
       ndiff = cmdiff(i, narm, arm);
       if (ndiff(0) >= maxdiff) {
-        prob = pm(narm, ndiff(1), pmaxdiff);
+        IntegerVector min_arms = ndiff[seq(1, ndiff.length() - 1)];
+        prob = pm(narm, min_arms, pmaxdiff);
       } else {
         prob = pk(imbv, ptarget);
       }

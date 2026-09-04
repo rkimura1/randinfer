@@ -19,12 +19,12 @@ formula.}
 of assigning a subject to the treatment arm that minimizes covariate
 imbalance. Default is 0.9.}
 
-\item{maxdiff}{An integer specifying the maximum allowed difference in group
-sizes. If the difference between the group with the maximum size and the
-group with the minimum size exceeds this value, participants will be
+\item{maxdiff}{An integer specifying the group-size imbalance threshold.
+If the difference between the group with the maximum size and the group
+with the minimum size reaches or exceeds this value, participants will be
 assigned to the group with the minimum size with a probability of
 \code{pmaxdiff}, and to other groups with a probability of
-\verb{1.0 - pmaxdiff / (number of groups - 1.0)}. If 0 is specified,
+\verb{(1.0 - pmaxdiff) / (number of groups - 1.0)}. If 0 is specified,
 this process will not be performed. Default is 0.}
 
 \item{pmaxdiff}{A numeric value in the interval (0, 1], specifying the
