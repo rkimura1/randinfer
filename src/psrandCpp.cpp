@@ -3,7 +3,40 @@
 
 using namespace Rcpp;
 
-int imbrange(const IntegerMatrix x, const int ni, const int nj, const int narm, const IntegerVector arm) {
+IntegerVector cmdiff(const int ni, const int narm, const IntegerVector arm) {
+
+  IntegerVector cnarm = rep(0, narm);
+  IntegerVector diff_info = rep(0, 2);
+
+  for (int i = 0; i < ni; i++) {
+    cnarm(arm(i)) += 1;
+  }
+
+  diff_info(0) = Rcpp::max(cnarm) - Rcpp::min(cnarm);
+  diff_info(1) = Rcpp::which_min(cnarm);
+
+  return diff_info;
+
+}
+
+NumericVector pm(const int narm, const int min_arm, const double ptarget) {
+
+  NumericVector prob = rep(0.0, narm);
+
+  for (int i = 0; i < narm; i++) {
+    if (i == min_arm) {
+      prob(min_arm) = ptarget;
+    } else {
+      prob(i) = (1.0 - ptarget)/(narm - 1.0);
+    }
+  }
+
+  return prob;
+
+}
+
+int imbrange(const IntegerMatrix x, const int ni, const int nj, const int narm,
+             const IntegerVector arm) {
 
   int imb = 0;
   IntegerVector cov;
@@ -54,19 +87,21 @@ NumericVector pk(const IntegerVector x, const double ptarget) {
       }
     }
   }
-  // Rcout << \"rank: \" << rank << \", prob: \" << prob << \"\\n\";
 
   return prob;
 
 }
 
 // [[Rcpp::export]]
-IntegerVector psrandCpp(const IntegerMatrix x, const int ni, const int nj, const int narm, const double ptarget) {
+IntegerVector psrandCpp(const IntegerMatrix x, const int ni, const int nj,
+                        const int narm, const double ptarget,
+                        const int maxdiff, const double pmaxdiff) {
 
   IntegerVector imbv(narm);
   IntegerVector arm(ni);
   IntegerVector avec = seq(0, narm - 1);
   NumericVector prob(narm, 1.0/narm);
+  IntegerVector ndiff;
 
   arm(0) = as<double>(sample(avec, 1, true, prob));
 
@@ -76,8 +111,18 @@ IntegerVector psrandCpp(const IntegerMatrix x, const int ni, const int nj, const
       arm(i) = j;
       imbv(j) = imbrange(x, i, nj, narm, arm);
     }
-    prob = pk(imbv, ptarget);
-    // Rcout << \"imbv: \" << imbv << \"\\n\";
+    if (maxdiff == 0) {
+      prob = pk(imbv, ptarget);
+    } else {
+      ndiff = cmdiff(i, narm, arm);
+      if (ndiff(0) >= maxdiff) {
+        prob = pm(narm, ndiff(1), pmaxdiff);
+      } else {
+        prob = pk(imbv, ptarget);
+      }
+    }
+    //Rcpp::print(ndiff);
+    //Rcpp::print(prob);
     arm(i) = as<double>(sample(avec, 1, true, prob));
   }
 

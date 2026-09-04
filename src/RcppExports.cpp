@@ -11,8 +11,8 @@ Rcpp::Rostream<false>& Rcpp::Rcerr = Rcpp::Rcpp_cerr_get();
 #endif
 
 // psrandCpp
-IntegerVector psrandCpp(const IntegerMatrix x, const int ni, const int nj, const int narm, const double ptarget);
-RcppExport SEXP _rerand_psrandCpp(SEXP xSEXP, SEXP niSEXP, SEXP njSEXP, SEXP narmSEXP, SEXP ptargetSEXP) {
+IntegerVector psrandCpp(const IntegerMatrix x, const int ni, const int nj, const int narm, const double ptarget, const int maxdiff, const double pmaxdiff);
+RcppExport SEXP _rerand_psrandCpp(SEXP xSEXP, SEXP niSEXP, SEXP njSEXP, SEXP narmSEXP, SEXP ptargetSEXP, SEXP maxdiffSEXP, SEXP pmaxdiffSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::RNGScope rcpp_rngScope_gen;
@@ -21,13 +21,15 @@ BEGIN_RCPP
     Rcpp::traits::input_parameter< const int >::type nj(njSEXP);
     Rcpp::traits::input_parameter< const int >::type narm(narmSEXP);
     Rcpp::traits::input_parameter< const double >::type ptarget(ptargetSEXP);
-    rcpp_result_gen = Rcpp::wrap(psrandCpp(x, ni, nj, narm, ptarget));
+    Rcpp::traits::input_parameter< const int >::type maxdiff(maxdiffSEXP);
+    Rcpp::traits::input_parameter< const double >::type pmaxdiff(pmaxdiffSEXP);
+    rcpp_result_gen = Rcpp::wrap(psrandCpp(x, ni, nj, narm, ptarget, maxdiff, pmaxdiff));
     return rcpp_result_gen;
 END_RCPP
 }
 
 static const R_CallMethodDef CallEntries[] = {
-    {"_rerand_psrandCpp", (DL_FUNC) &_rerand_psrandCpp, 5},
+    {"_rerand_psrandCpp", (DL_FUNC) &_rerand_psrandCpp, 7},
     {NULL, NULL, 0}
 };
 
