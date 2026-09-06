@@ -3,7 +3,60 @@
 
 using namespace Rcpp;
 
-int imbrange(const IntegerMatrix x, const int ni, const int nj, const int narm, const IntegerVector arm) {
+IntegerVector cmdiff(const int ni, const int narm, const IntegerVector arm) {
+
+  IntegerVector cnarm = rep(0, narm);
+
+  for (int i = 0; i < ni; i++) {
+    cnarm(arm(i)) += 1;
+  }
+
+  int min_val = Rcpp::min(cnarm);
+  int max_val = Rcpp::max(cnarm);
+
+  std::vector<int> min_arms;
+  for (int i = 0; i < narm; i++) {
+    if (cnarm(i) == min_val) {
+      min_arms.push_back(i);
+    }
+  }
+
+  IntegerVector diff_info(1 + min_arms.size());
+  diff_info(0) = max_val - min_val;
+  for (size_t i = 0; i < min_arms.size(); i++) {
+    diff_info(i + 1) = min_arms[i];
+  }
+
+  return diff_info;
+
+}
+
+NumericVector pm(const int narm, const IntegerVector min_arms, const double ptarget) {
+
+  NumericVector prob(narm, 0.0);
+  int n_min = min_arms.length();
+  double prob_min = ptarget / n_min;
+  double prob_other = (1.0 - ptarget) / (narm - n_min);
+
+  std::vector<bool> is_min(narm, false);
+  for (int i = 0; i < n_min; i++) {
+    is_min[min_arms(i)] = true;
+  }
+
+  for (int i = 0; i < narm; i++) {
+    if (is_min[i]) {
+      prob(i) = prob_min;
+    } else {
+      prob(i) = prob_other;
+    }
+  }
+
+  return prob;
+
+}
+
+int imbrange(const IntegerMatrix x, const int ni, const int nj, const int narm,
+             const IntegerVector arm) {
 
   int imb = 0;
   IntegerVector cov;
@@ -54,19 +107,21 @@ NumericVector pk(const IntegerVector x, const double ptarget) {
       }
     }
   }
-  // Rcout << \"rank: \" << rank << \", prob: \" << prob << \"\\n\";
 
   return prob;
 
 }
 
 // [[Rcpp::export]]
-IntegerVector psrandCpp(const IntegerMatrix x, const int ni, const int nj, const int narm, const double ptarget) {
+IntegerVector psrandCpp(const IntegerMatrix x, const int ni, const int nj,
+                        const int narm, const double ptarget,
+                        const int maxdiff, const double pmaxdiff) {
 
   IntegerVector imbv(narm);
   IntegerVector arm(ni);
   IntegerVector avec = seq(0, narm - 1);
   NumericVector prob(narm, 1.0/narm);
+  IntegerVector ndiff;
 
   arm(0) = as<double>(sample(avec, 1, true, prob));
 
@@ -76,8 +131,19 @@ IntegerVector psrandCpp(const IntegerMatrix x, const int ni, const int nj, const
       arm(i) = j;
       imbv(j) = imbrange(x, i, nj, narm, arm);
     }
-    prob = pk(imbv, ptarget);
-    // Rcout << \"imbv: \" << imbv << \"\\n\";
+    if (maxdiff == 0) {
+      prob = pk(imbv, ptarget);
+    } else {
+      ndiff = cmdiff(i, narm, arm);
+      if (ndiff(0) >= maxdiff) {
+        IntegerVector min_arms = ndiff[seq(1, ndiff.length() - 1)];
+        prob = pm(narm, min_arms, pmaxdiff);
+      } else {
+        prob = pk(imbv, ptarget);
+      }
+    }
+    //Rcpp::print(ndiff);
+    //Rcpp::print(prob);
     arm(i) = as<double>(sample(avec, 1, true, prob));
   }
 

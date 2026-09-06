@@ -12,7 +12,10 @@ export(rtrisk)
 export(rtrmst)
 export(rtrmst_str)
 export(sbrand)
+importFrom(Rcpp,evalCpp)
 importFrom(stats,offset)
-importFrom(survival,Surv)
-importFrom(survival,strata)
+importFrom(survival,
+  Surv,
+  strata
+)
 useDynLib(rerand, .registration = TRUE)
