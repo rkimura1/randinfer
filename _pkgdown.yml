@@ -1,0 +1,4 @@
+url: https://rkimura1.github.io/rerand/
+template:
+  bootstrap: 5
+  math-rendering: katex

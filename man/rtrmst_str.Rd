@@ -2,29 +2,30 @@
 % Please edit documentation in R/rtrmst_str.R
 \name{rtrmst_str}
 \alias{rtrmst_str}
-\title{Randomization test for stratified restricted mean survival time difference}
+\title{Randomization test for pooled difference in restricted mean
+survival time (dRMST)}
 \usage{
 rtrmst_str(
   time,
   event,
   trt0,
   covdf,
+  tau,
   rform,
   cform = NULL,
-  m = 10000,
+  weight = c("n", "invvar", "equal", "mh"),
   rand = c("simple", "permutation", "strblock", "minimization"),
-  test = c("score", "wald", "naive"),
   p = NULL,
   bsize = NULL,
-  weight = c("n", "invvar", "equal", "mh"),
-  alternative = c("greater", "less", "two_sided"),
+  m = 10000,
+  test = c("score", "wald", "naive"),
   beta0 = 0,
-  tau,
-  handling_rerand = c("extend_to_tau", "switch_to_event"),
+  alternative = c("two_sided", "greater", "less"),
   handling_obs = c("none", "extend_to_tau", "switch_to_event"),
+  handling_rerand = c("extend_to_tau", "switch_to_event"),
+  timefix = TRUE,
   seed = 123,
-  cores = 1,
-  timefix = TRUE
+  cores = 1
 )
 }
 \arguments{
@@ -39,6 +40,9 @@ rtrmst_str(
 \item{covdf}{A data.frame containing variables used for randomization
 and/or analysis.}
 
+\item{tau}{A numeric value specifying the truncation time for RMST
+calculation.}
+
 \item{rform}{A formula specifying the randomization factors
 (e.g., \code{~ c1 + c2 + c3}).}
 
@@ -46,25 +50,6 @@ and/or analysis.}
 for the stratified analysis. Strata are formed by combinations of the
 variables specified in \code{cform} (e.g., \code{~ c1 + c2}).
 If unspecified, \code{cform} defaults to \code{rform}.}
-
-\item{m}{An integer specifying the number of re-randomizations to perform
-(default is \code{10000}).}
-
-\item{rand}{A character string specifying the randomization method used to
-generate re-randomized treatment assignments. Options include:
-\code{"simple"} (default), \code{"permutation"}, \code{"strblock"}, and \code{"minimization"}.}
-
-\item{test}{A character string specifying the test statistic. Options include:
-\code{"score"}, \code{"wald"}, and \code{"naive"}.}
-
-\item{p}{A numeric value in the interval (0, 1] specifying the allocation
-probability for reducing total imbalance under minimization.
-This argument is used only when \code{rand = "minimization"}.}
-
-\item{bsize}{A positive integer or a vector of positive integers specifying
-the block size(s). If a vector is provided, the block size for each block
-is randomly chosen from the vector. The actual block size is calculated as
-\code{2 * bsize}. This argument is used only when \code{rand = "strblock"}.}
 
 \item{weight}{A character string specifying the weighting method used to
 combine stratum-specific dRMST estimates. Options include:
@@ -76,26 +61,35 @@ combine stratum-specific dRMST estimates. Options include:
 to the weighting used in Mantel-Haenszel-type stratified analyses.
 }}
 
-\item{alternative}{A character string specifying the alternative hypothesis.
+\item{rand}{A character string specifying the randomization method used to
+generate treatment assingments for the randomization distribution.
 Options include:
-\itemize{
-\item \code{"greater"}: upper one-sided test.
-\item \code{"less"}: lower one-sided test.
-\item \code{"two_sided"}: two-sided test.
-}}
+\code{"simple"} (default), \code{"permutation"}, \code{"strblock"}, and \code{"minimization"}.}
+
+\item{p}{A numeric value in the interval (0, 1] specifying the allocation
+probability for reducing total imbalance under minimization.
+This argument is used only when \code{rand = "minimization"}.}
+
+\item{bsize}{A positive integer or a vector of positive integers specifying
+the block size(s). If a vector is provided, the block size for each block
+is randomly chosen from the vector. The actual block size is calculated as
+\code{2 * bsize}. This argument is used only when \code{rand = "strblock"}.}
+
+\item{m}{An integer specifying the number of treatment assignments genereted
+to conduct the randomization distribution (default is \code{10000}).}
+
+\item{test}{A character string specifying the test statistic. Options include:
+\code{"score"}, \code{"wald"}, and \code{"naive"}.}
 
 \item{beta0}{A numeric value specifying the hypothesized value of the
 estimand under the null hypothesis (default is \code{0}).}
 
-\item{tau}{A numeric value specifying the truncation time for RMST
-calculation.}
-
-\item{handling_rerand}{A character string specifying how to handle cases
-where RMST cannot be computed in re-randomized datasets. Options include:
+\item{alternative}{A character string specifying the alternative hypothesis.
+Options include:
 \itemize{
-\item \code{"extend_to_tau"}: extend the right tail of the Kaplan-Meier curve
-horizontally to \code{tau}.
-\item \code{"switch_to_event"}: switch the last censored observation to an event.
+\item \code{"two_sided"}: two-sided test (default).
+\item \code{"greater"}: upper one-sided test.
+\item \code{"less"}: lower one-sided test.
 }}
 
 \item{handling_obs}{A character string specifying how to handle cases
@@ -108,80 +102,54 @@ horizontally to \code{tau}.
 \item \code{"switch_to_event"}: switch the last censored observation to an event.
 }}
 
-\item{seed}{An integer seed for reproducibility (default is \code{123}).}
-
-\item{cores}{Number of CPU cores used for re-randomization analyses.
-The default is \code{1}, corresponding to sequential computation.}
+\item{handling_rerand}{A character string specifying how to handle cases
+where RMST cannot be computed in the randomization distribution.
+Options include:
+\itemize{
+\item \code{"extend_to_tau"}: extend the right tail of the Kaplan-Meier curve
+horizontally to \code{tau}.
+\item \code{"switch_to_event"}: switch the last censored observation to an event.
+}}
 
 \item{timefix}{Logical; if \code{TRUE}, \code{survival::survfit()} adjudicates near
 ties caused by floating-point roundoff. Use \code{FALSE} for continuously
 generated simulation times that should remain distinct.}
+
+\item{seed}{An integer seed for reproducibility (default is \code{123}).}
+
+\item{cores}{Number of CPU cores used to compute the \code{m} test statistics
+that form the randomization distribution. The default is \code{1}, for which
+parallel computation is not used.}
 }
 \value{
 An object of class \code{rtrmst_str} containing the observed
-analysis results, re-randomization test results, stratum-specific results,
+analysis results, randomization test results, stratum-specific results,
 analysis configuration, and input data.
 }
 \description{
-This function performs randomization tests for a pooled difference in
-restricted mean survival time (dRMST) across strata in randomized
-controlled trials. Stratum-specific dRMSTs are estimated and combined
+This function performs randomization tests for the pooled dRMST across
+strata in randomized controlled trials.
+Stratum-specific dRMSTs are estimated and combined
 using the specified weighting method.
 }
 \examples{
-set.seed(12345)
-n <- 100
+data(ex_surv)
+covdf <- ex_surv[, c("c1", "c2", "c3")]
 
-# Generate covariates and treatment assignment
-c1 <- sample(c(1, 0), n, replace = TRUE, prob = c(2 / 3, 1 / 3))
-c2 <- sample(c(1, 0), n, replace = TRUE, prob = c(2 / 3, 1 / 3))
-c3 <- sample(c(1, 0), n, replace = TRUE, prob = c(1 / 3, 2 / 3))
-covdf <- data.frame(c1, c2, c3)
-
-trt0 <- psrand(
-  ~ c1 + c2 + c3,
-  data = covdf,
-  narm = 2,
-  p = 0.7
-)
-
-# Simulate survival time
-beta0 <- -0.5
-beta1 <- -0.5
-r <- -0.5
-eps <- 0
-lam0 <- 0.4 * exp(beta0 * trt0 + r * c1 + r * c2 + r * c3)
-lam1 <- 0.4 * exp(beta1 * trt0 + r * c1 + r * c2 + r * c3)
-x <- rexp(n, rate = 1)
-etime <- numeric(n)
-
-for (j in 1:n) {
-  if (x[j] <= lam0[j] * eps) {
-    etime[j] <- x[j] / lam0[j]
-  } else {
-    etime[j] <- eps + (x[j] - lam0[j] * eps) / lam1[j]
-  }
-}
-
-ctime <- runif(n, min = 20, max = 40)
-outcome <- ifelse(ctime < etime, ctime, etime)
-event <- ifelse(ctime < etime, 0, 1)
-
-a1 <- rtrmst_str(
-  time = outcome,
-  event = event,
-  trt0 = trt0,
+# Randomization test for pooled dRMST.
+fit <- rtrmst_str(
+  time = ex_surv$time,
+  event = ex_surv$event,
+  trt0 = ex_surv$trt0,
   covdf = covdf,
+  tau = 12,
+  rform = ~ c1 + c2 + c3,
+  cform = ~ c1 + c2 + c3,
+  weight = "n",
   rand = "minimization",
   p = 0.7,
-  m = 100,
-  rform = ~ c1 + c2 + c3,
-  cform = ~ c1,
-  tau = 30,
-  weight = "n",
-  handling_obs = "extend_to_tau"
+  m = 100
 )
-
-print(a1)
+print(fit)
 
 }

@@ -2,7 +2,7 @@
 % Please edit documentation in R/rtloghr.R
 \name{rtloghr}
 \alias{rtloghr}
-\title{Randomization test for log hazard ratio (log-HR)}
+\title{Randomization test for log hazard ratio (log-HR).}
 \usage{
 rtloghr(
   time,
@@ -11,14 +11,14 @@ rtloghr(
   covdf,
   rform,
   cform = NULL,
-  m = 10000,
-  rand = c("simple", "permutation", "strblock", "minimization"),
-  test = c("score", "wald", "naive"),
   strat = FALSE,
+  rand = c("simple", "permutation", "strblock", "minimization"),
   p = NULL,
   bsize = NULL,
-  alternative = c("greater", "less", "two_sided"),
+  m = 10000,
+  test = c("score", "wald", "naive"),
   beta0 = 0,
+  alternative = c("two_sided", "greater", "less"),
   seed = 123,
   cores = 1
 )
@@ -43,18 +43,13 @@ and/or analysis.}
 as covariates; if \code{strat = TRUE}, they define strata.
 If unspecified, \code{cform} defaults to \code{rform}.}
 
-\item{m}{An integer specifying the number of re-randomizations to perform
-(default is \code{10000}).}
-
-\item{rand}{A character string specifying the randomization method used to
-generate re-randomized treatment assignments. Options include:
-\code{"simple"} (default), \code{"permutation"}, \code{"strblock"}, and \code{"minimization"}.}
-
-\item{test}{A character string specifying the test statistic. Options include:
-\code{"score"}, \code{"wald"}, and \code{"naive"}.}
-
 \item{strat}{A logical indicating whether to use a stratified Cox model.
 If \code{TRUE}, fit a stratified Cox model; otherwise, fit a standard Cox model.}
+
+\item{rand}{A character string specifying the randomization method used to
+generate treatment assingments for the randomization distribution.
+Options include:
+\code{"simple"} (default), \code{"permutation"}, \code{"strblock"}, and \code{"minimization"}.}
 
 \item{p}{A numeric value in the interval (0, 1] specifying the allocation
 probability for reducing total imbalance under minimization.
@@ -65,69 +60,56 @@ the block size(s). If a vector is provided, the block size for each block
 is randomly chosen from the vector. The actual block size is calculated as
 \code{2 * bsize}. This argument is used only when \code{rand = "strblock"}.}
 
-\item{alternative}{A character string specifying the alternative hypothesis.
-Options include:
-\itemize{
-\item \code{"greater"}: upper one-sided test.
-\item \code{"less"}: lower one-sided test.
-\item \code{"two_sided"}: two-sided test.
-}}
+\item{m}{An integer specifying the number of treatment assignments genereted
+to conduct the randomization distribution (default is \code{10000}).}
+
+\item{test}{A character string specifying the test statistic. Options include:
+\code{"score"}, \code{"wald"}, and \code{"naive"}.}
 
 \item{beta0}{A numeric value specifying the hypothesized value of the
 estimand under the null hypothesis (default is \code{0}).}
 
+\item{alternative}{A character string specifying the alternative hypothesis.
+Options include:
+\itemize{
+\item \code{"two_sided"}: two-sided test (default).
+\item \code{"greater"}: upper one-sided test.
+\item \code{"less"}: lower one-sided test.
+}}
+
 \item{seed}{An integer seed for reproducibility (default is \code{123}).}
 
-\item{cores}{Number of CPU cores used for re-randomization analyses.
-The default is \code{1}, corresponding to sequential computation.}
+\item{cores}{Number of CPU cores used to compute the \code{m} test statistics
+that form the randomization distribution. The default is \code{1}, for which
+parallel computation is not used.}
+}
+\value{
+An object of class \code{rtloghr} containing the observed analysis
+results, randomization test results, analysis configuration, and input
+data.
 }
 \description{
-This function performs randomization tests for log hazard ratio
+This function performs randomization tests for the log-HR
 in randomized controlled trials.
-The log hazard ratio is estimated using a Cox model,
+The log-HR is estimated using a Cox model,
 with optional covariate adjustment or stratification.
 }
 \examples{
-set.seed(12345)
-n <- 100
-# Generate covariates and treatment assignment
-c1 <- sample(c(1, 0), n, replace = TRUE, prob = c(2 / 3, 1 / 3))
-c2 <- sample(c(1, 0), n, replace = TRUE, prob = c(2 / 3, 1 / 3))
-c3 <- sample(c(1, 0), n, replace = TRUE, prob = c(1 / 3, 2 / 3))
-covdf <- data.frame(c1, c2, c3)
-trt0 <- psrand(
-  ~ c1 + c2 + c3,
-  data = covdf,
-  narm = 2,
-  p = 0.7
+data(ex_surv)
+covdf <- ex_surv[, c("c1", "c2", "c3")]
+
+# Randomization test for log-HR.
+fit <- rtloghr(
+  time = ex_surv$time,
+  event = ex_surv$event,
+  trt0 = ex_surv$trt0,
+  covdf = covdf,
+  rform = ~ c1 + c2 + c3,
+  cform = ~ c1 + c2 + c3,
+  rand = "minimization",
+  p = 0.7,
+  m = 100
 )
+print(fit)
 
-# Simulate survival time
-beta0 <- -0.5
-beta1 <- -0.5
-r <- -0.5
-eps <- 0
-lam0 <- 0.4 * exp(beta0 * trt0 + r * c1 + r * c2 + r * c3)
-lam1 <- 0.4 * exp(beta1 * trt0 + r * c1 + r * c2 + r * c3)
-x <- rexp(n, rate = 1)
-etime <- numeric(n)
-
-for (j in 1:n) {
-  if (x[j] <= lam0[j] * eps) {
-    etime[j] <- x[j] / lam0[j]
-  } else {
-    etime[j] <- eps + (x[j] - lam0[j] * eps) / lam1[j]
-  }
-}
-ctime <- runif(n, min = 20, max = 40)
-outcome <- ifelse(ctime < etime, ctime, etime)
-event <- ifelse(ctime < etime, 0, 1)
-
-# superiority test based on log-HR estimated by Cox model.
-a1 <- rtloghr(
-  time = outcome, event = event, trt0 = trt0, covdf = covdf,
-  rand = "minimization", p = 0.7, m = 100,
-  rform = ~ c1 + c2 + c3
-)
-print(a1)
 }

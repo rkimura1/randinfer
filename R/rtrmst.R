@@ -1,7 +1,8 @@
-#' Randomization test for restricted mean survival time difference (dRMST)
+#' Randomization test for difference in restricted mean survival
+#' time (dRMST)
 #'
-#' This function performs randomization tests for the difference in restricted
-#' mean survival time (dRMST) in randomized controlled trials.
+#' This function performs randomization tests for dRMST in randomized
+#' controlled trials.
 #' The dRMST is estimated using inverse probability of censoring weighting
 #' (IPCW) regression based on Tian et al. (2014), with optional covariate
 #' adjustment.
@@ -13,17 +14,16 @@
 #'   (`1` = test group, `0` = control group).
 #' @param covdf A data.frame containing variables used for randomization
 #'   and/or analysis.
+#' @param tau A numeric value specifying the truncation time for RMST
+#'   calculation.
 #' @param rform A formula specifying the randomization factors
 #'   (e.g., `~ c1 + c2 + c3`).
 #' @param cform A formula specifying variables used in the regression model
 #'   (e.g., `~ c1 + c2 + c3`). If unspecified, `cform` defaults to `rform`.
-#' @param m An integer specifying the number of re-randomizations to perform
-#'   (default is `10000`).
 #' @param rand A character string specifying the randomization method used to
-#'   generate re-randomized treatment assignments. Options include:
+#'   generate treatment assingments for the randomization distribution.
+#'   Options include:
 #'   `"simple"` (default), `"permutation"`, `"strblock"`, and `"minimization"`.
-#' @param test A character string specifying the test statistic. Options include:
-#'   `"score"`, `"wald"`, and `"naive"`.
 #' @param p A numeric value in the interval (0, 1] specifying the allocation
 #'   probability for reducing total imbalance under minimization.
 #'   This argument is used only when `rand = "minimization"`.
@@ -31,20 +31,17 @@
 #'   the block size(s). If a vector is provided, the block size for each block
 #'   is randomly chosen from the vector. The actual block size is calculated as
 #'   `2 * bsize`. This argument is used only when `rand = "strblock"`.
-#' @param alternative A character string specifying the alternative hypothesis.
-#'   Options include:
-#'   * `"greater"`: upper one-sided test.
-#'   * `"less"`: lower one-sided test.
-#'   * `"two_sided"`: two-sided test.
+#' @param m An integer specifying the number of treatment assignments genereted
+#'  to conduct the randomization distribution (default is `10000`).
+#' @param test A character string specifying the test statistic. Options include:
+#'   `"score"`, `"wald"`, and `"naive"`.
 #' @param beta0 A numeric value specifying the hypothesized value of the
 #'   estimand under the null hypothesis (default is `0`).
-#' @param tau A numeric value specifying the truncation time for RMST
-#'   calculation.
-#' @param handling_rerand A character string specifying how to handle cases
-#'   where RMST cannot be computed in re-randomized datasets. Options include:
-#'   * `"extend_to_tau"`: extend the right tail of the Kaplan-Meier curve
-#'     horizontally to `tau`.
-#'   * `"switch_to_event"`: switch the last censored observation to an event.
+#' @param alternative A character string specifying the alternative hypothesis.
+#'   Options include:
+#'   * `"two_sided"`: two-sided test (default).
+#'   * `"greater"`: upper one-sided test.
+#'   * `"less"`: lower one-sided test.
 #' @param handling_obs A character string specifying how to handle cases
 #'   where RMST cannot be computed in the observed dataset. Options include:
 #'   * `"none"`: do not apply any special handling and return an error if
@@ -52,18 +49,25 @@
 #'   * `"extend_to_tau"`: extend the right tail of the Kaplan-Meier curve
 #'     horizontally to `tau`.
 #'   * `"switch_to_event"`: switch the last censored observation to an event.
-#' @param seed An integer seed for reproducibility (default is `123`).
-#' @param cores Number of CPU cores used for re-randomization analyses.
-#'   The default is `1`, corresponding to sequential computation.
+#' @param handling_rerand A character string specifying how to handle cases
+#'   where RMST cannot be computed in the randomization distribution.
+#'   Options include:
+#'   * `"extend_to_tau"`: extend the right tail of the Kaplan-Meier curve
+#'     horizontally to `tau`.
+#'   * `"switch_to_event"`: switch the last censored observation to an event.
 #' @param by_arm Logical; if `TRUE`, the censoring distribution is estimated
 #'   separately within each treatment arm. If `FALSE`, a common censoring
 #'   distribution is estimated using both treatment arms.
 #' @param timefix Logical; if `TRUE`, `survival::survfit()` adjudicates near
 #'   ties caused by floating-point roundoff. Use `FALSE` for continuously
 #'   generated simulation times that should remain distinct.
+#' @param seed An integer seed for reproducibility (default is `123`).
+#' @param cores Number of CPU cores used to compute the `m` test statistics
+#'   that form the randomization distribution. The default is `1`, for which
+#'   parallel computation is not used.
 #'
 #' @return An object of class \code{rtrmst} containing the observed analysis
-#'   results, re-randomization test results, analysis configuration, and input
+#'   results, randomization test results, analysis configuration, and input
 #'   data.
 #'
 #' @references
@@ -75,83 +79,50 @@
 #' \url{https://doi.org/10.1093/biostatistics/kxt050}
 #'
 #' @examples
-#' set.seed(12345)
-#' n <- 100
+#' data(ex_surv)
+#' covdf <- ex_surv[, c("c1", "c2", "c3")]
 #'
-#' # Generate covariates and treatment assignment
-#' c1 <- sample(c(1, 0), n, replace = TRUE, prob = c(2 / 3, 1 / 3))
-#' c2 <- sample(c(1, 0), n, replace = TRUE, prob = c(2 / 3, 1 / 3))
-#' c3 <- sample(c(1, 0), n, replace = TRUE, prob = c(1 / 3, 2 / 3))
-#' covdf <- data.frame(c1, c2, c3)
-#'
-#' trt0 <- psrand(
-#'   ~ c1 + c2 + c3,
-#'   data = covdf,
-#'   narm = 2,
-#'   p = 0.7
-#' )
-#'
-#' # Simulate survival time
-#' beta0 <- -0.5
-#' beta1 <- -0.5
-#' r <- -0.5
-#' eps <- 0
-#' lam0 <- 0.4 * exp(beta0 * trt0 + r * c1 + r * c2 + r * c3)
-#' lam1 <- 0.4 * exp(beta1 * trt0 + r * c1 + r * c2 + r * c3)
-#' x <- rexp(n, rate = 1)
-#' etime <- numeric(n)
-#'
-#' for (j in 1:n) {
-#'   if (x[j] <= lam0[j] * eps) {
-#'     etime[j] <- x[j] / lam0[j]
-#'   } else {
-#'     etime[j] <- eps + (x[j] - lam0[j] * eps) / lam1[j]
-#'   }
-#' }
-#'
-#' ctime <- runif(n, min = 20, max = 40)
-#' outcome <- ifelse(ctime < etime, ctime, etime)
-#' event <- ifelse(ctime < etime, 0, 1)
-#'
-#' a1 <- rtrmst(
-#'   time = outcome,
-#'   event = event,
-#'   trt0 = trt0,
+#' # Randomization test for dRMST.
+#' fit <- rtrmst(
+#'   time = ex_surv$time,
+#'   event = ex_surv$event,
+#'   trt0 = ex_surv$trt0,
 #'   covdf = covdf,
+#'   tau = 24,
+#'   rform = ~ c1 + c2 + c3,
+#'   cform = ~ c1 + c2 + c3,
 #'   rand = "minimization",
 #'   p = 0.7,
-#'   m = 100,
-#'   rform = ~ c1 + c2 + c3,
-#'   tau = 30
+#'   m = 100
 #' )
-#'
-#' print(a1)
+#' print(fit)
 #'
 #' @export
 rtrmst <- function(time, event, trt0, covdf,
-                   rform, cform = NULL, m = 10000,
+                   tau,
+                   rform, cform = NULL,
                    rand = c(
                      "simple", "permutation", "strblock", "minimization"
                    ),
-                   test = c("score", "wald", "naive"),
                    p = NULL, bsize = NULL,
-                   alternative = c("greater", "less", "two_sided"),
+                   m = 10000,
+                   test = c("score", "wald", "naive"),
                    beta0 = 0,
-                   tau,
-                   handling_rerand = c(
-                     "extend_to_tau", "switch_to_event"
-                   ),
+                   alternative = c("two_sided", "greater", "less"),
                    handling_obs = c(
                      "none", "extend_to_tau", "switch_to_event"
                    ),
+                   handling_rerand = c(
+                     "extend_to_tau", "switch_to_event"
+                   ),
+                   by_arm = TRUE, timefix = TRUE,
                    seed = 123,
-                   cores = 1,
-                   by_arm = TRUE, timefix = TRUE) {
+                   cores = 1) {
   rand <- match.arg(rand)
+  test <- match.arg(test)
   alternative <- match.arg(alternative)
   handling_obs <- match.arg(handling_obs)
   handling_rerand <- match.arg(handling_rerand)
-  test <- match.arg(test)
 
   if (!is.logical(timefix) || length(timefix) != 1 || is.na(timefix)) {
     cli::cli_abort("`timefix` must be a single `TRUE` or `FALSE` value.")

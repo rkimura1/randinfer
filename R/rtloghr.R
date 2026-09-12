@@ -1,8 +1,8 @@
-#' Randomization test for log hazard ratio (log-HR)
+#' Randomization test for log hazard ratio (log-HR).
 #'
-#' This function performs randomization tests for log hazard ratio
+#' This function performs randomization tests for the log-HR
 #' in randomized controlled trials.
-#' The log hazard ratio is estimated using a Cox model,
+#' The log-HR is estimated using a Cox model,
 #' with optional covariate adjustment or stratification.
 #' @inheritParams rtrmst
 #' @param cform A formula specifying variables used in the Cox model
@@ -12,65 +12,45 @@
 #' @param strat A logical indicating whether to use a stratified Cox model.
 #'   If `TRUE`, fit a stratified Cox model; otherwise, fit a standard Cox model.
 #'
+#' @return An object of class \code{rtloghr} containing the observed analysis
+#'   results, randomization test results, analysis configuration, and input
+#'   data.
+#'
 #' @examples
-#' set.seed(12345)
-#' n <- 100
-#' # Generate covariates and treatment assignment
-#' c1 <- sample(c(1, 0), n, replace = TRUE, prob = c(2 / 3, 1 / 3))
-#' c2 <- sample(c(1, 0), n, replace = TRUE, prob = c(2 / 3, 1 / 3))
-#' c3 <- sample(c(1, 0), n, replace = TRUE, prob = c(1 / 3, 2 / 3))
-#' covdf <- data.frame(c1, c2, c3)
-#' trt0 <- psrand(
-#'   ~ c1 + c2 + c3,
-#'   data = covdf,
-#'   narm = 2,
-#'   p = 0.7
+#' data(ex_surv)
+#' covdf <- ex_surv[, c("c1", "c2", "c3")]
+#'
+#' # Randomization test for log-HR.
+#' fit <- rtloghr(
+#'   time = ex_surv$time,
+#'   event = ex_surv$event,
+#'   trt0 = ex_surv$trt0,
+#'   covdf = covdf,
+#'   rform = ~ c1 + c2 + c3,
+#'   cform = ~ c1 + c2 + c3,
+#'   rand = "minimization",
+#'   p = 0.7,
+#'   m = 100
 #' )
+#' print(fit)
 #'
-#' # Simulate survival time
-#' beta0 <- -0.5
-#' beta1 <- -0.5
-#' r <- -0.5
-#' eps <- 0
-#' lam0 <- 0.4 * exp(beta0 * trt0 + r * c1 + r * c2 + r * c3)
-#' lam1 <- 0.4 * exp(beta1 * trt0 + r * c1 + r * c2 + r * c3)
-#' x <- rexp(n, rate = 1)
-#' etime <- numeric(n)
-#'
-#' for (j in 1:n) {
-#'   if (x[j] <= lam0[j] * eps) {
-#'     etime[j] <- x[j] / lam0[j]
-#'   } else {
-#'     etime[j] <- eps + (x[j] - lam0[j] * eps) / lam1[j]
-#'   }
-#' }
-#' ctime <- runif(n, min = 20, max = 40)
-#' outcome <- ifelse(ctime < etime, ctime, etime)
-#' event <- ifelse(ctime < etime, 0, 1)
-#'
-#' # superiority test based on log-HR estimated by Cox model.
-#' a1 <- rtloghr(
-#'   time = outcome, event = event, trt0 = trt0, covdf = covdf,
-#'   rand = "minimization", p = 0.7, m = 100,
-#'   rform = ~ c1 + c2 + c3
-#' )
-#' print(a1)
 #' @export
 rtloghr <- function(time, event, trt0, covdf,
-                    rform, cform = NULL, m = 10000,
+                    rform, cform = NULL,
+                    strat = FALSE,
                     rand = c(
                       "simple", "permutation", "strblock", "minimization"
                     ),
-                    test = c("score", "wald", "naive"),
-                    strat = FALSE,
                     p = NULL, bsize = NULL,
-                    alternative = c("greater", "less", "two_sided"),
+                    m = 10000,
+                    test = c("score", "wald", "naive"),
                     beta0 = 0,
+                    alternative = c("two_sided", "greater", "less"),
                     seed = 123,
                     cores = 1) {
   rand <- match.arg(rand)
-  alternative <- match.arg(alternative)
   test <- match.arg(test)
+  alternative <- match.arg(alternative)
 
   if (sum(trt0 == 1) == 0 || sum(trt0 == 0) == 0) {
     cli::cli_abort("at least one group does not contain any subjects.")

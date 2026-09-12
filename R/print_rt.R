@@ -27,13 +27,13 @@ print_rt <- function(x, digits = 3, analysis, extra_txt = NULL) {
   ## test method
   if (x$config$test == "score") {
     stat_txt <- "z.score"
-    method_txt <- "Score-based re-randomization test"
+    method_txt <- "Score-based randomization test"
   } else if (x$config$test == "wald") {
     stat_txt <- "z.wald"
-    method_txt <- "Wald-based re-randomization test"
+    method_txt <- "Wald-based randomization test"
   } else if (x$config$test == "naive") {
     stat_txt <- "estimate - beta0"
-    method_txt <- "Naive re-randomization test"
+    method_txt <- "Naive randomization test"
   }
 
   ## randomization method

@@ -14,8 +14,6 @@ export(rtrmst_str)
 export(sbrand)
 importFrom(Rcpp,evalCpp)
 importFrom(stats,offset)
-importFrom(survival,
-  Surv,
-  strata
-)
+importFrom(survival,Surv)
+importFrom(survival,strata)
 useDynLib(rerand, .registration = TRUE)

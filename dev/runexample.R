@@ -1,49 +1,27 @@
 
-set.seed(12345)
-n <-100
-c1 <- sample(c(1, 0), n, replace = TRUE, prob = c(2 / 3, 1 / 3))
-c2 <- sample(c(1, 0), n, replace = TRUE, prob = c(2 / 3, 1 / 3))
-c3 <- sample(c(1, 0), n, replace = TRUE, prob = c(1 / 3, 2 / 3))
-covdf <- data.frame(c1, c2, c3)
-trt0 <- psrand(
-  ~ c1 + c2 + c3,
-  data = covdf,
-  narm = 2,
-  p = 0.7
+fit <- rtloghr(
+  time = ex_surv$time,
+  event = ex_surv$event,
+  trt0 = ex_surv$trt0,
+  covdf = covdf,
+  rand = "minimization",
+  p = 0.7,
+  m = 100,
+  rform = ~ c1 + c2 + c3,
+  cform = ~ c1 + c2 + c3,
+  alternative = "less"
 )
-
-beta0 <- -0.5
-beta1 <- -0.5
-r <- -0.5
-eps <- 0
-lam0 <- 0.2 * exp(beta0 * trt0 + r * c1 + r * c2 + r * c3)
-lam1 <- 0.2 * exp(beta1 * trt0 + r * c1 + r * c2 + r * c3)
-x <- rexp(n, rate = 1)
-etime <- numeric(n)
-
-for (j in 1:n) {
-  if (x[j] <= lam0[j] * eps) {
-    etime[j] <- x[j] / lam0[j]
-  } else {
-    etime[j] <- eps + (x[j] - lam0[j] * eps) / lam1[j]
-  }
-}
-ctime <- runif(n, min = 20, max = 40)
-outcome <- ifelse(ctime < etime, ctime, etime)
-event <- ifelse(ctime < etime, 0, 1)
-df <- data.frame(outcome, trt0, event, covdf)
-
+print(fit)
 
 library(survival)
 library(survminer)
 
-ggsurvplot(survfit(Surv(outcome, event)~trt0, data=df, conf.type="log-log"),
+ggsurvplot(survfit(Surv(time, event) ~ trt0, data = df),
            title= "", xlab="", ylab="", censor=TRUE,
-           legend.title = "", legend=c(.8,.8), palette = "nejm",
-           conf.int = TRUE)
+           legend.title = "", legend=c(.8,.8), palette = "nejm")
 
 a1_score <- rtloghr(
-  time = outcome, event = event, trt0 = trt0, covdf = covdf, beta0 = -0.1,
+  time = time, event = event, trt0 = trt0, covdf = covdf, beta0 = -0.1,
   rand = "minimization", p = 0.7, m = 2000, alternative = "less",
   rform = ~ c1 + c2 + c3, test = "score", cores = 5, strat = TRUE
 )
@@ -51,7 +29,7 @@ print(a1_score)
 
 # rtloghr: Wald statistic with permutation
 a1_wald <- rtloghr(
-  time = outcome, event = event, trt0 = trt0, covdf = covdf, beta0 = 0,
+  time = time, event = event, trt0 = trt0, covdf = covdf, beta0 = 0,
   rand = "permutation", m = 500, alternative = "two_sided",
   rform = ~ c1 + c2 + c3, cform = ~ c1 + c2,
   test = "wald"
@@ -60,7 +38,7 @@ print(a1_wald)
 
 # rtloghr: unstandardized statistic with stratified block randomization
 a1_naive <- rtloghr(
-  time = outcome, event = event, trt0 = trt0, covdf = covdf, beta0 = 0,
+  time = time, event = event, trt0 = trt0, covdf = covdf, beta0 = 0,
   rand = "strblock", bsize = 2, m = 500, alternative = "greater",
   rform = ~ c1 + c2 + c3, cform = ~ c1 + c2 + c3,
   test = "naive"
@@ -69,7 +47,7 @@ print(a1_naive)
 
 # rtloghr: stratified Cox model
 a1_strat <- rtloghr(
-  time = outcome, event = event, trt0 = trt0, covdf = covdf, beta0 = -0.1,
+  time = time, event = event, trt0 = trt0, covdf = covdf, beta0 = -0.1,
   rand = "minimization", p = 0.7, m = 500, alternative = "less",
   rform = ~ c1 + c2 + c3, cform = ~ c1 + c2,
   test = "score", strat = TRUE
@@ -95,7 +73,7 @@ ci1_quantile <- rbci(
 ci1_quantile
 
 a2_wald <- rtrmst(
-  time = outcome, event = event, trt0 = trt0, covdf = covdf,
+  time = time, event = event, trt0 = trt0, covdf = covdf,
   rand = "minimization", p = 0.7, m = 100, test = "wald",
   rform = ~ c1 + c2 + c3,
   tau = 30, by_arm = TRUE,
@@ -107,18 +85,18 @@ rbci(a2_wald, tech = "bisection", range = c(-10, 10))
 
 # rtrmst: score statistic with a common censoring model
 a2_score <- rtrmst(
-  time = outcome, event = event, trt0 = trt0, covdf = covdf,
-  rand = "permutation", m = 100, test = "score",
+  time = time, event = event, trt0 = trt0, covdf = covdf,
+  rand = "permutation", m = 500, test = "score",
   rform = ~ c1 + c2 + c3, cform = ~ c1 + c2,
-  tau = 30, by_arm = FALSE, beta0 = 0,
-  alternative = "two_sided"
+  tau = 20, by_arm = FALSE, beta0 = 0,
+  alternative = "two_sided", cores = 5
 )
 print(a2_score)
-rbci(a2_score, tech = "grid", range = c(-10, 10), ngrid = 101)
+rbci(a2_score, tech = "grid", range = c(-20, 20), ngrid = 1001)
 
 # rtrmst: unstandardized statistic and switch-to-event handling
 a2_naive <- rtrmst(
-  time = outcome, event = event, trt0 = trt0, covdf = covdf,
+  time = time, event = event, trt0 = trt0, covdf = covdf,
   rand = "strblock", bsize = 2, m = 100, test = "naive",
   rform = ~ c1 + c2 + c3,
   tau = 30, by_arm = TRUE, beta0 = 0,
@@ -130,7 +108,7 @@ print(a2_naive)
 rbci(a2_naive, tech = "quantile")
 
 a3_score <- rtrmst_str(
-  time = outcome, event = event, trt0 = trt0, covdf = covdf,
+  time = time, event = event, trt0 = trt0, covdf = covdf,
   rand = "minimization", p = 0.7, m = 100, test = "score",
   rform = ~ c1 + c2 + c3,
   handling_obs = "extend_to_tau",
@@ -142,7 +120,7 @@ rbci(a3_score) ##これ時間かかりすぎる###############################
 
 # rtrmst_str: Wald statistic with equal stratum weights
 a3_wald <- rtrmst_str(
-  time = outcome, event = event, trt0 = trt0, covdf = covdf,
+  time = time, event = event, trt0 = trt0, covdf = covdf,
   rand = "permutation", m = 100, test = "wald",
   rform = ~ c1 + c2 + c3, cform = ~ c1 + c2,
   weight = "equal", tau = 20, beta0 = 0,
@@ -153,7 +131,7 @@ rbci(a3_wald, tech = "bisection", range = c(-10, 10), tol = 0.001)
 
 # rtrmst_str: unstandardized statistic with Mantel-Haenszel weights
 a3_naive <- rtrmst_str(
-  time = outcome, event = event, trt0 = trt0, covdf = covdf,
+  time = time, event = event, trt0 = trt0, covdf = covdf,
   rand = "strblock", bsize = 2, m = 100, test = "naive",
   rform = ~ c1 + c2 + c3, weight = "mh",
   handling_obs = "switch_to_event",
@@ -166,7 +144,7 @@ rbci(a3_naive, tech = "quantile", conf_level = 0.90)
 
 
 ##
-# Generate binary outcome
+# Generate binary time
 ##
 
 set.seed(12345)
@@ -178,26 +156,26 @@ c3 <- sample(c(1, 0), n, replace = TRUE, prob = c(1 / 3, 2 / 3))
 covdf <- data.frame(c1, c2, c3)
 trt0 <- sbrand(~ c1 + c2 + c3, data = covdf, ntrt = 2, bsize = 2)$trt
 
-# Generate binary outcome
+# Generate binary time
 h0 <- 0.3
 beta0 <- 0.1
 r <- 0.1
 p <- h0 + beta0 * trt0 + r * c1 + r * c2 + r * c3
-outcome <- rbinom(n = n, size = 1, prob = p)
+time <- rbinom(n = n, size = 1, prob = p)
 
-df <- data.frame(trt0, c1, c2, c3, outcome)
-mean(outcome)
+df <- data.frame(trt0, c1, c2, c3, time)
+mean(time)
 
 
 a4_wald <- rtrisk(
-  response = outcome, trt0 = trt0, covdf = covdf, rand = "strblock",
+  response = time, trt0 = trt0, covdf = covdf, rand = "strblock",
   rform = ~ c1 + c2 + c3, family = "poisson", beta0 = 0.1, bsize = 2,
   alternative = "greater", m = 100, test = "wald"
 )
 print(a4_wald)
 
 a4_score <- rtrisk(
-  response = outcome, trt0 = trt0, covdf = covdf,
+  response = time, trt0 = trt0, covdf = covdf,
   rand = "minimization", p = 0.7,
   rform = ~ c1 + c2 + c3, cform = ~ c1 + c2,
   family = "poisson", beta0 = 0, alternative = "two_sided",
@@ -206,7 +184,7 @@ a4_score <- rtrisk(
 print(a4_score)
 
 a5 <- rtrisk(
-  response = outcome, trt0 = trt0, covdf = covdf, rand = "strblock",
+  response = time, trt0 = trt0, covdf = covdf, rand = "strblock",
   rform = ~ c1 + c2 + c3, family = "gaussian", beta0 = 0, bsize = 2,
   alternative = "greater", m = 100, test = "score"
 )
@@ -214,7 +192,7 @@ a5
 
 # rtrisk: unstandardized log-odds-ratio statistic
 a6 <- rtrisk(
-  response = outcome, trt0 = trt0, covdf = covdf,
+  response = time, trt0 = trt0, covdf = covdf,
   rand = "permutation",
   rform = ~ c1 + c2 + c3, family = "binomial", beta0 = 0,
   alternative = "less", m = 100, test = "naive"
@@ -245,7 +223,7 @@ ci4_quantile
 source("dev/checkmonos.R")
 
 out_score_cox <- checkmonos(
-  time = outcome,
+  time = time,
   event = event,
   trt0 = trt0,
   covdf = covdf,
@@ -263,7 +241,7 @@ out_score_cox$summary
 out_score_cox$reference_zscore
 
 out_score_rmst <- checkmonos(
-  time = outcome,
+  time = time,
   event = event,
   trt0 = trt0,
   covdf = covdf,
@@ -288,7 +266,7 @@ devtools::load_all()
 source("dev/checkmonow.R")
 
 out_wald <- checkmonow(
-  time = outcome,
+  time = time,
   event = event,
   trt0 = trt0,
   covdf = covdf,
@@ -309,7 +287,7 @@ out_wald$null_fits
 source("dev/checkmonow_rmst.R")
 
 out_wald_rmst <- checkmonow_rmst(
-  time = outcome,
+  time = time,
   event = event,
   trt0 = trt0,
   covdf = covdf,
@@ -356,20 +334,20 @@ as.numeric(strata(covmat))
 library(survival)
 library(survminer)
 event <- c(1, 1, 1, 0)
-outcome <- c(1, 2, 3, 4)
+time <- c(1, 2, 3, 4)
 trt0 <- c(1, 1, 0, 0)
-df <- data.frame(outcome, event, trt0)
-ggsurvplot(survfit(Surv(outcome, event)~trt0, data=df),
+df <- data.frame(time, event, trt0)
+ggsurvplot(survfit(Surv(time, event)~trt0, data=df),
            title= "", xlab="", ylab="", censor=TRUE,
            legend.title = "", legend=c(.8,.8), palette = "nejm")
 event <- c(1, 0, 1, 1)
-df <- data.frame(outcome, event, trt0)
-ggsurvplot(survfit(Surv(outcome, event)~trt0, data=df),
+df <- data.frame(time, event, trt0)
+ggsurvplot(survfit(Surv(time, event)~trt0, data=df),
            title= "", xlab="", ylab="", censor=TRUE,
            legend.title = "", legend=c(.8,.8), palette = "nejm")
 event <- c(1, 0, 1, 0)
-df <- data.frame(outcome, event, trt0)
-ggsurvplot(survfit(Surv(outcome, event)~trt0, data=df),
+df <- data.frame(time, event, trt0)
+ggsurvplot(survfit(Surv(time, event)~trt0, data=df),
            title="", xlab="", ylab="", censor=TRUE,
            legend.title = "",
            legend=c(.8,.8), palette = "nejm")

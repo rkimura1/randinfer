@@ -10,14 +10,14 @@ rtrisk(
   covdf,
   rform,
   cform = NULL,
-  m = 10000,
+  family = c("gaussian", "poisson", "binomial"),
   rand = c("simple", "permutation", "strblock", "minimization"),
-  test = c("score", "wald", "naive"),
   p = NULL,
   bsize = NULL,
-  family = c("gaussian", "poisson", "binomial"),
-  alternative = c("greater", "less", "two_sided"),
+  m = 10000,
+  test = c("score", "wald", "naive"),
   beta0 = 0,
+  alternative = c("two_sided", "greater", "less"),
   seed = 123,
   cores = 1
 )
@@ -35,19 +35,21 @@ and/or analysis.}
 \item{rform}{A formula specifying the randomization factors
 (e.g., \code{~ c1 + c2 + c3}).}
 
-\item{cform}{A formula specifying covariates to be adjusted for in the
-analysis (e.g., \code{~ c1 + c2 + c3}).
-If unspecified, \code{cform} defaults to \code{rform}.}
+\item{cform}{A formula specifying variables used in the regression model
+(e.g., \code{~ c1 + c2 + c3}). If unspecified, \code{cform} defaults to \code{rform}.}
 
-\item{m}{An integer specifying the number of re-randomizations to perform
-(default is \code{10000}).}
+\item{family}{A character string specifying the regression model and
+estimand. Options include:
+\itemize{
+\item \code{"gaussian"}: risk difference using modified least-squares regression.
+\item \code{"poisson"}: log risk ratio using modified Poisson regression.
+\item \code{"binomial"}: log odds ratio using logistic regression.
+}}
 
 \item{rand}{A character string specifying the randomization method used to
-generate re-randomized treatment assignments. Options include:
+generate treatment assingments for the randomization distribution.
+Options include:
 \code{"simple"} (default), \code{"permutation"}, \code{"strblock"}, and \code{"minimization"}.}
-
-\item{test}{A character string specifying the test statistic. Options include:
-\code{"score"}, \code{"wald"}, and \code{"naive"}.}
 
 \item{p}{A numeric value in the interval (0, 1] specifying the allocation
 probability for reducing total imbalance under minimization.
@@ -58,33 +60,32 @@ the block size(s). If a vector is provided, the block size for each block
 is randomly chosen from the vector. The actual block size is calculated as
 \code{2 * bsize}. This argument is used only when \code{rand = "strblock"}.}
 
-\item{family}{A character string specifying the regression model and
-estimand. Options include:
-\itemize{
-\item \code{"gaussian"}: risk difference using linear regression.
-\item \code{"poisson"}: log risk ratio using modified Poisson regression.
-\item \code{"binomial"}: log odds ratio using logistic regression.
-}}
+\item{m}{An integer specifying the number of treatment assignments genereted
+to conduct the randomization distribution (default is \code{10000}).}
 
-\item{alternative}{A character string specifying the alternative hypothesis.
-Options include:
-\itemize{
-\item \code{"greater"}: upper one-sided test.
-\item \code{"less"}: lower one-sided test.
-\item \code{"two_sided"}: two-sided test.
-}}
+\item{test}{A character string specifying the test statistic. Options include:
+\code{"score"}, \code{"wald"}, and \code{"naive"}.}
 
 \item{beta0}{A numeric value specifying the hypothesized value of the
 estimand under the null hypothesis (default is \code{0}).}
 
+\item{alternative}{A character string specifying the alternative hypothesis.
+Options include:
+\itemize{
+\item \code{"two_sided"}: two-sided test (default).
+\item \code{"greater"}: upper one-sided test.
+\item \code{"less"}: lower one-sided test.
+}}
+
 \item{seed}{An integer seed for reproducibility (default is \code{123}).}
 
-\item{cores}{Number of CPU cores used for re-randomization analyses.
-The default is \code{1}, corresponding to sequential computation.}
+\item{cores}{Number of CPU cores used to compute the \code{m} test statistics
+that form the randomization distribution. The default is \code{1}, for which
+parallel computation is not used.}
 }
 \value{
 An object of class \code{rtrisk} containing the observed analysis
-results, re-randomization test results, analysis configuration, and input
+results, randomization test results, analysis configuration, and input
 data.
 }
 \description{
@@ -93,41 +94,21 @@ in randomized controlled trials. It supports the risk difference,
 log risk ratio, and log odds ratio.
 }
 \examples{
-set.seed(12345)
-n <- 50
+data(ex_bin)
+covdf <- ex_bin[, c("c1", "c2", "c3")]
 
-# Generate covariates and treatment assignment
-c1 <- sample(c(1, 0), n, replace = TRUE, prob = c(2 / 3, 1 / 3))
-c2 <- sample(c(1, 0), n, replace = TRUE, prob = c(2 / 3, 1 / 3))
-c3 <- sample(c(1, 0), n, replace = TRUE, prob = c(1 / 3, 2 / 3))
-covdf <- data.frame(c1, c2, c3)
-
-trt0 <- sbrand(
-  ~ c1 + c2 + c3,
-  data = covdf,
-  narm = 2,
-  bsize = 2
-)$trt
-
-# Generate binary outcome
-h0 <- 0.3
-beta <- 0.1
-r <- 0.1
-prob <- h0 + beta * trt0 + r * c1 + r * c2 + r * c3
-outcome <- rbinom(n = n, size = 1, prob = prob)
-
-# Randomization test for the log risk ratio
-a1 <- rtrisk(
-  response = outcome,
-  trt0 = trt0,
+# Randomization test for log risk ratio.
+fit <- rtrisk(
+  response = ex_bin$response,
+  trt0 = ex_bin$trt0,
   covdf = covdf,
-  rand = "strblock",
   rform = ~ c1 + c2 + c3,
+  cform = ~ c1 + c2 + c3,
   family = "poisson",
+  rand = "strblock",
   bsize = 2,
-  alternative = "greater",
   m = 100
 )
-print(a1)
+print(fit)
 
 }
