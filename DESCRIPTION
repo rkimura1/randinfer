@@ -1,6 +1,6 @@
 Package: rerand
 Title: Randomization-based Inference for Randomized Controlled Trials
-Version: 0.4.0
+Version: 0.4.1
 Authors@R: 
     c(person("Ryusei", "Kimura", , "kimura.ryusei1@gmail.com", role = c("aut", "cre")),
     person("Kengo", "Nagashima", role = "aut"),
@@ -19,5 +19,12 @@ Imports:
 LinkingTo:
     Rcpp
 Suggests: 
+    knitr,
+    rmarkdown,
+    survminer,
     testthat (>= 3.0.0)
 Config/testthat/edition: 3
+VignetteBuilder: knitr
+Depends: 
+    R (>= 3.5)
+LazyData: true

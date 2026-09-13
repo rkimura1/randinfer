@@ -1,8 +1,9 @@
-#' Randomization test for stratified restricted mean survival time difference
+#' Randomization test for pooled difference in restricted mean
+#' survival time (dRMST)
 #'
-#' This function performs randomization tests for a pooled difference in
-#' restricted mean survival time (dRMST) across strata in randomized
-#' controlled trials. Stratum-specific dRMSTs are estimated and combined
+#' This function performs randomization tests for the pooled dRMST across
+#' strata in randomized controlled trials.
+#' Stratum-specific dRMSTs are estimated and combined
 #' using the specified weighting method.
 #'
 #' @inheritParams rtrmst
@@ -18,92 +19,57 @@
 #'   variables specified in \code{cform} (e.g., \code{~ c1 + c2}).
 #'   If unspecified, \code{cform} defaults to \code{rform}.
 #' @return An object of class \code{rtrmst_str} containing the observed
-#'   analysis results, re-randomization test results, stratum-specific results,
+#'   analysis results, randomization test results, stratum-specific results,
 #'   analysis configuration, and input data.
 #'
 #' @examples
-#' set.seed(12345)
-#' n <- 100
+#' data(ex_surv)
+#' covdf <- ex_surv[, c("c1", "c2", "c3")]
 #'
-#' # Generate covariates and treatment assignment
-#' c1 <- sample(c(1, 0), n, replace = TRUE, prob = c(2 / 3, 1 / 3))
-#' c2 <- sample(c(1, 0), n, replace = TRUE, prob = c(2 / 3, 1 / 3))
-#' c3 <- sample(c(1, 0), n, replace = TRUE, prob = c(1 / 3, 2 / 3))
-#' covdf <- data.frame(c1, c2, c3)
-#'
-#' trt0 <- psrand(
-#'   ~ c1 + c2 + c3,
-#'   data = covdf,
-#'   narm = 2,
-#'   p = 0.7
-#' )
-#'
-#' # Simulate survival time
-#' beta0 <- -0.5
-#' beta1 <- -0.5
-#' r <- -0.5
-#' eps <- 0
-#' lam0 <- 0.4 * exp(beta0 * trt0 + r * c1 + r * c2 + r * c3)
-#' lam1 <- 0.4 * exp(beta1 * trt0 + r * c1 + r * c2 + r * c3)
-#' x <- rexp(n, rate = 1)
-#' etime <- numeric(n)
-#'
-#' for (j in 1:n) {
-#'   if (x[j] <= lam0[j] * eps) {
-#'     etime[j] <- x[j] / lam0[j]
-#'   } else {
-#'     etime[j] <- eps + (x[j] - lam0[j] * eps) / lam1[j]
-#'   }
-#' }
-#'
-#' ctime <- runif(n, min = 20, max = 40)
-#' outcome <- ifelse(ctime < etime, ctime, etime)
-#' event <- ifelse(ctime < etime, 0, 1)
-#'
-#' a1 <- rtrmst_str(
-#'   time = outcome,
-#'   event = event,
-#'   trt0 = trt0,
+#' # Randomization test for pooled dRMST.
+#' fit <- rtrmst_str(
+#'   time = ex_surv$time,
+#'   event = ex_surv$event,
+#'   trt0 = ex_surv$trt0,
 #'   covdf = covdf,
+#'   tau = 12,
+#'   rform = ~ c1 + c2 + c3,
+#'   cform = ~ c1 + c2 + c3,
+#'   weight = "n",
 #'   rand = "minimization",
 #'   p = 0.7,
-#'   m = 100,
-#'   rform = ~ c1 + c2 + c3,
-#'   cform = ~ c1,
-#'   tau = 30,
-#'   weight = "n",
-#'   handling_obs = "extend_to_tau"
+#'   m = 100
 #' )
-#'
-#' print(a1)
+#' print(fit)
 #'
 #' @export
 rtrmst_str <- function(time, event, trt0, covdf,
-                       rform, cform = NULL, m = 10000,
+                       tau,
+                       rform, cform = NULL,
+                       weight = c("n", "invvar", "equal", "mh"),
                        rand = c(
                          "simple", "permutation", "strblock", "minimization"
                        ),
-                       test = c("score", "wald", "naive"),
                        p = NULL, bsize = NULL,
-                       weight = c("n", "invvar", "equal", "mh"),
-                       alternative = c("greater", "less", "two_sided"),
+                       m = 10000,
+                       test = c("score", "wald", "naive"),
                        beta0 = 0,
-                       tau,
-                       handling_rerand = c(
-                         "extend_to_tau", "switch_to_event"
-                       ),
+                       alternative = c("two_sided", "greater", "less"),
                        handling_obs = c(
                          "none", "extend_to_tau", "switch_to_event"
                        ),
+                       handling_rerand = c(
+                         "extend_to_tau", "switch_to_event"
+                       ),
+                       timefix = TRUE,
                        seed = 123,
-                       cores = 1,
-                       timefix = TRUE) {
-  rand <- match.arg(rand)
+                       cores = 1) {
   weight <- match.arg(weight)
+  rand <- match.arg(rand)
+  test <- match.arg(test)
   alternative <- match.arg(alternative)
   handling_obs <- match.arg(handling_obs)
   handling_rerand <- match.arg(handling_rerand)
-  test <- match.arg(test)
 
   if (!is.logical(timefix) || length(timefix) != 1 || is.na(timefix)) {
     cli::cli_abort("`timefix` must be a single `TRUE` or `FALSE` value.")

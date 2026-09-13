@@ -7,73 +7,52 @@
 #' @inheritParams rtrmst
 #' @param response A numeric vector indicating the binary outcome
 #'   (`1` = event, `0` = no event).
-#' @param cform A formula specifying covariates to be adjusted for in the
-#'   analysis (e.g., `~ c1 + c2 + c3`).
-#'   If unspecified, `cform` defaults to `rform`.
 #' @param family A character string specifying the regression model and
 #'   estimand. Options include:
-#'   * `"gaussian"`: risk difference using linear regression.
+#'   * `"gaussian"`: risk difference using modified least-squares regression.
 #'   * `"poisson"`: log risk ratio using modified Poisson regression.
 #'   * `"binomial"`: log odds ratio using logistic regression.
 #'
 #' @return An object of class \code{rtrisk} containing the observed analysis
-#'   results, re-randomization test results, analysis configuration, and input
+#'   results, randomization test results, analysis configuration, and input
 #'   data.
 #'
 #' @examples
-#' set.seed(12345)
-#' n <- 50
+#' data(ex_bin)
+#' covdf <- ex_bin[, c("c1", "c2", "c3")]
 #'
-#' # Generate covariates and treatment assignment
-#' c1 <- sample(c(1, 0), n, replace = TRUE, prob = c(2 / 3, 1 / 3))
-#' c2 <- sample(c(1, 0), n, replace = TRUE, prob = c(2 / 3, 1 / 3))
-#' c3 <- sample(c(1, 0), n, replace = TRUE, prob = c(1 / 3, 2 / 3))
-#' covdf <- data.frame(c1, c2, c3)
-#'
-#' trt0 <- sbrand(
-#'   ~ c1 + c2 + c3,
-#'   data = covdf,
-#'   narm = 2,
-#'   bsize = 2
-#' )$trt
-#'
-#' # Generate binary outcome
-#' h0 <- 0.3
-#' beta <- 0.1
-#' r <- 0.1
-#' prob <- h0 + beta * trt0 + r * c1 + r * c2 + r * c3
-#' outcome <- rbinom(n = n, size = 1, prob = prob)
-#'
-#' # Randomization test for the log risk ratio
-#' a1 <- rtrisk(
-#'   response = outcome,
-#'   trt0 = trt0,
+#' # Randomization test for log risk ratio.
+#' fit <- rtrisk(
+#'   response = ex_bin$response,
+#'   trt0 = ex_bin$trt0,
 #'   covdf = covdf,
-#'   rand = "strblock",
 #'   rform = ~ c1 + c2 + c3,
+#'   cform = ~ c1 + c2 + c3,
 #'   family = "poisson",
+#'   rand = "strblock",
 #'   bsize = 2,
-#'   alternative = "greater",
 #'   m = 100
 #' )
-#' print(a1)
+#' print(fit)
 #'
 #' @export
-rtrisk <- function(response, trt0, covdf, rform, cform = NULL, m = 10000,
+rtrisk <- function(response, trt0, covdf,
+                   rform, cform = NULL,
+                   family = c("gaussian", "poisson", "binomial"),
                    rand = c(
                      "simple", "permutation", "strblock", "minimization"
                    ),
-                   test = c("score", "wald", "naive"),
                    p = NULL, bsize = NULL,
-                   family = c("gaussian", "poisson", "binomial"),
-                   alternative = c("greater", "less", "two_sided"),
+                   m = 10000,
+                   test = c("score", "wald", "naive"),
                    beta0 = 0,
+                   alternative = c("two_sided", "greater", "less"),
                    seed = 123,
                    cores = 1) {
   rand <- match.arg(rand)
-  alternative <- match.arg(alternative)
   family <- match.arg(family)
   test <- match.arg(test)
+  alternative <- match.arg(alternative)
 
   if (sum(trt0 == 1) == 0 || sum(trt0 == 0) == 0) {
     cli::cli_abort("at least one group does not contain any subjects.")
