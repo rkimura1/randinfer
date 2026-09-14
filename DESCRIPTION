@@ -19,9 +19,10 @@ Imports:
 LinkingTo:
     Rcpp
 Suggests: 
+    ggplot2,
+    ggsurvfit,
     knitr,
     rmarkdown,
-    survminer,
     testthat (>= 3.0.0)
 Config/testthat/edition: 3
 VignetteBuilder: knitr
