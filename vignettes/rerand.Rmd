@@ -25,6 +25,7 @@ knitr::opts_chunk$set(
 It provides randomization tests and constructs randomization-based confidence intervals.
 It supports simple randomization, permutation of the observed treatment assignments, stratified permuted block randomization, and Pocock--Simon minimization [@pocock1975].
 `psrand()` provides a fast C++ implementation of Pocock--Simon minimization.
+Users can also supply externally generated treatment assignments through the `trtmat` argument.
 
 The main functions for randomization tests are:
 
@@ -44,7 +45,7 @@ Abbreviations: dRMST, difference in restricted mean survival time; IPCW, inverse
 ## Test statistics
 
 For `rtrmst()`, `rtloghr()`, and `rtrisk()`, the parameter of interest is the coefficient for the treatment indicator, denoted by $\beta$.
-The observed treatment assignment is supplied through the `trt0` argument.
+The observed treatment assignment is supplied through the `trt` argument.
 Depending on the function, $\beta$ represents the dRMST in `rtrmst()`, the log-HR in `rtloghr()`, and the RD, log-RR, or log-OR in `rtrisk()`.
 
 For pooled dRMST inference using `rtrmst_str()`, see the [Pooled RMST analysis](pooled-rmst.html) vignette.
@@ -104,9 +105,10 @@ U_{\beta,\mathrm{obs}}(\beta_0)
 ## Randomization distribution
 
 The randomization distribution is constructed by repeatedly generating treatment assignments according to the randomization procedure specified by `rand`.
-The randomization procedure and its associated settings should correspond to those used to generate the observed treatment assignment passed through `trt0`.
+Alternatively, a user-supplied matrix of treatment assignments can be provided through `trtmat`.
+The randomization procedure and its associated settings should correspond to those used to generate the observed treatment assignment passed through `trt`.
 
-For each of the $M$ generated assignments, the corresponding test statistic is calculated to obtain
+For each of the $M$ assignments, the corresponding test statistic is calculated to obtain
 
 $$T_1^\pi,\ldots,T_M^\pi.$$
 
@@ -218,10 +220,10 @@ The following example performs a randomization test for dRMST.
 ```{r fig.alt=c("Kaplan-Meier plot"), message=FALSE, out.width="75%", dpi=300, fig.width=6.5, fig.height=5}
 data(ex_surv)
 covdf <- ex_surv[, c("c1", "c2", "c3")]
-ex_surv$trt0l <- factor(ex_surv$trt0, labels = c("Treatment 0", "Treatment 1"))
+ex_surv$trtl <- factor(ex_surv$trt, labels = c("Treatment 0", "Treatment 1"))
 
 # Kaplan-Meier plot
-survfit2(Surv(time, event) ~ trt0l, data = ex_surv) |>
+survfit2(Surv(time, event) ~ trtl, data = ex_surv) |>
   ggsurvfit(linewidth = 1) +
   add_censor_mark(size = 2) +
   xlab("Time") + 
@@ -244,7 +246,7 @@ survfit2(Surv(time, event) ~ trt0l, data = ex_surv) |>
 fit_rmst <- rtrmst(
   time = ex_surv$time,
   event = ex_surv$event,
-  trt0 = ex_surv$trt0,
+  trt = ex_surv$trt,
   covdf = covdf,
   tau = 24,
   rform = ~ c1 + c2 + c3,
@@ -277,7 +279,7 @@ covdf <- ex_bin[, c("c1", "c2", "c3")]
 # Randomization test for log risk ratio.
 fit_rr <- rtrisk(
   response = ex_bin$response,
-  trt0 = ex_bin$trt0,
+  trt = ex_bin$trt,
   covdf = covdf,
   rform = ~ c1 + c2 + c3,
   cform = ~ c1 + c2 + c3,

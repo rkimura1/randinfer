@@ -51,54 +51,22 @@
 #' \url{https://doi.org/10.1002/sim.9720}
 #'
 #' @examples
-#' set.seed(12345)
-#' n <- 100
+#' data(ex_surv)
+#' covdf <- ex_surv[, c("c1", "c2", "c3")]
 #'
-#' # Generate covariates and treatment assignment
-#' c1 <- sample(c(1, 0), n, replace = TRUE, prob = c(2 / 3, 1 / 3))
-#' c2 <- sample(c(1, 0), n, replace = TRUE, prob = c(2 / 3, 1 / 3))
-#' c3 <- sample(c(1, 0), n, replace = TRUE, prob = c(1 / 3, 2 / 3))
-#' covdf <- data.frame(c1, c2, c3)
-#'
-#' trt0 <- psrand(
-#'   ~ c1 + c2 + c3,
-#'   data = covdf,
-#'   narm = 2,
-#'   p = 0.7
-#' )
-#'
-#' # Simulate survival time
-#' beta <- -0.5
-#' r <- -0.5
-#' rate <- 0.4 * exp(beta * trt0 + r * c1 + r * c2 + r * c3)
-#' etime <- rexp(n, rate = rate)
-#' ctime <- runif(n, min = 20, max = 40)
-#' time <- pmin(etime, ctime)
-#' event <- as.integer(etime <= ctime)
-#'
-#' # Randomization test for log-HR
+#' # Randomization test for log-HR.
 #' fit <- rtloghr(
-#'   time = time,
-#'   event = event,
-#'   trt0 = trt0,
+#'   time = ex_surv$time,
+#'   event = ex_surv$event,
+#'   trt = ex_surv$trt,
 #'   covdf = covdf,
 #'   rform = ~ c1 + c2 + c3,
+#'   cform = ~ c1 + c2 + c3,
 #'   rand = "minimization",
 #'   p = 0.7,
-#'   m = 100,
-#'   test = "wald"
+#'   m = 100
 #' )
-#'
-#' # Randomization-based confidence interval using grid search
-#' ci <- rbci(
-#'   fit,
-#'   tech = "grid",
-#'   range = c(-2, 2),
-#'   ngrid = 101,
-#'   conf_level = 0.95
-#' )
-#'
-#' print(ci)
+#' print(fit)
 #'
 #' @export
 rbci <- function(data, tech = c("grid", "bisection", "quantile"),

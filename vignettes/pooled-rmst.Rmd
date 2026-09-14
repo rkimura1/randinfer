@@ -80,7 +80,7 @@ For some treatment assignments, an RMST may not be estimable up to $\tau$ when t
 - `"extend_to_tau"` extends the right tail of the Kaplan--Meier curve horizontally to $\tau$;
 - `"switch_to_event"` changes the longest censored observation in the affected treatment group to an event.
 
-These strategies can be specified separately for the observed data using `handling_obs` and for the generated treatment assignments using `handling_rerand`.
+These strategies can be specified separately for the observed data using `handling_obs` and for the treatment assignments used to construct the randomization distribution using `handling_rerand`.
 
 # Randomization test
 
@@ -115,7 +115,7 @@ Randomization-based confidence intervals can be constructed using `rbci()` as de
 # Example
 
 For faster vignette building, the examples below use `m = 100` (the default is `m = 10000`).
-Here, `rform` specifies the randomization factors, while `cform` specifies the covariates used for adjustment in the regression model.
+Here, `rform` specifies the randomization factors, while `cform` specifies the variables used to define strata for the pooled analysis.
 
 In `ex_surv`, the observed treatment assignment was generated using Pocock--Simon minimization with `c1`, `c2`, and `c3` as randomization stratification factors and `p = 0.7`.
 The randomization distribution is therefore generated using the same randomization procedure and settings.
@@ -131,10 +131,10 @@ library(ggsurvfit)
 ```{r fig.alt=c("Kaplan-Meier plot"), message=FALSE, out.width="75%", dpi=300, fig.width=6.5, fig.height=5}
 data(ex_surv)
 covdf <- ex_surv[, c("c1", "c2", "c3")]
-ex_surv$trt0l <- factor(ex_surv$trt0, labels = c("Treatment 0", "Treatment 1"))
+ex_surv$trtl <- factor(ex_surv$trt, labels = c("Treatment 0", "Treatment 1"))
 
 # Kaplan-Meier plot
-survfit2(Surv(time, event) ~ trt0l, data = ex_surv) |>
+survfit2(Surv(time, event) ~ trtl, data = ex_surv) |>
   ggsurvfit(linewidth = 1) +
   add_censor_mark(size = 2) +
   xlab("Time") + 
@@ -157,7 +157,7 @@ survfit2(Surv(time, event) ~ trt0l, data = ex_surv) |>
 fit_pooled <- rtrmst_str(
   time = ex_surv$time,
   event = ex_surv$event,
-  trt0 = ex_surv$trt0,
+  trt = ex_surv$trt,
   covdf = covdf,
   tau = 12,
   rform = ~ c1 + c2 + c3,

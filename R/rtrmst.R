@@ -10,7 +10,7 @@
 #' @param time A numeric vector indicating survival time.
 #' @param event A numeric vector indicating event status
 #'   (`1` = event, `0` = censored).
-#' @param trt0 A numeric vector indicating the treatment assignment
+#' @param trt A numeric vector indicating the treatment assignment
 #'   (`1` = test group, `0` = control group).
 #' @param covdf A data.frame containing variables used for randomization
 #'   and/or analysis.
@@ -31,8 +31,9 @@
 #'   the block size(s). If a vector is provided, the block size for each block
 #'   is randomly chosen from the vector. The actual block size is calculated as
 #'   `2 * bsize`. This argument is used only when `rand = "strblock"`.
-#' @param m An integer specifying the number of treatment assignments genereted
-#'  to conduct the randomization distribution (default is `10000`).
+#' @param m An integer specifying the number of treatment assignments generated
+#'   to construct the randomization distribution (default is `10000`).
+#'   If `trtmat` is passed, `m` is set to `ncol(trtmat)`.
 #' @param test A character string specifying the test statistic. Options include:
 #'   `"score"`, `"wald"`, and `"naive"`.
 #' @param beta0 A numeric value specifying the hypothesized value of the
@@ -61,6 +62,11 @@
 #' @param timefix Logical; if `TRUE`, `survival::survfit()` adjudicates near
 #'   ties caused by floating-point roundoff. Use `FALSE` for continuously
 #'   generated simulation times that should remain distinct.
+#' @param trtmat An optional \eqn{n \times m} numeric matrix of treatment
+#'   assignments, with one row per subject and one column per
+#'   re-randomization. If passed, treatment assignments for the randomization
+#'   distribution are not generated internally, and `m` is set to
+#'   `ncol(trtmat)`.
 #' @param seed An integer seed for reproducibility (default is `123`).
 #' @param cores Number of CPU cores used to compute the `m` test statistics
 #'   that form the randomization distribution. The default is `1`, for which
@@ -86,7 +92,7 @@
 #' fit <- rtrmst(
 #'   time = ex_surv$time,
 #'   event = ex_surv$event,
-#'   trt0 = ex_surv$trt0,
+#'   trt = ex_surv$trt,
 #'   covdf = covdf,
 #'   tau = 24,
 #'   rform = ~ c1 + c2 + c3,
@@ -98,7 +104,7 @@
 #' print(fit)
 #'
 #' @export
-rtrmst <- function(time, event, trt0, covdf,
+rtrmst <- function(time, event, trt, covdf,
                    tau,
                    rform, cform = NULL,
                    rand = c(
@@ -116,6 +122,7 @@ rtrmst <- function(time, event, trt0, covdf,
                      "extend_to_tau", "switch_to_event"
                    ),
                    by_arm = TRUE, timefix = TRUE,
+                   trtmat = NULL,
                    seed = 123,
                    cores = 1) {
   rand <- match.arg(rand)
@@ -130,7 +137,7 @@ rtrmst <- function(time, event, trt0, covdf,
   if (!is.numeric(tau) || length(tau) != 1) {
     cli::cli_abort("`tau` must be a single numeric value.")
   }
-  if (sum(trt0 == 1) == 0 || sum(trt0 == 0) == 0) {
+  if (sum(trt == 1) == 0 || sum(trt == 0) == 0) {
     cli::cli_abort("at least one group does not contain any subjects.")
   }
   if (length(cores) != 1L ||
@@ -145,9 +152,25 @@ rtrmst <- function(time, event, trt0, covdf,
     cform <- rform
   }
 
-  set.seed(seed)
+  if (is.null(trtmat)) {
+    set.seed(seed)
+  }
+
   rcov <- covdf[, all.vars(rform), drop = FALSE]
   n <- length(time)
+
+  if (!is.null(trtmat)) {
+    if (!is.matrix(trtmat)) {
+      cli::cli_abort("`trtmat` must be a matrix.")
+    }
+    if (nrow(trtmat) != n) {
+      cli::cli_abort(
+        "`trtmat` must have the same number of rows as subjects."
+      )
+    }
+
+    m <- ncol(trtmat)
+  }
 
   config <- list(
     rand = rand,
@@ -171,17 +194,19 @@ rtrmst <- function(time, event, trt0, covdf,
   input <- list(
     time = time,
     event = event,
-    trt0 = trt0,
+    trt = trt,
     covdf = covdf
   )
 
-  trt1 <- gentrt(
-    rand = rand, trt0 = trt0, cov = rcov, rform = rform,
-    bsize = bsize, p = p, n = n, m = m
-  )
+  if (is.null(trtmat)) {
+    trtmat <- gentrt(
+      rand = rand, trt = trt, cov = rcov, rform = rform,
+      bsize = bsize, p = p, m = m
+    )
+  }
 
   check0 <- check_rmst(
-    time = time, event = event, arm = trt0, tau = tau,
+    time = time, event = event, arm = trt, tau = tau,
     handling = handling_obs
   )
   tmp_time0 <- check0$time
@@ -189,14 +214,14 @@ rtrmst <- function(time, event, trt0, covdf,
   tmp_tau0 <- check0$tau
 
   fit0 <- ipcw(
-    time = tmp_time0, event = tmp_event0, arm = trt0,
+    time = tmp_time0, event = tmp_event0, arm = trt,
     beta0 = NULL, covdf = covdf, tau = tmp_tau0,
     by_arm = by_arm, cform = cform, timefix = timefix
   )
 
   if (test == "score") {
     fit0_nc <- ipcw(
-      time = tmp_time0, event = tmp_event0, arm = trt0,
+      time = tmp_time0, event = tmp_event0, arm = trt,
       beta0 = beta0, covdf = covdf, tau = tmp_tau0,
       by_arm = by_arm, cform = cform, timefix = timefix
     )
@@ -211,7 +236,7 @@ rtrmst <- function(time, event, trt0, covdf,
 
   if (cores == 1) {
     res1 <- apply(
-      trt1,
+      trtmat,
       2,
       stat_rtrmst,
       beta0 = 0,
@@ -226,7 +251,7 @@ rtrmst <- function(time, event, trt0, covdf,
 
     res1 <- parallel::parApply(
       cl = cl,
-      X = trt1,
+      X = trtmat,
       MARGIN = 2,
       FUN = stat_rtrmst,
       beta0 = 0,

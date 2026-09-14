@@ -24,7 +24,7 @@
 #' fit <- rtloghr(
 #'   time = ex_surv$time,
 #'   event = ex_surv$event,
-#'   trt0 = ex_surv$trt0,
+#'   trt = ex_surv$trt,
 #'   covdf = covdf,
 #'   rform = ~ c1 + c2 + c3,
 #'   cform = ~ c1 + c2 + c3,
@@ -35,7 +35,7 @@
 #' print(fit)
 #'
 #' @export
-rtloghr <- function(time, event, trt0, covdf,
+rtloghr <- function(time, event, trt, covdf,
                     rform, cform = NULL,
                     strat = FALSE,
                     rand = c(
@@ -46,13 +46,14 @@ rtloghr <- function(time, event, trt0, covdf,
                     test = c("score", "wald", "naive"),
                     beta0 = 0,
                     alternative = c("two_sided", "greater", "less"),
+                    trtmat = NULL,
                     seed = 123,
                     cores = 1) {
   rand <- match.arg(rand)
   test <- match.arg(test)
   alternative <- match.arg(alternative)
 
-  if (sum(trt0 == 1) == 0 || sum(trt0 == 0) == 0) {
+  if (sum(trt == 1) == 0 || sum(trt == 0) == 0) {
     cli::cli_abort("at least one group does not contain any subjects.")
   }
 
@@ -68,9 +69,25 @@ rtloghr <- function(time, event, trt0, covdf,
     cform <- rform
   }
 
-  set.seed(seed)
+  if (is.null(trtmat)) {
+    set.seed(seed)
+  }
+
   rcov <- covdf[, all.vars(rform), drop = FALSE]
   n <- length(time)
+
+  if (!is.null(trtmat)) {
+    if (!is.matrix(trtmat)) {
+      cli::cli_abort("`trtmat` must be a matrix.")
+    }
+    if (nrow(trtmat) != n) {
+      cli::cli_abort(
+        "`trtmat` must have the same number of rows as subjects."
+      )
+    }
+
+    m <- ncol(trtmat)
+  }
 
   if (strat) {
     ccov <- covdf[, all.vars(cform), drop = FALSE]
@@ -101,21 +118,23 @@ rtloghr <- function(time, event, trt0, covdf,
   input <- list(
     time = time,
     event = event,
-    trt0 = trt0,
+    trt = trt,
     covdf = covdf
   )
 
-  trt1 <- gentrt(
-    rand = rand, trt0 = trt0, cov = rcov, rform = rform,
-    bsize = bsize, p = p, n = n, m = m
-  )
+  if (is.null(trtmat)) {
+    trtmat <- gentrt(
+      rand = rand, trt = trt, cov = rcov, rform = rform,
+      bsize = bsize, p = p, m = m
+    )
+  }
 
-  fit0 <- cox(arm = trt0, beta0 = NULL, time = time, event = event,
+  fit0 <- cox(arm = trt, beta0 = NULL, time = time, event = event,
               covdf = covdf, cform = cform,
               strat = strat, strata = strata)
 
   if (test == "score") {
-    fit0_nc <- cox(arm = trt0, beta0 = beta0, time = time, event = event,
+    fit0_nc <- cox(arm = trt, beta0 = beta0, time = time, event = event,
                    covdf = covdf, cform = cform,
                    strat = strat, strata = strata)
 
@@ -130,7 +149,7 @@ rtloghr <- function(time, event, trt0, covdf,
 
   if (cores == 1) {
     res1 <- apply(
-      trt1,
+      trtmat,
       2,
       stat_rtloghr,
       beta0 = 0,
@@ -144,7 +163,7 @@ rtloghr <- function(time, event, trt0, covdf,
 
     res1 <- parallel::parApply(
       cl = cl,
-      X = trt1,
+      X = trtmat,
       MARGIN = 2,
       FUN = stat_rtloghr,
       beta0 = 0,

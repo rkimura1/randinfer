@@ -8,7 +8,7 @@ survival time (dRMST)}
 rtrmst_str(
   time,
   event,
-  trt0,
+  trt,
   covdf,
   tau,
   rform,
@@ -24,6 +24,7 @@ rtrmst_str(
   handling_obs = c("none", "extend_to_tau", "switch_to_event"),
   handling_rerand = c("extend_to_tau", "switch_to_event"),
   timefix = TRUE,
+  trtmat = NULL,
   seed = 123,
   cores = 1
 )
@@ -34,7 +35,7 @@ rtrmst_str(
 \item{event}{A numeric vector indicating event status
 (\code{1} = event, \code{0} = censored).}
 
-\item{trt0}{A numeric vector indicating the treatment assignment
+\item{trt}{A numeric vector indicating the treatment assignment
 (\code{1} = test group, \code{0} = control group).}
 
 \item{covdf}{A data.frame containing variables used for randomization
@@ -75,8 +76,9 @@ the block size(s). If a vector is provided, the block size for each block
 is randomly chosen from the vector. The actual block size is calculated as
 \code{2 * bsize}. This argument is used only when \code{rand = "strblock"}.}
 
-\item{m}{An integer specifying the number of treatment assignments genereted
-to conduct the randomization distribution (default is \code{10000}).}
+\item{m}{An integer specifying the number of treatment assignments generated
+to construct the randomization distribution (default is \code{10000}).
+If \code{trtmat} is passed, \code{m} is set to \code{ncol(trtmat)}.}
 
 \item{test}{A character string specifying the test statistic. Options include:
 \code{"score"}, \code{"wald"}, and \code{"naive"}.}
@@ -115,6 +117,12 @@ horizontally to \code{tau}.
 ties caused by floating-point roundoff. Use \code{FALSE} for continuously
 generated simulation times that should remain distinct.}
 
+\item{trtmat}{An optional \eqn{n \times m} numeric matrix of treatment
+assignments, with one row per subject and one column per
+re-randomization. If passed, treatment assignments for the randomization
+distribution are not generated internally, and \code{m} is set to
+\code{ncol(trtmat)}.}
+
 \item{seed}{An integer seed for reproducibility (default is \code{123}).}
 
 \item{cores}{Number of CPU cores used to compute the \code{m} test statistics
@@ -140,7 +148,7 @@ covdf <- ex_surv[, c("c1", "c2", "c3")]
 fit <- rtrmst_str(
   time = ex_surv$time,
   event = ex_surv$event,
-  trt0 = ex_surv$trt0,
+  trt = ex_surv$trt,
   covdf = covdf,
   tau = 12,
   rform = ~ c1 + c2 + c3,

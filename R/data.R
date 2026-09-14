@@ -7,7 +7,7 @@
 #' \describe{
 #'   \item{time}{Observed survival or censoring time.}
 #'   \item{event}{Event indicator; 1 for an event and 0 for censoring.}
-#'   \item{trt0}{Treatment indicator.}
+#'   \item{trt}{Treatment indicator.}
 #'   \item{c1}{Binary baseline covariate.}
 #'   \item{c2}{Binary baseline covariate.}
 #'   \item{c3}{Binary baseline covariate.}
@@ -24,7 +24,7 @@
 #' @format A data frame with 100 rows and 5 variables:
 #' \describe{
 #'   \item{response}{Binary outcome; 1 for an event and 0 for no event.}
-#'   \item{trt0}{Treatment indicator.}
+#'   \item{trt}{Treatment indicator.}
 #'   \item{c1}{Binary baseline covariate.}
 #'   \item{c2}{Binary baseline covariate.}
 #'   \item{c3}{Binary baseline covariate.}

@@ -42,17 +42,17 @@
 #' c2 <- sample(c(1, 0), n, replace = TRUE, prob = c(2 / 3, 1 / 3))
 #' c3 <- sample(c(1, 0), n, replace = TRUE, prob = c(1 / 3, 2 / 3))
 #'
-#' trt0 <- psrand(
+#' trt <- psrand(
 #'   ~ c1 + c2 + c3,
 #'   data = data.frame(c1, c2, c3),
 #'   narm = 2,
 #'   p = 0.9
 #' )
 #'
-#' table(c1, trt0)
-#' table(c2, trt0)
-#' table(c3, trt0)
-#' table(trt0)
+#' table(c1, trt)
+#' table(c2, trt)
+#' table(c3, trt)
+#' table(trt)
 #'
 #' @export
 psrand <- function(formula, data, narm, p = 0.9, maxdiff = 0, pmaxdiff = 0.8) {

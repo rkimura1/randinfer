@@ -24,7 +24,7 @@
 #' # Randomization test for log risk ratio.
 #' fit <- rtrisk(
 #'   response = ex_bin$response,
-#'   trt0 = ex_bin$trt0,
+#'   trt = ex_bin$trt,
 #'   covdf = covdf,
 #'   rform = ~ c1 + c2 + c3,
 #'   cform = ~ c1 + c2 + c3,
@@ -36,7 +36,7 @@
 #' print(fit)
 #'
 #' @export
-rtrisk <- function(response, trt0, covdf,
+rtrisk <- function(response, trt, covdf,
                    rform, cform = NULL,
                    family = c("gaussian", "poisson", "binomial"),
                    rand = c(
@@ -47,6 +47,7 @@ rtrisk <- function(response, trt0, covdf,
                    test = c("score", "wald", "naive"),
                    beta0 = 0,
                    alternative = c("two_sided", "greater", "less"),
+                   trtmat = NULL,
                    seed = 123,
                    cores = 1) {
   rand <- match.arg(rand)
@@ -54,7 +55,7 @@ rtrisk <- function(response, trt0, covdf,
   test <- match.arg(test)
   alternative <- match.arg(alternative)
 
-  if (sum(trt0 == 1) == 0 || sum(trt0 == 0) == 0) {
+  if (sum(trt == 1) == 0 || sum(trt == 0) == 0) {
     cli::cli_abort("at least one group does not contain any subjects.")
   }
   if (length(cores) != 1L ||
@@ -69,9 +70,25 @@ rtrisk <- function(response, trt0, covdf,
     cform <- rform
   }
 
-  set.seed(seed)
+  if (is.null(trtmat)) {
+    set.seed(seed)
+  }
+
   rcov <- covdf[, all.vars(rform), drop = FALSE]
   n <- length(response)
+
+  if (!is.null(trtmat)) {
+    if (!is.matrix(trtmat)) {
+      cli::cli_abort("`trtmat` must be a matrix.")
+    }
+    if (nrow(trtmat) != n) {
+      cli::cli_abort(
+        "`trtmat` must have the same number of rows as subjects."
+      )
+    }
+
+    m <- ncol(trtmat)
+  }
 
   config <- list(
     rand = rand,
@@ -90,17 +107,19 @@ rtrisk <- function(response, trt0, covdf,
 
   input <- list(
     response = response,
-    trt0 = trt0,
+    trt = trt,
     covdf = covdf
   )
 
-  trt1 <- gentrt(
-    rand = rand, trt0 = trt0, cov = rcov, rform = rform,
-    bsize = bsize, p = p, n = n, m = m
-  )
+  if (is.null(trtmat)) {
+    trtmat <- gentrt(
+      rand = rand, trt = trt, cov = rcov, rform = rform,
+      bsize = bsize, p = p, m = m
+    )
+  }
 
   fit0 <- risk(
-    arm = trt0,
+    arm = trt,
     family = family,
     beta0 = NULL,
     response = response,
@@ -109,7 +128,7 @@ rtrisk <- function(response, trt0, covdf,
   )
 
   if (test == "score") {
-    fit0_nc <- risk(arm = trt0, family = family,
+    fit0_nc <- risk(arm = trt, family = family,
                     beta0 = beta0, response = response,
                     covdf = covdf, cform = cform)
     stat <- robust_score(fit0_nc)$zscore
@@ -125,7 +144,7 @@ rtrisk <- function(response, trt0, covdf,
 
   if (cores == 1) {
     res1 <- apply(
-      trt1,
+      trtmat,
       2,
       stat_rtrisk,
       beta0 = 0,
@@ -139,7 +158,7 @@ rtrisk <- function(response, trt0, covdf,
 
     res1 <- parallel::parApply(
       cl = cl,
-      X = trt1,
+      X = trtmat,
       MARGIN = 2,
       FUN = stat_rtrisk,
       beta0 = 0,
