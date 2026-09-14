@@ -124,32 +124,32 @@ The following example defines strata using `c1`, `c2`, and `c3` and performs a r
 
 ```{r}
 library(rerand)
+library(ggplot2)
+library(ggsurvfit)
 ```
 
-```{r fig.alt=c("Kaplan-Meier plot"), message=FALSE}
+```{r fig.alt=c("Kaplan-Meier plot"), message=FALSE, out.width="75%", dpi=300, fig.width=6.5, fig.height=5}
 data(ex_surv)
 covdf <- ex_surv[, c("c1", "c2", "c3")]
+ex_surv$trt0l <- factor(ex_surv$trt0, labels = c("Treatment 0", "Treatment 1"))
 
 # Kaplan-Meier plot
-survminer::ggsurvplot(
-  survival::survfit(
-    survival::Surv(time, event) ~ trt0,
-    data = ex_surv
-  ),
-  data = ex_surv,
-  title = "",
-  xlab = "Time",
-  ylab = "Survival probability",
-  censor = TRUE,
-  risk.table = TRUE,
-  risk.table.height = 0.3,
-  break.time.by = 6,
-  xlim = c(0, 24),
-  legend.title = "",
-  legend.labs = c("Treatment 0", "Treatment 1"),
-  legend = c(0.8, 0.8),
-  palette = "nejm"
-)
+survfit2(Surv(time, event) ~ trt0l, data = ex_surv) |>
+  ggsurvfit(linewidth = 1) +
+  add_censor_mark(size = 2) +
+  xlab("Time") + 
+  ylab("Survival probability") +
+  add_risktable(stats_label = list(n.risk = "No. at risk"),
+                risktable_stats = "n.risk", size = 3) +
+  scale_ggsurvfit(x_scales = list(breaks = seq(0, 24, by = 3))) + 
+  coord_cartesian(xlim = c(0, 24)) +
+  scale_colour_brewer(palette = "Set1") + 
+  theme_classic(base_size = 16, base_family = "sans") +
+  theme(legend.position = "inside",
+        legend.position.inside = c(1, 1), 
+        legend.justification.inside = c(1, 1),
+        legend.title = element_blank(), 
+        legend.background = element_blank())
 ```
 
 ```{r}
