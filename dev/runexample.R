@@ -1,15 +1,26 @@
+data("ex_surv")
+covdf <- ex_surv[, c("c1", "c2", "c3")]
+trtmat <- matrix(NA, 100, 100)
+# nm行列を明示したい
+for (i in 1:100) {
+  trtmat[, i] <- psrand(~ c1 + c2 + c3,
+                        data = covdf,
+                        narm = 2,
+                        p = 0.7)
+}
 
 fit <- rtloghr(
   time = ex_surv$time,
   event = ex_surv$event,
-  trt0 = ex_surv$trt0,
+  trt = ex_surv$trt,
   covdf = covdf,
   rand = "minimization",
   p = 0.7,
   m = 100,
   rform = ~ c1 + c2 + c3,
   cform = ~ c1 + c2 + c3,
-  alternative = "less"
+  alternative = "less",
+  trtmat = trtmat
 )
 print(fit)
 

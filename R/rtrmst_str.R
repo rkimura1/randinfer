@@ -30,7 +30,7 @@
 #' fit <- rtrmst_str(
 #'   time = ex_surv$time,
 #'   event = ex_surv$event,
-#'   trt0 = ex_surv$trt0,
+#'   trt = ex_surv$trt,
 #'   covdf = covdf,
 #'   tau = 12,
 #'   rform = ~ c1 + c2 + c3,
@@ -43,7 +43,7 @@
 #' print(fit)
 #'
 #' @export
-rtrmst_str <- function(time, event, trt0, covdf,
+rtrmst_str <- function(time, event, trt, covdf,
                        tau,
                        rform, cform = NULL,
                        weight = c("n", "invvar", "equal", "mh"),
@@ -62,6 +62,7 @@ rtrmst_str <- function(time, event, trt0, covdf,
                          "extend_to_tau", "switch_to_event"
                        ),
                        timefix = TRUE,
+                       trtmat = NULL,
                        seed = 123,
                        cores = 1) {
   weight <- match.arg(weight)
@@ -77,7 +78,7 @@ rtrmst_str <- function(time, event, trt0, covdf,
   if (!is.numeric(tau) || length(tau) != 1) {
     cli::cli_abort("`tau` must be a single numeric value.")
   }
-  if (sum(trt0 == 1) == 0 || sum(trt0 == 0) == 0) {
+  if (sum(trt == 1) == 0 || sum(trt == 0) == 0) {
     cli::cli_abort("at least one group does not contain any subjects.")
   }
   if (length(cores) != 1L ||
@@ -92,12 +93,28 @@ rtrmst_str <- function(time, event, trt0, covdf,
     cform <- rform
   }
 
-  set.seed(seed)
+  if (is.null(trtmat)) {
+    set.seed(seed)
+  }
+
   ccov <- covdf[, all.vars(cform), drop = FALSE]
   rcov <- covdf[, all.vars(rform), drop = FALSE]
   strata <- as.numeric(survival::strata(ccov))
   nstrata <- max(strata)
   n <- length(time)
+
+  if (!is.null(trtmat)) {
+    if (!is.matrix(trtmat)) {
+      cli::cli_abort("`trtmat` must be a matrix.")
+    }
+    if (nrow(trtmat) != n) {
+      cli::cli_abort(
+        "`trtmat` must have the same number of rows as subjects."
+      )
+    }
+
+    m <- ncol(trtmat)
+  }
 
   config <- list(
     rand = rand,
@@ -123,17 +140,19 @@ rtrmst_str <- function(time, event, trt0, covdf,
   input <- list(
     time = time,
     event = event,
-    trt0 = trt0,
+    trt = trt,
     covdf = covdf
   )
 
-  trt1 <- gentrt(
-    rand = rand, trt0 = trt0, cov = rcov, rform = rform,
-    bsize = bsize, p = p, n = n, m = m
-  )
+  if (is.null(trtmat)) {
+    trtmat <- gentrt(
+      rand = rand, trt = trt, cov = rcov, rform = rform,
+      bsize = bsize, p = p, m = m
+    )
+  }
 
   fit0 <- sipcw(
-    time = time, event = event, arm = trt0, beta0 = NULL,
+    time = time, event = event, arm = trt, beta0 = NULL,
     strata = strata, ns = nstrata, tau = tau, weight = weight,
     handling = handling_obs, timefix = timefix
   )
@@ -146,7 +165,7 @@ rtrmst_str <- function(time, event, trt0, covdf,
 
   if (test == "score") {
     fit0_nc <- sipcw(
-      time = time, event = event, arm = trt0, beta0 = beta0,
+      time = time, event = event, arm = trt, beta0 = beta0,
       strata = strata, ns = nstrata, tau = tau, weight = weight,
       handling = handling_obs, timefix = timefix
     )
@@ -161,7 +180,7 @@ rtrmst_str <- function(time, event, trt0, covdf,
 
   if (cores == 1) {
     res1 <- apply(
-      trt1,
+      trtmat,
       2,
       stat_rtrmst_str,
       beta0 = 0,
@@ -175,7 +194,7 @@ rtrmst_str <- function(time, event, trt0, covdf,
 
     res1 <- parallel::parApply(
       cl = cl,
-      X = trt1,
+      X = trtmat,
       MARGIN = 2,
       FUN = stat_rtrmst_str,
       beta0 = 0,

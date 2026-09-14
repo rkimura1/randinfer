@@ -7,7 +7,7 @@
 rtloghr(
   time,
   event,
-  trt0,
+  trt,
   covdf,
   rform,
   cform = NULL,
@@ -19,6 +19,7 @@ rtloghr(
   test = c("score", "wald", "naive"),
   beta0 = 0,
   alternative = c("two_sided", "greater", "less"),
+  trtmat = NULL,
   seed = 123,
   cores = 1
 )
@@ -29,7 +30,7 @@ rtloghr(
 \item{event}{A numeric vector indicating event status
 (\code{1} = event, \code{0} = censored).}
 
-\item{trt0}{A numeric vector indicating the treatment assignment
+\item{trt}{A numeric vector indicating the treatment assignment
 (\code{1} = test group, \code{0} = control group).}
 
 \item{covdf}{A data.frame containing variables used for randomization
@@ -60,8 +61,9 @@ the block size(s). If a vector is provided, the block size for each block
 is randomly chosen from the vector. The actual block size is calculated as
 \code{2 * bsize}. This argument is used only when \code{rand = "strblock"}.}
 
-\item{m}{An integer specifying the number of treatment assignments genereted
-to conduct the randomization distribution (default is \code{10000}).}
+\item{m}{An integer specifying the number of treatment assignments generated
+to construct the randomization distribution (default is \code{10000}).
+If \code{trtmat} is passed, \code{m} is set to \code{ncol(trtmat)}.}
 
 \item{test}{A character string specifying the test statistic. Options include:
 \code{"score"}, \code{"wald"}, and \code{"naive"}.}
@@ -76,6 +78,12 @@ Options include:
 \item \code{"greater"}: upper one-sided test.
 \item \code{"less"}: lower one-sided test.
 }}
+
+\item{trtmat}{An optional \eqn{n \times m} numeric matrix of treatment
+assignments, with one row per subject and one column per
+re-randomization. If passed, treatment assignments for the randomization
+distribution are not generated internally, and \code{m} is set to
+\code{ncol(trtmat)}.}
 
 \item{seed}{An integer seed for reproducibility (default is \code{123}).}
 
@@ -102,7 +110,7 @@ covdf <- ex_surv[, c("c1", "c2", "c3")]
 fit <- rtloghr(
   time = ex_surv$time,
   event = ex_surv$event,
-  trt0 = ex_surv$trt0,
+  trt = ex_surv$trt,
   covdf = covdf,
   rform = ~ c1 + c2 + c3,
   cform = ~ c1 + c2 + c3,

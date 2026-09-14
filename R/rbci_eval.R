@@ -2,7 +2,7 @@
 rbci_eval <- function(x, beta0) {
   if (inherits(x, "rtloghr")) {
     stat <- stat_rtloghr(
-      arm = x$input$trt0,
+      arm = x$input$trt,
       beta0 = beta0,
       input = x$input,
       config = x$config
@@ -10,7 +10,7 @@ rbci_eval <- function(x, beta0) {
 
   } else if (inherits(x, "rtrmst")) {
     stat <- stat_rtrmst(
-      arm = x$input$trt0,
+      arm = x$input$trt,
       beta0 = beta0,
       input = x$input,
       config = x$config,
@@ -19,7 +19,7 @@ rbci_eval <- function(x, beta0) {
 
   } else if (inherits(x, "rtrmst_str")) {
     tmp <- stat_rtrmst_str(
-      arm = x$input$trt0,
+      arm = x$input$trt,
       beta0 = beta0,
       input = x$input,
       config = x$config,
@@ -29,7 +29,7 @@ rbci_eval <- function(x, beta0) {
 
   } else if (inherits(x, "rtrisk")) {
     stat <- stat_rtrisk(
-      arm = x$input$trt0,
+      arm = x$input$trt,
       beta0 = beta0,
       input = x$input,
       config = x$config
