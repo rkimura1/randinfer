@@ -1,7 +1,5 @@
 #' @keywords internal
-rbci_bisection <- function(x, range, conf_level,
-                           tol = 0.001,
-                           print_log = FALSE) {
+rbci_bisection <- function(x, range, conf_level, tol = 0.001) {
   alpha <- 1 - conf_level
   estimate <- x$res0$est
 

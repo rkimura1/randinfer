@@ -9,7 +9,6 @@ Description: This package performs superiority and non-inferiority testing based
 License: GPL (>= 2)
 Encoding: UTF-8
 Roxygen: list(markdown = TRUE)
-RoxygenNote: 7.3.2
 Imports: 
     survival,
     Rcpp,
@@ -29,3 +28,4 @@ VignetteBuilder: knitr
 Depends: 
     R (>= 3.5)
 LazyData: true
+Config/roxygen2/version: 8.1.0

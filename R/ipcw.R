@@ -118,7 +118,7 @@ ipcw <- function(time, event, arm, beta0 = NULL, covdf = NULL,
 
   # I_Y type
   # bread <- solve(crossprod(xmat, weight * xmat))
-  # I_g 型
+  # I_g type
   bread <- solve(crossprod(xmat))
 
   vcov <- bread %*% meat %*% t(bread)
