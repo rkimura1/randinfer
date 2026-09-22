@@ -31,14 +31,15 @@ The main functions for randomization tests are:
 
 | Function | Estimand | Estimation method |
 |------------------------|------------------------|------------------------|
-| `rtrmst()` | dRMST | IPCW regression [@tian2014] |
+| `rtrmst()` (`estimand = "dRMST"`) | dRMST | IPCW regression with an identity link [@tian2014] |
+| `rtrmst()`(`estimand = "log-rRMST"`) | log-rRMST | IPCW regression with a log link [@tian2014] |
 | `rtrmst_str()` | pooled dRMST | IPCW regression by stratum |
 | `rtloghr()` | log-HR | Cox regression |
-| `rtrisk()` (`family = "gaussian"`) | RD | modified least-squares regression [@cheung2007] |
-| `rtrisk()` (`family = "poisson"`) | log-RR | modified Poisson regression [@zou2004] |
-| `rtrisk()` (`family = "binomial"`) | log-OR | logistic regression |
+| `rtrisk()` (`estimand = "RD"`) | RD | modified least-squares regression [@cheung2007] |
+| `rtrisk()` (`estimand = "log-RR"`) | log-RR | modified Poisson regression [@zou2004] |
+| `rtrisk()` (`estimand = "log-OR"`) | log-OR | logistic regression |
 
-Abbreviations: dRMST, difference in restricted mean survival time; IPCW, inverse probability of censoring weighting; RD, risk difference; log-HR, log hazard ratio; log-RR, log risk ratio; log-OR, log odds ratio.
+Abbreviations: dRMST, difference in restricted mean survival time; log-rRMST, log ratio of restricted mean survival times; IPCW, inverse probability of censoring weighting; RD, risk difference; log-HR, log hazard ratio; log-RR, log risk ratio; log-OR, log odds ratio.
 
 # Randomization tests
 
@@ -46,7 +47,7 @@ Abbreviations: dRMST, difference in restricted mean survival time; IPCW, inverse
 
 For `rtrmst()`, `rtloghr()`, and `rtrisk()`, the parameter of interest is the coefficient for the treatment indicator, denoted by $\beta$.
 The observed treatment assignment is supplied through the `trt` argument.
-Depending on the function, $\beta$ represents the dRMST in `rtrmst()`, the log-HR in `rtloghr()`, and the RD, log-RR, or log-OR in `rtrisk()`.
+Depending on the function, $\beta$ represents the dRMST or log-rRMST in `rtrmst()`, the log-HR in `rtloghr()`, and the RD, log-RR, or log-OR in `rtrisk()`.
 
 For pooled dRMST inference using `rtrmst_str()`, see the [Pooled RMST analysis](pooled-rmst.html) vignette.
 
@@ -249,6 +250,7 @@ fit_rmst <- rtrmst(
   trt = ex_surv$trt,
   covdf = covdf,
   tau = 24,
+  estimand = "dRMST",
   rform = ~ c1 + c2 + c3,
   cform = ~ c1 + c2 + c3,
   rand = "minimization",
@@ -283,7 +285,7 @@ fit_rr <- rtrisk(
   covdf = covdf,
   rform = ~ c1 + c2 + c3,
   cform = ~ c1 + c2 + c3,
-  family = "poisson",
+  estimand = "log-RR",
   rand = "strblock",
   bsize = 2,
   m = 100

@@ -1,5 +1,13 @@
 #' @keywords internal
-risk <- function(arm, beta0, family, response, covdf, cform) {
+risk <- function(arm, beta0, estimand, response, covdf, cform) {
+  if (estimand == "RD") {
+    family <- "gaussian"
+  } else if (estimand == "log-RR") {
+    family <- "poisson"
+  } else if (estimand == "log-OR") {
+    family <- "binomial"
+  }
+
   ccov <- covdf[, all.vars(cform), drop = FALSE]
 
   data <- data.frame(
@@ -35,10 +43,6 @@ risk <- function(arm, beta0, family, response, covdf, cform) {
     info <- crossprod(xmat)
   } else if (family == "binomial") {
     info <- crossprod(xmat, pred * (1 - pred) * xmat)
-  } else {
-    cli::cli_abort(
-      "`risk()` currently supports Gaussian, Poisson, and binomial families."
-    )
   }
 
   bread <- solve(info)

@@ -2,8 +2,7 @@
 % Please edit documentation in R/rtrmst.R
 \name{rtrmst}
 \alias{rtrmst}
-\title{Randomization test for difference in restricted mean survival
-time (dRMST)}
+\title{Randomization test for restricted mean survival time (RMST)}
 \usage{
 rtrmst(
   time,
@@ -11,6 +10,7 @@ rtrmst(
   trt,
   covdf,
   tau,
+  estimand = c("dRMST", "log-rRMST"),
   rform,
   cform = NULL,
   rand = c("simple", "permutation", "strblock", "minimization"),
@@ -43,6 +43,14 @@ and/or analysis.}
 
 \item{tau}{A numeric value specifying the truncation time for RMST
 calculation.}
+
+\item{estimand}{A character string specifying the RMST estimand.
+Options include:
+\itemize{
+\item \code{"dRMST"}: difference in RMSTs (test group minus control group).
+\item \code{"rRMST"}: ratio of RMSTs (test group divided by control group).
+Inference is performed on the log-ratio scale.
+}}
 
 \item{rform}{A formula specifying the randomization factors
 (e.g., \code{~ c1 + c2 + c3}).}
@@ -127,9 +135,9 @@ results, randomization test results, analysis configuration, and input
 data.
 }
 \description{
-This function performs randomization tests for dRMST in randomized
-controlled trials.
-The dRMST is estimated using inverse probability of censoring weighting
+This function performs randomization tests for the difference or ratio
+of RMSTs in randomized controlled trials.
+The RMST is estimated using inverse probability of censoring weighting
 (IPCW) regression based on Tian et al. (2014), with optional covariate
 adjustment.
 }
@@ -144,6 +152,7 @@ fit <- rtrmst(
   trt = ex_surv$trt,
   covdf = covdf,
   tau = 24,
+  estimand = "dRMST",
   rform = ~ c1 + c2 + c3,
   cform = ~ c1 + c2 + c3,
   rand = "minimization",

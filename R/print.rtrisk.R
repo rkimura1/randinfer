@@ -1,11 +1,11 @@
 #' @rdname print_methods
 #' @exportS3Method
 print.rtrisk <- function(x, digits = 3, ...) {
-  if (x$config$family == "gaussian") {
+  if (x$estimand == "RD") {
     analysis <- "Modified least-squares regression"
-  } else if (x$config$family == "poisson") {
+  } else if (x$estimand == "log-RR") {
     analysis <- "Modified Poisson regression"
-  } else if (x$config$family == "binomial") {
+  } else if (x$estimand == "log-OR") {
     analysis <- "Logistic regression"
   }
 

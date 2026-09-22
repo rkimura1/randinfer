@@ -15,6 +15,7 @@ stat_rtrmst <- function(arm, beta0, input, config, handling) {
     beta0 = if (config$test == "score") beta0 else NULL,
     covdf = input$covdf,
     tau = check0$tau,
+    estimand = config$estimand,
     by_arm = config$by_arm,
     cform = config$cform,
     timefix = config$timefix

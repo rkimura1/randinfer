@@ -1,6 +1,6 @@
 #' @keywords internal
 ipcw <- function(time, event, arm, beta0 = NULL, covdf = NULL,
-                 cform = ~ 1, by_arm, tau, timefix = TRUE){
+                 cform = ~ 1, by_arm, tau, estimand, timefix = TRUE) {
 
   if (is.null(covdf)) {
     if (length(all.vars(cform)) > 0L) {
@@ -23,7 +23,7 @@ ipcw <- function(time, event, arm, beta0 = NULL, covdf = NULL,
   data$arm <- arm
   dtilde <- as.integer(event == 1 | time >= tau)
 
-  if (by_arm){
+  if (by_arm) {
     ghat <- numeric(length(time))
 
     index0 <- arm == 0
@@ -50,7 +50,6 @@ ipcw <- function(time, event, arm, beta0 = NULL, covdf = NULL,
 
     ghat[index1] <- fitg1$ghat
     ghat[index0] <- fitg0$ghat
-
   } else {
     fitg <- calcghat(
       time = time, event = event, y_tau = y_tau,
@@ -75,13 +74,23 @@ ipcw <- function(time, event, arm, beta0 = NULL, covdf = NULL,
     )
   }
 
-  fit <- stats::lm(
-    form,
-    weights = weight,
-    data = data
-  )
+  if (estimand == "dRMST") {
+    fit <- stats::lm(
+      form,
+      weights = weight,
+      data = data
+    )
+  } else {
+    fit <- stats::glm(
+      form,
+      family = stats::quasipoisson(link = "log"),
+      weights = weight,
+      data = data
+    )
+  }
 
-  resid <- fit$residuals
+  pred <- stats::fitted(fit)
+  resid <- y_tau - pred
   xmat <- cbind(arm = arm, stats::model.matrix(cform, data))
   phimat <- weight * xmat * resid
 
@@ -115,11 +124,17 @@ ipcw <- function(time, event, arm, beta0 = NULL, covdf = NULL,
 
     meat <- crossprod(kappa)
   }
-
-  # I_Y type
-  # bread <- solve(crossprod(xmat, weight * xmat))
-  # I_g type
-  bread <- solve(crossprod(xmat))
+  if (estimand == "dRMST") {
+    # I_Y type
+    # bread <- solve(crossprod(xmat, weight * xmat))
+    # I_g type
+    bread <- solve(crossprod(xmat))
+  } else {
+    # I_Y type
+    # bread <- solve(crossprod(xmat, weight * pred * xmat))
+    # I_g type
+    bread <- solve(crossprod(xmat, pred * xmat))
+  }
 
   vcov <- bread %*% meat %*% t(bread)
   se <- sqrt(vcov[1, 1])
