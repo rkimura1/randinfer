@@ -1,9 +1,8 @@
-#' Randomization test for difference in restricted mean survival
-#' time (dRMST)
+#' Randomization test for restricted mean survival time (RMST)
 #'
-#' This function performs randomization tests for dRMST in randomized
-#' controlled trials.
-#' The dRMST is estimated using inverse probability of censoring weighting
+#' This function performs randomization tests for the difference or ratio
+#' of RMSTs in randomized controlled trials.
+#' The RMST is estimated using inverse probability of censoring weighting
 #' (IPCW) regression based on Tian et al. (2014), with optional covariate
 #' adjustment.
 #'
@@ -16,6 +15,11 @@
 #'   and/or analysis.
 #' @param tau A numeric value specifying the truncation time for RMST
 #'   calculation.
+#' @param estimand A character string specifying the RMST estimand.
+#'   Options include:
+#'   * `"dRMST"`: difference in RMSTs (test group minus control group).
+#'   * `"rRMST"`: ratio of RMSTs (test group divided by control group).
+#'     Inference is performed on the log-ratio scale.
 #' @param rform A formula specifying the randomization factors
 #'   (e.g., `~ c1 + c2 + c3`).
 #' @param cform A formula specifying variables used in the regression model
@@ -95,6 +99,7 @@
 #'   trt = ex_surv$trt,
 #'   covdf = covdf,
 #'   tau = 24,
+#'   estimand = "dRMST",
 #'   rform = ~ c1 + c2 + c3,
 #'   cform = ~ c1 + c2 + c3,
 #'   rand = "minimization",
@@ -106,6 +111,7 @@
 #' @export
 rtrmst <- function(time, event, trt, covdf,
                    tau,
+                   estimand = c("dRMST", "log-rRMST"),
                    rform, cform = NULL,
                    rand = c(
                      "simple", "permutation", "strblock", "minimization"
@@ -125,6 +131,7 @@ rtrmst <- function(time, event, trt, covdf,
                    trtmat = NULL,
                    seed = 123,
                    cores = 1) {
+  estimand <- match.arg(estimand)
   rand <- match.arg(rand)
   test <- match.arg(test)
   alternative <- match.arg(alternative)
@@ -173,6 +180,7 @@ rtrmst <- function(time, event, trt, covdf,
   }
 
   config <- list(
+    estimand = estimand,
     rand = rand,
     p = if (!is.null(p)) p else NA_real_,
     bsize = if (!is.null(bsize)) bsize else NA_real_,
@@ -216,6 +224,7 @@ rtrmst <- function(time, event, trt, covdf,
   fit0 <- ipcw(
     time = tmp_time0, event = tmp_event0, arm = trt,
     beta0 = NULL, covdf = covdf, tau = tmp_tau0,
+    estimand = estimand,
     by_arm = by_arm, cform = cform, timefix = timefix
   )
 
@@ -223,6 +232,7 @@ rtrmst <- function(time, event, trt, covdf,
     fit0_nc <- ipcw(
       time = tmp_time0, event = tmp_event0, arm = trt,
       beta0 = beta0, covdf = covdf, tau = tmp_tau0,
+      estimand = estimand,
       by_arm = by_arm, cform = cform, timefix = timefix
     )
     stat <- robust_score(fit0_nc)$zscore
@@ -267,7 +277,7 @@ rtrmst <- function(time, event, trt, covdf,
   )
 
   out <- list(
-    estimand = "dRMST",
+    estimand = estimand,
     res0 = res0,
     rt = rt,
     config = config,

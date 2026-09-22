@@ -5,7 +5,7 @@ test_that("one arm", {
   trt0 <- c(1, 1, 1, 1)
   out <- check_rmst(
     time = outcome, event = event,
-    arm = trt0, tau = 1, handling_rerand = "extend_to_tau"
+    arm = trt0, tau = 1, handling = "extend_to_tau"
   )
   expect_equal(out$case, 3)
   expect_equal(out$time, outcome)
@@ -15,7 +15,7 @@ test_that("one arm", {
 
   out <- check_rmst(
     time = outcome, event = event,
-    arm = trt0, tau = 3, method = "extend_to_tau"
+    arm = trt0, tau = 3, handling = "extend_to_tau"
   )
   expect_equal(out$case, 3)
   expect_equal(out$time, outcome)
@@ -25,7 +25,7 @@ test_that("one arm", {
 
   out <- check_rmst(
     time = outcome, event = event,
-    arm = trt0, tau = 5, method = "extend_to_tau"
+    arm = trt0, tau = 5, handling = "extend_to_tau"
   )
   expect_equal(out$case, 3)
   expect_equal(out$time, outcome)
@@ -40,7 +40,7 @@ test_that("both event", {
   trt0 <- c(1, 1, 0, 0)
   out <- check_rmst(
     time = outcome, event = event,
-    arm = trt0, tau = 1, method = "extend_to_tau"
+    arm = trt0, tau = 1, handling = "extend_to_tau"
   )
   expect_equal(out$case, 0)
   expect_equal(out$time, outcome)
@@ -50,7 +50,7 @@ test_that("both event", {
 
   out <- check_rmst(
     time = outcome, event = event,
-    arm = trt0, tau = 3, method = "extend_to_tau"
+    arm = trt0, tau = 3, handling = "extend_to_tau"
   )
   expect_equal(out$case, 0)
   expect_equal(out$time, outcome)
@@ -60,7 +60,7 @@ test_that("both event", {
 
   out <- check_rmst(
     time = outcome, event = event,
-    arm = trt0, tau = 5, method = "extend_to_tau"
+    arm = trt0, tau = 5, handling = "extend_to_tau"
   )
   expect_equal(out$case, 2)
   expect_equal(out$time, outcome)
@@ -73,7 +73,7 @@ test_that("both event", {
 
   out <- check_rmst(
     time = outcome, event = event,
-    arm = trt0, tau = 1, method = "switch_to_event"
+    arm = trt0, tau = 1, handling = "switch_to_event"
   )
   expect_equal(out$case, 0)
   expect_equal(out$time, outcome)
@@ -83,7 +83,7 @@ test_that("both event", {
 
   out <- check_rmst(
     time = outcome, event = event,
-    arm = trt0, tau = 3, method = "switch_to_event"
+    arm = trt0, tau = 3, handling = "switch_to_event"
   )
   expect_equal(out$case, 0)
   expect_equal(out$time, outcome)
@@ -93,7 +93,7 @@ test_that("both event", {
 
   out <- check_rmst(
     time = outcome, event = event,
-    arm = trt0, tau = 5, method = "switch_to_event"
+    arm = trt0, tau = 5, handling = "switch_to_event"
   )
   expect_equal(out$case, 2)
   expect_equal(out$time, outcome)
@@ -111,7 +111,7 @@ test_that("event for trt0=1, censored for trt0=0, event < censored", {
   trt0 <- c(1, 1, 0, 0)
   out <- check_rmst(
     time = outcome, event = event,
-    arm = trt0, tau = 1, method = "extend_to_tau"
+    arm = trt0, tau = 1, handling = "extend_to_tau"
   )
   expect_equal(out$case, 0)
   expect_equal(out$time, outcome)
@@ -121,7 +121,7 @@ test_that("event for trt0=1, censored for trt0=0, event < censored", {
 
   out <- check_rmst(
     time = outcome, event = event,
-    arm = trt0, tau = 3, method = "extend_to_tau"
+    arm = trt0, tau = 3, handling = "extend_to_tau"
   )
   expect_equal(out$case, 0)
   expect_equal(out$time, outcome)
@@ -131,17 +131,17 @@ test_that("event for trt0=1, censored for trt0=0, event < censored", {
 
   out <- check_rmst(
     time = outcome, event = event,
-    arm = trt0, tau = 5, method = "extend_to_tau"
+    arm = trt0, tau = 5, handling = "extend_to_tau"
   )
   expect_equal(out$case, 1)
   expect_equal(out$time, c(1, 2, 3, 5))
   expect_equal(out$event, event)
   expect_equal(out$tau, 5)
-  expect_equal(out$note, "the KM plot in arm=0 was extended to tau (method 2)")
+  expect_equal(out$note, "the KM plot in arm=0 was extended to tau (Method 2)")
 
   out <- check_rmst(
     time = outcome, event = event,
-    arm = trt0, tau = 1, method = "switch_to_event"
+    arm = trt0, tau = 1, handling = "switch_to_event"
   )
   expect_equal(out$case, 0)
   expect_equal(out$time, outcome)
@@ -151,7 +151,7 @@ test_that("event for trt0=1, censored for trt0=0, event < censored", {
 
   out <- check_rmst(
     time = outcome, event = event,
-    arm = trt0, tau = 3, method = "switch_to_event"
+    arm = trt0, tau = 3, handling = "switch_to_event"
   )
   expect_equal(out$case, 0)
   expect_equal(out$time, outcome)
@@ -161,7 +161,7 @@ test_that("event for trt0=1, censored for trt0=0, event < censored", {
 
   out <- check_rmst(
     time = outcome, event = event,
-    arm = trt0, tau = 5, method = "switch_to_event"
+    arm = trt0, tau = 5, handling = "switch_to_event"
   )
   expect_equal(out$case, 1)
   expect_equal(out$time, outcome)
@@ -180,28 +180,28 @@ test_that("event for trt0=0, censored for trt0=1, censored < event", {
 
   out <- check_rmst(
     time = outcome, event = event,
-    arm = trt0, tau = 3, method = "extend_to_tau"
+    arm = trt0, tau = 3, handling = "extend_to_tau"
   )
   expect_equal(out$case, 1)
   expect_equal(out$time, c(1, 3, 3, 4))
   expect_equal(out$event, event)
   expect_equal(out$tau, 3)
-  expect_equal(out$note, "the KM plot in arm=1 was extended to tau (method 2)")
+  expect_equal(out$note, "the KM plot in arm=1 was extended to tau (Method 2)")
 
   out <- check_rmst(
     time = outcome, event = event,
-    arm = trt0, tau = 5, method = "extend_to_tau"
+    arm = trt0, tau = 5, handling = "extend_to_tau"
   )
   expect_equal(out$case, 1)
   expect_equal(out$time, c(1, 5, 3, 4))
   expect_equal(out$event, event)
   expect_equal(out$tau, 5)
-  expect_equal(out$note, "the KM plot in arm=1 was extended to tau (method 2)")
+  expect_equal(out$note, "the KM plot in arm=1 was extended to tau (Method 2)")
 
 
   out <- check_rmst(
     time = outcome, event = event,
-    arm = trt0, tau = 3, method = "switch_to_event"
+    arm = trt0, tau = 3, handling = "switch_to_event"
   )
   expect_equal(out$case, 1)
   expect_equal(out$time, outcome)
@@ -214,7 +214,7 @@ test_that("event for trt0=0, censored for trt0=1, censored < event", {
 
   out <- check_rmst(
     time = outcome, event = event,
-    arm = trt0, tau = 5, method = "switch_to_event"
+    arm = trt0, tau = 5, handling = "switch_to_event"
   )
   expect_equal(out$case, 1)
   expect_equal(out$time, outcome)
@@ -233,28 +233,28 @@ test_that("censored for both trt0=0 and trt0=1", {
 
   out <- check_rmst(
     time = outcome, event = event,
-    arm = trt0, tau = 3, method = "extend_to_tau"
+    arm = trt0, tau = 3, handling = "extend_to_tau"
   )
   expect_equal(out$case, 1)
   expect_equal(out$time, c(1, 3, 3, 4))
   expect_equal(out$event, event)
   expect_equal(out$tau, 3)
-  expect_equal(out$note, "the KM plot in arm=1 was extended to tau (method 2)")
+  expect_equal(out$note, "the KM plot in arm=1 was extended to tau (Method 2)")
 
   out <- check_rmst(
     time = outcome, event = event,
-    arm = trt0, tau = 5, method = "extend_to_tau"
+    arm = trt0, tau = 5, handling = "extend_to_tau"
   )
   expect_equal(out$case, 1)
   expect_equal(out$time, c(1, 5, 3, 5))
   expect_equal(out$event, event)
   expect_equal(out$tau, 5)
-  expect_equal(out$note, "the KM plots were extended to tau (method 2)")
+  expect_equal(out$note, "the KM plots were extended to tau (Method 2)")
 
 
   out <- check_rmst(
     time = outcome, event = event,
-    arm = trt0, tau = 3, method = "switch_to_event"
+    arm = trt0, tau = 3, handling = "switch_to_event"
   )
   expect_equal(out$case, 1)
   expect_equal(out$time, outcome)
@@ -267,7 +267,7 @@ test_that("censored for both trt0=0 and trt0=1", {
 
   out <- check_rmst(
     time = outcome, event = event,
-    arm = trt0, tau = 5, method = "switch_to_event"
+    arm = trt0, tau = 5, handling = "switch_to_event"
   )
   expect_equal(out$case, 1)
   expect_equal(out$time, outcome)
@@ -285,7 +285,7 @@ test_that("event for trt0=1, censored for trt0=0, censored < event", {
   trt0 <- c(0, 0, 1, 1)
   out <- check_rmst(
     time = outcome, event = event,
-    arm = trt0, tau = 1, method = "extend_to_tau"
+    arm = trt0, tau = 1, handling = "extend_to_tau"
   )
   expect_equal(out$case, 0)
   expect_equal(out$time, outcome)
@@ -295,7 +295,7 @@ test_that("event for trt0=1, censored for trt0=0, censored < event", {
 
   out <- check_rmst(
     time = outcome, event = event,
-    arm = trt0, tau = 3, method = "extend_to_tau"
+    arm = trt0, tau = 3, handling = "extend_to_tau"
   )
   expect_equal(out$case, 0)
   expect_equal(out$time, outcome)
@@ -305,17 +305,17 @@ test_that("event for trt0=1, censored for trt0=0, censored < event", {
 
   out <- check_rmst(
     time = outcome, event = event,
-    arm = trt0, tau = 5, method = "extend_to_tau"
+    arm = trt0, tau = 5, handling = "extend_to_tau"
   )
   expect_equal(out$case, 1)
   expect_equal(out$time, c(1, 2, 3, 5))
   expect_equal(out$event, event)
   expect_equal(out$tau, 5)
-  expect_equal(out$note, "the KM plot in arm=1 was extended to tau (method 2)")
+  expect_equal(out$note, "the KM plot in arm=1 was extended to tau (Method 2)")
 
   out <- check_rmst(
     time = outcome, event = event,
-    arm = trt0, tau = 1, method = "switch_to_event"
+    arm = trt0, tau = 1, handling = "switch_to_event"
   )
   expect_equal(out$case, 0)
   expect_equal(out$time, outcome)
@@ -325,7 +325,7 @@ test_that("event for trt0=1, censored for trt0=0, censored < event", {
 
   out <- check_rmst(
     time = outcome, event = event,
-    arm = trt0, tau = 3, method = "switch_to_event"
+    arm = trt0, tau = 3, handling = "switch_to_event"
   )
   expect_equal(out$case, 0)
   expect_equal(out$time, outcome)
@@ -335,7 +335,7 @@ test_that("event for trt0=1, censored for trt0=0, censored < event", {
 
   out <- check_rmst(
     time = outcome, event = event,
-    arm = trt0, tau = 5, method = "switch_to_event"
+    arm = trt0, tau = 5, handling = "switch_to_event"
   )
   expect_equal(out$case, 1)
   expect_equal(out$time, outcome)
@@ -354,28 +354,28 @@ test_that("event for trt0=0, censored for trt0=1, event < censored", {
 
   out <- check_rmst(
     time = outcome, event = event,
-    arm = trt0, tau = 3, method = "extend_to_tau"
+    arm = trt0, tau = 3, handling = "extend_to_tau"
   )
   expect_equal(out$case, 1)
   expect_equal(out$time, c(1, 3, 3, 4))
   expect_equal(out$event, event)
   expect_equal(out$tau, 3)
-  expect_equal(out$note, "the KM plot in arm=0 was extended to tau (method 2)")
+  expect_equal(out$note, "the KM plot in arm=0 was extended to tau (Method 2)")
 
   out <- check_rmst(
     time = outcome, event = event,
-    arm = trt0, tau = 5, method = "extend_to_tau"
+    arm = trt0, tau = 5, handling = "extend_to_tau"
   )
   expect_equal(out$case, 1)
   expect_equal(out$time, c(1, 5, 3, 4))
   expect_equal(out$event, event)
   expect_equal(out$tau, 5)
-  expect_equal(out$note, "the KM plot in arm=0 was extended to tau (method 2)")
+  expect_equal(out$note, "the KM plot in arm=0 was extended to tau (Method 2)")
 
 
   out <- check_rmst(
     time = outcome, event = event,
-    arm = trt0, tau = 3, method = "switch_to_event"
+    arm = trt0, tau = 3, handling = "switch_to_event"
   )
   expect_equal(out$case, 1)
   expect_equal(out$time, outcome)
@@ -388,7 +388,7 @@ test_that("event for trt0=0, censored for trt0=1, event < censored", {
 
   out <- check_rmst(
     time = outcome, event = event,
-    arm = trt0, tau = 5, method = "switch_to_event"
+    arm = trt0, tau = 5, handling = "switch_to_event"
   )
   expect_equal(out$case, 1)
   expect_equal(out$time, outcome)
@@ -407,28 +407,28 @@ test_that("censored for both trt0=0 and trt0=1", {
 
   out <- check_rmst(
     time = outcome, event = event,
-    arm = trt0, tau = 3, method = "extend_to_tau"
+    arm = trt0, tau = 3, handling = "extend_to_tau"
   )
   expect_equal(out$case, 1)
   expect_equal(out$time, c(1, 3, 3, 4))
   expect_equal(out$event, event)
   expect_equal(out$tau, 3)
-  expect_equal(out$note, "the KM plot in arm=0 was extended to tau (method 2)")
+  expect_equal(out$note, "the KM plot in arm=0 was extended to tau (Method 2)")
 
   out <- check_rmst(
     time = outcome, event = event,
-    arm = trt0, tau = 5, method = "extend_to_tau"
+    arm = trt0, tau = 5, handling = "extend_to_tau"
   )
   expect_equal(out$case, 1)
   expect_equal(out$time, c(1, 5, 3, 5))
   expect_equal(out$event, event)
   expect_equal(out$tau, 5)
-  expect_equal(out$note, "the KM plots were extended to tau (method 2)")
+  expect_equal(out$note, "the KM plots were extended to tau (Method 2)")
 
 
   out <- check_rmst(
     time = outcome, event = event,
-    arm = trt0, tau = 3, method = "switch_to_event"
+    arm = trt0, tau = 3, handling = "switch_to_event"
   )
   expect_equal(out$case, 1)
   expect_equal(out$time, outcome)
@@ -441,7 +441,7 @@ test_that("censored for both trt0=0 and trt0=1", {
 
   out <- check_rmst(
     time = outcome, event = event,
-    arm = trt0, tau = 5, method = "switch_to_event"
+    arm = trt0, tau = 5, handling = "switch_to_event"
   )
   expect_equal(out$case, 1)
   expect_equal(out$time, outcome)

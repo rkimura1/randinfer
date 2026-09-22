@@ -5,7 +5,7 @@ stat_rtrisk <- function(arm, beta0, input, config) {
     beta0 = if (config$test == "score") beta0 else NULL,
     response = input$response,
     covdf = input$covdf,
-    family = config$family,
+    estimand = config$estimand,
     cform = config$cform
   )
 
@@ -18,5 +18,4 @@ stat_rtrisk <- function(arm, beta0, input, config) {
   } else {
     cli::cli_abort("Unsupported test.")
   }
-
 }

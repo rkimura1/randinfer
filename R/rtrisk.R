@@ -7,11 +7,11 @@
 #' @inheritParams rtrmst
 #' @param response A numeric vector indicating the binary outcome
 #'   (`1` = event, `0` = no event).
-#' @param family A character string specifying the regression model and
-#'   estimand. Options include:
-#'   * `"gaussian"`: risk difference using modified least-squares regression.
-#'   * `"poisson"`: log risk ratio using modified Poisson regression.
-#'   * `"binomial"`: log odds ratio using logistic regression.
+#' @param estimand A character string specifying the estimand.
+#'   Options include:
+#'   * `"RD"`: risk difference.
+#'   * `"log-RR"`: log risk ratio.
+#'   * `"log-OR"`: log odds ratio.
 #'
 #' @return An object of class \code{rtrisk} containing the observed analysis
 #'   results, randomization test results, analysis configuration, and input
@@ -26,9 +26,9 @@
 #'   response = ex_bin$response,
 #'   trt = ex_bin$trt,
 #'   covdf = covdf,
+#'   estimand = "log-RR",
 #'   rform = ~ c1 + c2 + c3,
 #'   cform = ~ c1 + c2 + c3,
-#'   family = "poisson",
 #'   rand = "strblock",
 #'   bsize = 2,
 #'   m = 100
@@ -38,7 +38,7 @@
 #' @export
 rtrisk <- function(response, trt, covdf,
                    rform, cform = NULL,
-                   family = c("gaussian", "poisson", "binomial"),
+                   estimand = c("RD", "log-RR", "log-OR"),
                    rand = c(
                      "simple", "permutation", "strblock", "minimization"
                    ),
@@ -51,7 +51,7 @@ rtrisk <- function(response, trt, covdf,
                    seed = 123,
                    cores = 1) {
   rand <- match.arg(rand)
-  family <- match.arg(family)
+  estimand <- match.arg(estimand)
   test <- match.arg(test)
   alternative <- match.arg(alternative)
 
@@ -91,12 +91,12 @@ rtrisk <- function(response, trt, covdf,
   }
 
   config <- list(
+    estimand = estimand,
     rand = rand,
     p = if (!is.null(p)) p else NA_real_,
     bsize = if (!is.null(bsize)) bsize else NA_real_,
     rform = rform,
     cform = cform,
-    family = family,
     m = m,
     test = test,
     alternative = alternative,
@@ -120,7 +120,7 @@ rtrisk <- function(response, trt, covdf,
 
   fit0 <- risk(
     arm = trt,
-    family = family,
+    estimand = estimand,
     beta0 = NULL,
     response = response,
     covdf = covdf,
@@ -128,7 +128,8 @@ rtrisk <- function(response, trt, covdf,
   )
 
   if (test == "score") {
-    fit0_nc <- risk(arm = trt, family = family,
+    fit0_nc <- risk(arm = trt,
+                    estimand = estimand,
                     beta0 = beta0, response = response,
                     covdf = covdf, cform = cform)
     stat <- robust_score(fit0_nc)$zscore
@@ -171,14 +172,6 @@ rtrisk <- function(response, trt, covdf,
     stat_obs = res0$stat,
     stat_rdist = res1
   )
-
-  estimand <- if (family == "gaussian") {
-    "RD"
-  } else if (family == "poisson") {
-    "log-RR"
-  } else if (family == "binomial") {
-    "log-OR"
-  }
 
   out <- list(
     estimand = estimand,

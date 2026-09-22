@@ -10,7 +10,7 @@ rtrisk(
   covdf,
   rform,
   cform = NULL,
-  family = c("gaussian", "poisson", "binomial"),
+  estimand = c("RD", "log-RR", "log-OR"),
   rand = c("simple", "permutation", "strblock", "minimization"),
   p = NULL,
   bsize = NULL,
@@ -39,12 +39,12 @@ and/or analysis.}
 \item{cform}{A formula specifying variables used in the regression model
 (e.g., \code{~ c1 + c2 + c3}). If unspecified, \code{cform} defaults to \code{rform}.}
 
-\item{family}{A character string specifying the regression model and
-estimand. Options include:
+\item{estimand}{A character string specifying the estimand.
+Options include:
 \itemize{
-\item \code{"gaussian"}: risk difference using modified least-squares regression.
-\item \code{"poisson"}: log risk ratio using modified Poisson regression.
-\item \code{"binomial"}: log odds ratio using logistic regression.
+\item \code{"RD"}: risk difference.
+\item \code{"log-RR"}: log risk ratio.
+\item \code{"log-OR"}: log odds ratio.
 }}
 
 \item{rand}{A character string specifying the randomization method used to
@@ -110,9 +110,9 @@ fit <- rtrisk(
   response = ex_bin$response,
   trt = ex_bin$trt,
   covdf = covdf,
+  estimand = "log-RR",
   rform = ~ c1 + c2 + c3,
   cform = ~ c1 + c2 + c3,
-  family = "poisson",
   rand = "strblock",
   bsize = 2,
   m = 100

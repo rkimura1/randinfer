@@ -42,6 +42,7 @@ sipcw <- function(time, event, arm, beta0,
       fit <- ipcw(
         time = tmp_time, event = tmp_event, arm = arm[strata == k],
         beta0 = NULL, covdf = NULL, tau = tmp_tau,
+        estimand = "dRMST",
         by_arm = TRUE, cform = ~ 1, timefix = timefix
       )
 
@@ -52,6 +53,7 @@ sipcw <- function(time, event, arm, beta0,
       fit_nc <- ipcw(
         time = tmp_time, event = tmp_event, arm = arm[strata == k],
         beta0 = beta0, covdf = NULL, tau = tmp_tau,
+        estimand = "dRMST",
         by_arm = TRUE, cform = ~ 1, timefix = timefix
       )
 
