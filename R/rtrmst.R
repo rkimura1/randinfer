@@ -207,7 +207,7 @@ rtrmst <- function(time, event, trt, covdf,
   )
 
   if (is.null(trtmat)) {
-    trtmat <- gentrt(
+    trtmat <- gentrtmat(
       rand = rand, trt = trt, cov = rcov, rform = rform,
       bsize = bsize, p = p, m = m
     )

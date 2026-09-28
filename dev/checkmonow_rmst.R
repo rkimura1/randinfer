@@ -44,7 +44,7 @@ checkmonow_rmst <- function(time, event, trt0, covdf,
 
   set.seed(seed)
   rcov <- covdf[, all.vars(rform), drop = FALSE]
-  trt1 <- gentrt(
+  trt1 <- gentrtmat(
     rand = rand,
     trt0 = trt0,
     cov = rcov,

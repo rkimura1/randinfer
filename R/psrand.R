@@ -7,8 +7,10 @@
 #'
 #' @param formula A formula specifying the covariates used as randomization
 #'   stratification factors (e.g., `~ c1 + c2 + c3`).
-#' @param data A \code{data.frame} containing the covariates specified in the
-#'   formula.
+#' @param data A data.frame containing the randomization stratification
+#'   factors. Each factor may be supplied as a factor, character, integer,
+#'   or integer-valued numeric variable. Continuous numeric variables are
+#'   not allowed.
 #' @param narm An integer specifying the number of treatment arms.
 #' @param p A numeric value in the interval (0, 1], specifying the probability
 #'   of assigning a subject to the treatment arm that minimizes covariate

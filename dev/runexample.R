@@ -153,6 +153,38 @@ print(a3_naive)
 rbci(a3_naive, tech = "quantile", conf_level = 0.90)
 
 
+data("ex_surv")
+covdf <- ex_surv[, c("c1", "c2", "c3")]
+# 型を意図的にばらす
+covdf$c1 <- factor(covdf$c1)
+covdf$c2 <- as.character(covdf$c2)
+covdf$c3 <- as.integer(covdf$c3)
+
+str(covdf)
+
+fit <- rtrmst(
+  time = ex_surv$time,
+  event = ex_surv$event,
+  trt = ex_surv$trt,
+  covdf = covdf,
+  rand = "minimization",
+  p = 0.7,
+  bsize = 2,
+  m = 100,
+  rform = ~ c1 + c2 + c3,
+  cform = ~ c1 + c2 + c3,
+  alternative = "less",
+  tau = 10
+)
+
+print(fit)
+
+set.seed(123)
+sbrand(~ c1 + c2 + c3,
+       data = covdf,
+       narm = 2,
+       bsize = 2)
+
 
 ##
 # Generate binary time

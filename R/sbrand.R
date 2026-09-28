@@ -5,8 +5,10 @@
 #'
 #' @param formula A formula specifying the categorical variables used as
 #'   randomization stratification factors (e.g., \code{~ c1 + c2 + c3}).
-#' @param data A data.frame of categorical covariates,
-#'   where each column represents a covariate vector.
+#' @param data A data.frame containing the randomization stratification
+#'   factors. Each factor may be supplied as a factor, character, integer,
+#'   or integer-valued numeric variable. Continuous numeric variables are
+#'   not allowed.
 #' @param bsize A positive integer or a vector of positive integers specifying
 #'   the block size(s). If a vector is provided, the block size for each block
 #'   is randomly chosen from the vector. The actual block size is calculated as
@@ -57,7 +59,9 @@ sbrand <- function(formula, data, bsize, narm) {
     cli::cli_abort("`bsize` must contain positive integers.")
   }
 
-  stratum <- as.numeric(survival::strata(cov))
+  stratum <- as.integer(
+    do.call(interaction, c(cov, list(drop = TRUE)))
+  )
   n <- length(stratum)
   trt <- integer(n)
   out_bsize <- integer(n)

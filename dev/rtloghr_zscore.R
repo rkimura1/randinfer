@@ -81,7 +81,7 @@ rtloghr <- function(time, event, trt0, covdf,
   strata <- as.numeric(strata(ccov))
   nstrata <- max(strata)
   n <- length(time)
-  trt1 <- gentrt(
+  trt1 <- gentrtmat(
     rand = rand, trt0 = trt0, cov = rcov, rform = rform,
     bsize = bsize, p = p, n = n, m = m
   )

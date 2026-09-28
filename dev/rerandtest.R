@@ -197,7 +197,7 @@ rerandtest <- function(data, time, event, trt0, cov,
   strata <- as.numeric(strata(subcov))
   nstrata <- max(strata)
   n <- length(time)
-  trt1 <- gentrt(
+  trt1 <- gentrtmat(
     rand = rand, trt0 = trt0, cov = cov, rform = rform,
     bsize = bsize, p = p, n = n, m = m
   )

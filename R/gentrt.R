@@ -1,5 +1,5 @@
 #' @keywords internal
-gentrt <- function(rand, trt, cov, rform, bsize, p, m) {
+gentrtmat <- function(rand, trt, cov, rform, bsize, p, m) {
   n <- length(trt)
   trtmat <- matrix(NA, n, m)
 
