@@ -80,6 +80,8 @@ sipcw <- function(time, event, arm, beta0,
       n1s <- tab[, 2]
       ws <- n0s * n1s / (n1s + n0s)
     }
+    valid <- !is.na(drmst)
+    ws[!valid] <- 0
     sumws <- sum(ws)
 
     est <- sum(ws * drmst, na.rm = TRUE) / sumws

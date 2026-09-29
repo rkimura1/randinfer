@@ -31,7 +31,9 @@ rtrisk(
 (\code{1} = test group, \code{0} = control group).}
 
 \item{covdf}{A data.frame containing variables used for randomization
-and/or analysis.}
+and/or analysis. Randomization stratification factors specified in
+\code{rform} may be supplied as a factor, character, integer, or
+integer-valued numeric variable.}
 
 \item{rform}{A formula specifying the randomization factors
 (e.g., \code{~ c1 + c2 + c3}).}

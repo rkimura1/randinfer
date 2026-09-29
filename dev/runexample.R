@@ -20,7 +20,7 @@ fit <- rtloghr(
   rform = ~ c1 + c2 + c3,
   cform = ~ c1 + c2 + c3,
   alternative = "less",
-  trtmat = trtmat
+  # trtmat = trtmat
 )
 print(fit)
 
@@ -83,16 +83,42 @@ ci1_quantile <- rbci(
 )
 ci1_quantile
 
-a2_wald <- rtrmst(
-  time = time, event = event, trt0 = trt0, covdf = covdf,
+### ある層内でn=1
+ex_surv50 <- ex_surv[1:50,]
+covdf50 <- ex_surv50[, c("c1", "c2", "c3")]
+
+a2_wald <- rtrmst_str(
+  time = ex_surv50$time,
+  event = ex_surv50$event,
+  trt = ex_surv50$trt,
+  covdf = covdf50,
   rand = "minimization", p = 0.7, m = 100, test = "wald",
   rform = ~ c1 + c2 + c3,
-  tau = 30, by_arm = TRUE,
-  beta0 = 0.5
+  tau = 30,
+  beta0 = 0.5,
+  handling_obs = "extend_to_tau"
 )
 a2_wald
+
+
+
 rbci(a2_wald, tech = "grid", range = c(-10, 10), ngrid = 101)
 rbci(a2_wald, tech = "bisection", range = c(-10, 10))
+
+fit <- rtloghr(
+  time = ex_surv$time,
+  event = ex_surv$event,
+  trt = ex_surv$trt,
+  covdf = covdf,
+  rand = "minimization",
+  p = 0.7,
+  m = 100,
+  rform = ~ c1 + c2 + c3,
+  cform = ~ c1 + c2 + c3,
+  alternative = "less",
+  trtmat = trtmat
+)
+print(fit)
 
 # rtrmst: score statistic with a common censoring model
 a2_score <- rtrmst(
@@ -119,7 +145,7 @@ print(a2_naive)
 rbci(a2_naive, tech = "quantile")
 
 a3_score <- rtrmst_str(
-  time = time, event = event, trt0 = trt0, covdf = covdf,
+  time = time, event = event, trt = trt, covdf = covdf,
   rand = "minimization", p = 0.7, m = 100, test = "score",
   rform = ~ c1 + c2 + c3,
   handling_obs = "extend_to_tau",
@@ -159,13 +185,14 @@ covdf <- ex_surv[, c("c1", "c2", "c3")]
 covdf$c1 <- factor(covdf$c1)
 covdf$c2 <- as.character(covdf$c2)
 covdf$c3 <- as.integer(covdf$c3)
-
+trt <- ex_surv$trt
 str(covdf)
+str(trt)
 
-fit <- rtrmst(
+fit <- rtrmst_str(
   time = ex_surv$time,
   event = ex_surv$event,
-  trt = ex_surv$trt,
+  trt = trt,
   covdf = covdf,
   rand = "minimization",
   p = 0.7,

@@ -25,6 +25,7 @@ stat_rtrmst_str <- function(arm, beta0, input, config, handling) {
 
   list(
     stat = stat,
+    ws = fit$ws,
     nlos = fit$nlos,
     case = fit$case,
     note = fit$note

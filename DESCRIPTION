@@ -1,6 +1,6 @@
 Package: rerand
 Title: Randomization-based Inference for Randomized Controlled Trials
-Version: 0.4.1
+Version: 0.4.2
 Authors@R: 
     c(person("Ryusei", "Kimura", , "kimura.ryusei1@gmail.com", role = c("aut", "cre")),
     person("Kengo", "Nagashima", role = "aut"),
@@ -14,7 +14,8 @@ Imports:
     Rcpp,
     cli,
     parallel,
-    stats
+    stats,
+    utils
 LinkingTo:
     Rcpp
 Suggests: 

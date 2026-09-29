@@ -10,8 +10,10 @@ sbrand(formula, data, bsize, narm)
 \item{formula}{A formula specifying the categorical variables used as
 randomization stratification factors (e.g., \code{~ c1 + c2 + c3}).}
 
-\item{data}{A data.frame of categorical covariates,
-where each column represents a covariate vector.}
+\item{data}{A data.frame containing the randomization stratification
+factors. Each factor may be supplied as a factor, character, integer,
+or integer-valued numeric variable. Continuous numeric variables are
+not allowed.}
 
 \item{bsize}{A positive integer or a vector of positive integers specifying
 the block size(s). If a vector is provided, the block size for each block

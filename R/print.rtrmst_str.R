@@ -14,46 +14,48 @@ print.rtrmst_str <- function(x, digits = 3, ...) {
 
   ## stratum-specific estimates
   sub_est <- x$fit_by_stratum$sub_estimate
-  sub_txt <- ""
 
-  for (i in seq_along(sub_est)) {
-    val_txt <- if (is.na(sub_est[i])) {
-      "NA"
-    } else {
-      sprintf("%.3f", sub_est[i])
-    }
+  ccov <- x$input$covdf[, all.vars(x$config$cform), drop = FALSE]
 
-    sub_txt <- paste0(
-      sub_txt,
-      sprintf(
-        "  Stratum %d estimate: %s\n",
-        i, val_txt
-      )
+  by_stratum <- unique(
+    data.frame(
+      stratum = x$config$strata,
+      ccov
     )
-  }
+  )
 
-  if (any(is.na(sub_est))) {
-    sub_txt <- paste0(
-      sub_txt,
-      " Note: one treatment arm had no subjects in at least one stratum.\n"
-    )
-  }
+  by_stratum <- by_stratum[order(by_stratum$stratum), , drop = FALSE]
+  by_stratum$n <- as.integer(
+    table(x$config$strata)[as.character(by_stratum$stratum)]
+  )
+  ws <- x$fit_by_stratum$ws_obs
+  by_stratum$weight <- ws[by_stratum$stratum] / sum(ws)
+  by_stratum$estimate <- sub_est[by_stratum$stratum]
+  by_stratum$stratum <- NULL
+
+  sub_txt <- paste0(
+    " By stratum:\n",
+    paste(
+      utils::capture.output(
+        print(by_stratum, digits = digits, row.names = FALSE)
+      ),
+      collapse = "\n"
+    ),
+    "\n"
+  )
 
   ## analysis-specific information
   analysis_txt <- paste0(
     "Stratified pooled dRMST\n",
     sprintf(" Truncation time (tau): %.1f\n", x$config$tau),
-    " Weights: ", w_txt, "\n",
-    " Analysis strata: ",
-    paste(deparse(x$config$cform), collapse = " "),
-    "\n",
-    sub_txt
+    " Weighting method: ", w_txt
   )
 
   print_rt(
     x = x,
     digits = digits,
-    analysis = analysis_txt
+    analysis = analysis_txt,
+    extra_txt = sub_txt
   )
 
   ## censoring handling

@@ -82,6 +82,9 @@ For some treatment assignments, an RMST may not be estimable up to $\tau$ when t
 
 These strategies can be specified separately for the observed data using `handling_obs` and for the treatment assignments used to construct the randomization distribution using `handling_rerand`.
 
+A stratum-specific dRMST is also non-estimable when one treatment arm contains no participants in a stratum. 
+In this case, the corresponding weight is set to zero.
+
 # Randomization test
 
 Randomization tests are performed using the same general procedure described in the [Getting started with rerand](rerand.html#randomization-tests) vignette.
@@ -168,7 +171,11 @@ fit_pooled <- rtrmst_str(
   m = 100
 )
 print(fit_pooled)
+```
 
+Note: In the printed stratum-specific results, `weight` denotes $w_s/\sum_s w_s$.
+
+```{r}
 # Randomization-based confidence interval
 rbci(
   fit_pooled,
