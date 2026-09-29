@@ -78,15 +78,15 @@ print_rt <- function(x, digits = 3, analysis, extra_txt = NULL) {
     pval
   ))
 
-  ## method
-  cat("\n")
-  cat("Method:", method_txt, "\n")
-  cat(" Alternative hypothesis:", alt_txt, "\n")
-
   ## class-specific information
   if (!is.null(extra_txt)) {
     cat(extra_txt)
   }
+
+  ## method
+  cat("\n")
+  cat("Method:", method_txt, "\n")
+  cat(" Alternative hypothesis:", alt_txt, "\n")
 
   ## analysis
   cat(" Analysis method:", analysis, "\n")

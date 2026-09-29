@@ -12,7 +12,9 @@
 #' @param trt A numeric vector indicating the treatment assignment
 #'   (`1` = test group, `0` = control group).
 #' @param covdf A data.frame containing variables used for randomization
-#'   and/or analysis.
+#'   and/or analysis. Randomization stratification factors specified in
+#'   `rform` may be supplied as a factor, character, integer, or
+#'   integer-valued numeric variable.
 #' @param tau A numeric value specifying the truncation time for RMST
 #'   calculation.
 #' @param estimand A character string specifying the RMST estimand.

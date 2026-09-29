@@ -159,9 +159,10 @@ rtrmst_str <- function(time, event, trt, covdf,
 
   sub_estimate <- fit0$sub_est
   sub_se <- fit0$sub_se
-  case_trt0 <- fit0$case
-  note_trt0 <- fit0$note
-  nlos_trt0 <- fit0$nlos
+  ws_obs <- fit0$ws
+  case_obs <- fit0$case
+  note_obs <- fit0$note
+  nlos_obs <- fit0$nlos
 
   if (test == "score") {
     fit0_nc <- sipcw(
@@ -205,9 +206,10 @@ rtrmst_str <- function(time, event, trt, covdf,
   }
 
   stat_rdist <- sapply(res1, function(x) x$stat)
-  case_trt1 <- sapply(res1, function(x) x$case)
-  note_trt1 <- sapply(res1, function(x) x$note)
-  nlos_trt1 <- sapply(res1, function(x) x$nlos)
+  ws_rdist <- sapply(res1, function(x) x$ws)
+  case_rdist <- sapply(res1, function(x) x$case)
+  note_rdist <- sapply(res1, function(x) x$note)
+  nlos_rdist <- sapply(res1, function(x) x$nlos)
 
   rt <- calcpval(
     stat_obs = res0$stat,
@@ -217,12 +219,14 @@ rtrmst_str <- function(time, event, trt, covdf,
   fit_by_stratum <- list(
     sub_estimate = sub_estimate,
     sub_se = sub_se,
-    nlos_trt0 = nlos_trt0,
-    nlos_trt1 = nlos_trt1,
-    note_trt0 = note_trt0,
-    note_trt1 = note_trt1,
-    case_trt0 = case_trt0,
-    case_trt1 = case_trt1
+    ws_obs = ws_obs,
+    ws_rdist = ws_rdist,
+    nlos_obs = nlos_obs,
+    nlos_rdist = nlos_rdist,
+    note_obs = note_obs,
+    note_rdist = note_rdist,
+    case_obs = case_obs,
+    case_rdist = case_rdist
   )
 
   out <- list(
