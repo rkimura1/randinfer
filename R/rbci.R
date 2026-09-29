@@ -17,13 +17,13 @@
 #'     method, following Luo et al. (2021). This method assumes monotonicity
 #'     of the one-sided p-value functions within the search range.
 #'   * `"quantile"`: construct the confidence interval using a quantile of the
-#'     studentized re-randomization distribution, extending the permutation-based
-#'     RMST confidence interval of Ditzhaus et al. (2023) to the estimands
-#'     supported by this package. This option is available only for Wald-based
-#'     inference.
+#'     studentized re-randomization distribution, extending
+#'     the permutation-based RMST confidence interval of Ditzhaus et al.
+#'     (2023) to the estimands supported by this package.
+#'     This option is available only for Wald-based inference.
 #' @param range A numeric vector of length two specifying the lower and upper
-#'   limits of the search range. This argument is used for
-#'   `tech = "grid"` and `tech = "bisection"` (default is `c(-2, 2)`).
+#'   limits of the search range. This argument must be specified for
+#'   `tech = "grid"` and `tech = "bisection"`.
 #' @param ngrid An integer specifying the number of grid points used when
 #'   `tech = "grid"` (default is `501`).
 #' @param conf_level A numeric value specifying the confidence level
@@ -68,11 +68,21 @@
 #' )
 #' print(fit)
 #'
+#' # Randomization-based confidence interval
+#' rbci(fit, range = c(-5, 5))
 #' @export
-rbci <- function(data, tech = c("grid", "bisection", "quantile"),
-                 range = c(-2, 2), ngrid = 501, conf_level = 0.95,
+rbci <- function(data,
+                 tech = c("grid", "bisection", "quantile"),
+                 range = NULL, ngrid = 501,
+                 conf_level = 0.95,
                  tol = 0.001) {
   tech <- match.arg(tech)
+
+  if (tech %in% c("grid", "bisection") && is.null(range)) {
+    cli::cli_abort(
+      "`range` must be specified for {.val grid} and {.val bisection} methods."
+    )
+  }
 
   if (tech == "grid") {
     tmp <- rbci_grid(

@@ -1,10 +1,6 @@
 #' @keywords internal
 rbci_grid <- function(x, range, ngrid, conf_level) {
-  grid <- sort(unique(c(
-    seq(range[1], range[2], length.out = ngrid),
-    0
-  )))
-
+  grid <- seq(range[1], range[2], length.out = ngrid)
   stat <- rep(NA_real_, length(grid))
   pval <- rep(NA_real_, length(grid))
 
