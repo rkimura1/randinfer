@@ -47,10 +47,19 @@ print_rt <- function(x, digits = 3, analysis, extra_txt = NULL) {
       x$config$bsize * 2
     )
   } else if (x$config$rand == "minimization") {
-    rand_txt <- sprintf(
-      "Minimization (p = %.3f)",
-      x$config$p
-    )
+    if (is.na(x$config$maxdiff)) {
+      rand_txt <- sprintf(
+        "Minimization (p = %.3f)",
+        x$config$p
+      )
+    } else {
+      rand_txt <- sprintf(
+        "Minimization (p = %.3f, maxdiff = %.0f, pmaxdiff = %.3f)",
+        x$config$p,
+        x$config$maxdiff,
+        x$config$pmaxdiff
+      )
+    }
   }
 
   ## result table
