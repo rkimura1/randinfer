@@ -1,5 +1,6 @@
 #' @keywords internal
-gentrtmat <- function(rand, trt, cov, rform, bsize, p, m) {
+gentrtmat <- function(rand, trt, cov, rform, bsize, p, m,
+                      maxdiff = NULL, pmaxdiff = NULL) {
   n <- length(trt)
   trtmat <- matrix(NA, n, m)
 
@@ -20,7 +21,11 @@ gentrtmat <- function(rand, trt, cov, rform, bsize, p, m) {
     }
   } else if (rand == "minimization") {
     for (i in 1:m) {
-      trtmat[, i] <- psrand(formula = rform, data = cov, narm = 2, p = p)
+      trtmat[, i] <- psrand(
+        formula = rform, data = cov,
+        narm = 2, p = p,
+        maxdiff = maxdiff, pmaxdiff = pmaxdiff
+      )
     }
   }
 

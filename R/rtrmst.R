@@ -20,7 +20,7 @@
 #' @param estimand A character string specifying the RMST estimand.
 #'   Options include:
 #'   * `"dRMST"`: difference in RMSTs (test group minus control group).
-#'   * `"rRMST"`: ratio of RMSTs (test group divided by control group).
+#'   * `"log-rRMST"`: ratio of RMSTs (test group divided by control group).
 #'     Inference is performed on the log-ratio scale.
 #' @param rform A formula specifying the randomization factors
 #'   (e.g., `~ c1 + c2 + c3`).
@@ -33,6 +33,14 @@
 #' @param p A numeric value in the interval (0, 1] specifying the allocation
 #'   probability for reducing total imbalance under minimization.
 #'   This argument is used only when `rand = "minimization"`.
+#' @param maxdiff An integer specifying the group-size imbalance threshold
+#'   under minimization. If `NULL` (default), group-size imbalance control
+#'   is not applied. This argument is used only when
+#'   `rand = "minimization"`.
+#' @param pmaxdiff A numeric value in the interval (0, 1], specifying the
+#'   allocation probability used when the group-size imbalance reaches or
+#'   exceeds `maxdiff`. This argument must be specified when `maxdiff` is
+#'   specified and is used only when `rand = "minimization"`.
 #' @param bsize A positive integer or a vector of positive integers specifying
 #'   the block size(s). If a vector is provided, the block size for each block
 #'   is randomly chosen from the vector. The actual block size is calculated as
@@ -118,7 +126,9 @@ rtrmst <- function(time, event, trt, covdf,
                    rand = c(
                      "simple", "permutation", "strblock", "minimization"
                    ),
-                   p = NULL, bsize = NULL,
+                   p = NULL,
+                   maxdiff = NULL, pmaxdiff = NULL,
+                   bsize = NULL,
                    m = 10000,
                    test = c("score", "wald", "naive"),
                    beta0 = 0,
@@ -185,6 +195,8 @@ rtrmst <- function(time, event, trt, covdf,
     estimand = estimand,
     rand = rand,
     p = if (!is.null(p)) p else NA_real_,
+    maxdiff = if (!is.null(maxdiff)) maxdiff else NA_real_,
+    pmaxdiff = if (!is.null(pmaxdiff)) pmaxdiff else NA_real_,
     bsize = if (!is.null(bsize)) bsize else NA_real_,
     rform = rform,
     cform = cform,
@@ -211,7 +223,9 @@ rtrmst <- function(time, event, trt, covdf,
   if (is.null(trtmat)) {
     trtmat <- gentrtmat(
       rand = rand, trt = trt, cov = rcov, rform = rform,
-      bsize = bsize, p = p, m = m
+      bsize = bsize, p = p,
+      maxdiff = maxdiff, pmaxdiff = pmaxdiff,
+      m = m
     )
   }
 

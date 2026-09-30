@@ -41,7 +41,9 @@ rtloghr <- function(time, event, trt, covdf,
                     rand = c(
                       "simple", "permutation", "strblock", "minimization"
                     ),
-                    p = NULL, bsize = NULL,
+                    p = NULL,
+                    maxdiff = NULL, pmaxdiff = NULL,
+                    bsize = NULL,
                     m = 10000,
                     test = c("score", "wald", "naive"),
                     beta0 = 0,
@@ -101,6 +103,8 @@ rtloghr <- function(time, event, trt, covdf,
   config <- list(
     rand = rand,
     p = if (!is.null(p)) p else NA_real_,
+    maxdiff = if (!is.null(maxdiff)) maxdiff else NA_real_,
+    pmaxdiff = if (!is.null(pmaxdiff)) pmaxdiff else NA_real_,
     bsize = if (!is.null(bsize)) bsize else NA_real_,
     rform = rform,
     cform = cform,
@@ -125,7 +129,9 @@ rtloghr <- function(time, event, trt, covdf,
   if (is.null(trtmat)) {
     trtmat <- gentrtmat(
       rand = rand, trt = trt, cov = rcov, rform = rform,
-      bsize = bsize, p = p, m = m
+      bsize = bsize, p = p,
+      maxdiff = maxdiff, pmaxdiff = pmaxdiff,
+      m = m
     )
   }
 

@@ -14,16 +14,17 @@
 #' @param narm An integer specifying the number of treatment arms.
 #' @param p A numeric value in the interval (0, 1], specifying the probability
 #'   of assigning a subject to the treatment arm that minimizes covariate
-#'   imbalance. Default is 0.9.
+#'   imbalance.
 #' @param maxdiff An integer specifying the group-size imbalance threshold.
 #'   If the difference between the group with the maximum size and the group
 #'   with the minimum size reaches or exceeds this value, participants will be
 #'   assigned to the group with the minimum size with a probability of
 #'   `pmaxdiff`, and to other groups with a probability of
-#'   `(1.0 - pmaxdiff) / (number of groups - 1.0)`. If 0 is specified,
-#'   this process will not be performed. Default is 0.
+#'   `(1.0 - pmaxdiff) / (number of groups - 1.0)`.
+#'   If `NULL` (default), group-size imbalance control is not applied.
 #' @param pmaxdiff A numeric value in the interval (0, 1], specifying the
-#'   probability for `maxdiff`. Default is 0.8.
+#'   probability for `maxdiff`. This argument must be specified
+#'   when `maxdiff` is specified.
 #' @return An integer vector of treatment assignments of length equal to
 #'   the number of rows in `data`.
 #' @details
@@ -57,9 +58,21 @@
 #' table(trt)
 #'
 #' @export
-psrand <- function(formula, data, narm, p = 0.9, maxdiff = 0, pmaxdiff = 0.8) {
+psrand <- function(formula, data, narm, p, maxdiff = NULL, pmaxdiff = NULL) {
   if (!is.data.frame(data)) {
     cli::cli_abort("`data` must be a data.frame.")
+  }
+
+  if (!is.null(maxdiff) && is.null(pmaxdiff)) {
+    cli::cli_abort(
+      "`pmaxdiff` must be specified when `maxdiff` is specified."
+    )
+  }
+
+  if (is.null(maxdiff) && !is.null(pmaxdiff)) {
+    cli::cli_abort(
+      "`maxdiff` must be specified when `pmaxdiff` is specified."
+    )
   }
 
   mf <- stats::model.frame(formula, data = data)
@@ -77,6 +90,15 @@ psrand <- function(formula, data, narm, p = 0.9, maxdiff = 0, pmaxdiff = 0.8) {
   }
 
   covmat <- as.matrix(mf)
-  trt <- psrandCpp(covmat, nrow(covmat), ncol(covmat), narm, p, maxdiff, pmaxdiff)
+  if (is.null(maxdiff)) {
+    trt <- psrandCpp(
+      covmat, nrow(covmat), ncol(covmat), narm, p, 0, p
+    )
+  } else {
+    trt <- psrandCpp(
+      covmat, nrow(covmat), ncol(covmat), narm, p, maxdiff, pmaxdiff
+    )
+  }
+
   return(trt)
 }

@@ -16,6 +16,8 @@ rtrmst_str(
   weight = c("n", "invvar", "equal", "mh"),
   rand = c("simple", "permutation", "strblock", "minimization"),
   p = NULL,
+  maxdiff = NULL,
+  pmaxdiff = NULL,
   bsize = NULL,
   m = 10000,
   test = c("score", "wald", "naive"),
@@ -72,6 +74,16 @@ Options include:
 \item{p}{A numeric value in the interval (0, 1] specifying the allocation
 probability for reducing total imbalance under minimization.
 This argument is used only when \code{rand = "minimization"}.}
+
+\item{maxdiff}{An integer specifying the group-size imbalance threshold
+under minimization. If \code{NULL} (default), group-size imbalance control
+is not applied. This argument is used only when
+\code{rand = "minimization"}.}
+
+\item{pmaxdiff}{A numeric value in the interval (0, 1], specifying the
+allocation probability used when the group-size imbalance reaches or
+exceeds \code{maxdiff}. This argument must be specified when \code{maxdiff} is
+specified and is used only when \code{rand = "minimization"}.}
 
 \item{bsize}{A positive integer or a vector of positive integers specifying
 the block size(s). If a vector is provided, the block size for each block
