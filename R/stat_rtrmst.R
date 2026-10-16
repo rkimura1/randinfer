@@ -1,12 +1,28 @@
 #' @keywords internal
-stat_rtrmst <- function(arm, beta0, input, config, handling) {
-  check0 <- check_rmst(
+stat_rtrmst <- function(arm, beta0, input, config, tail) {
+  check0 <- prepare_rmst(
     arm = arm,
     time = input$time,
     event = input$event,
     tau = config$tau,
-    handling = handling
+    tail = tail
   )
+
+  if (any(check0$case == 4)) {
+    cli::cli_abort(
+      "In the randomization distribution, an empty arm was encountered."
+    )
+  }
+
+  if (tail["case2"] == "none" && any(check0$case == 2)) {
+    cli::cli_abort(c(
+      paste(
+        "In the randomization distribution,",
+        "all subjects in at least one arm are censored before `tau`."
+      ),
+      "i" = "Consider using a smaller `tau` or specifying `tail_rerand`."
+    ))
+  }
 
   fit <- ipcw(
     arm = arm,
@@ -15,7 +31,7 @@ stat_rtrmst <- function(arm, beta0, input, config, handling) {
     beta0 = if (config$test == "score") beta0 else NULL,
     covdf = input$covdf,
     tau = check0$tau,
-    estimand = config$estimand,
+    effect = config$effect,
     by_arm = config$by_arm,
     cform = config$cform,
     timefix = config$timefix
@@ -30,5 +46,4 @@ stat_rtrmst <- function(arm, beta0, input, config, handling) {
   } else {
     cli::cli_abort("Unsupported test.")
   }
-
 }

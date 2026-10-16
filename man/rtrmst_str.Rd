@@ -11,8 +11,8 @@ rtrmst_str(
   trt,
   covdf,
   tau,
-  rform,
-  cform = NULL,
+  rform = NULL,
+  sform,
   weight = c("n", "invvar", "equal", "mh"),
   rand = c("simple", "permutation", "strblock", "minimization"),
   p = NULL,
@@ -23,8 +23,8 @@ rtrmst_str(
   test = c("score", "wald", "naive"),
   beta0 = 0,
   alternative = c("two_sided", "greater", "less"),
-  handling_obs = c("none", "extend_to_tau", "switch_to_event"),
-  handling_rerand = c("extend_to_tau", "switch_to_event"),
+  tail_obs = c("none", "extend_to_tau", "switch_to_event"),
+  tail_rerand = c("none", "extend_to_tau", "switch_to_event"),
   timefix = TRUE,
   trtmat = NULL,
   seed = 123,
@@ -49,12 +49,18 @@ integer-valued numeric variable.}
 calculation.}
 
 \item{rform}{A formula specifying the randomization factors
-(e.g., \code{~ c1 + c2 + c3}).}
+(e.g., \code{~ c1 + c2}). This argument is not used for
+\code{rand = "simple"} or \code{"permutation"} and defaults to \code{NULL}.
+For \code{rand = "strblock"}, \code{~ 1} specifies unstratified
+permuted block randomization, whereas \code{NULL} is not allowed.
+For \code{rand = "minimization"}, at least one factor is required;
+neither \code{NULL} nor \code{~ 1} is allowed.
+Interaction terms are not supported.}
 
-\item{cform}{A formula specifying the variables used to define strata
+\item{sform}{A formula specifying the variables used to define strata
 for the stratified analysis. Strata are formed by combinations of the
-variables specified in \code{cform} (e.g., \code{~ c1 + c2}).
-If unspecified, \code{cform} defaults to \code{rform}.}
+variables specified in \code{sform} (e.g., \code{~ c1 + c2}).
+Interaction terms and \code{~ 1} are not supported.}
 
 \item{weight}{A character string specifying the weighting method used to
 combine stratum-specific dRMST estimates. Options include:
@@ -67,7 +73,7 @@ to the weighting used in Mantel-Haenszel-type stratified analyses.
 }}
 
 \item{rand}{A character string specifying the randomization method used to
-generate treatment assingments for the randomization distribution.
+generate treatment assignments for the randomization distribution.
 Options include:
 \code{"simple"} (default), \code{"permutation"}, \code{"strblock"}, and \code{"minimization"}.}
 
@@ -97,8 +103,8 @@ If \code{trtmat} is passed, \code{m} is set to \code{ncol(trtmat)}.}
 \item{test}{A character string specifying the test statistic. Options include:
 \code{"score"}, \code{"wald"}, and \code{"naive"}.}
 
-\item{beta0}{A numeric value specifying the hypothesized value of the
-estimand under the null hypothesis (default is \code{0}).}
+\item{beta0}{A numeric value specifying the null value of the
+effect measure (default is \code{0}).}
 
 \item{alternative}{A character string specifying the alternative hypothesis.
 Options include:
@@ -108,24 +114,13 @@ Options include:
 \item \code{"less"}: lower one-sided test.
 }}
 
-\item{handling_obs}{A character string specifying how to handle cases
-where RMST cannot be computed in the observed dataset. Options include:
-\itemize{
-\item \code{"none"}: do not apply any special handling and return an error if
-RMST cannot be computed.
-\item \code{"extend_to_tau"}: extend the right tail of the Kaplan-Meier curve
-horizontally to \code{tau}.
-\item \code{"switch_to_event"}: switch the last censored observation to an event.
-}}
+\item{tail_obs}{Tail-handling rules for the observed dataset
+(default is \code{"none"}).
+See \code{\link[=rtrmst]{rtrmst()}} for the available rules.}
 
-\item{handling_rerand}{A character string specifying how to handle cases
-where RMST cannot be computed in the randomization distribution.
-Options include:
-\itemize{
-\item \code{"extend_to_tau"}: extend the right tail of the Kaplan-Meier curve
-horizontally to \code{tau}.
-\item \code{"switch_to_event"}: switch the last censored observation to an event.
-}}
+\item{tail_rerand}{Tail-handling rules for the randomization distribution
+(default is \code{"none"}).
+See \code{\link[=rtrmst]{rtrmst()}} for the available rules.}
 
 \item{timefix}{Logical; if \code{TRUE}, \code{survival::survfit()} adjudicates near
 ties caused by floating-point roundoff. Use \code{FALSE} for continuously
@@ -154,6 +149,28 @@ strata in randomized controlled trials.
 Stratum-specific dRMSTs are estimated and combined
 using the specified weighting method.
 }
+\details{
+The following five cases are distinguished for each treatment arm
+within each stratum, based on the relationship between \code{tau}
+and the largest observed time, as well as the censoring pattern:
+\itemize{
+\item Case 0: the largest observed time is greater than or equal to \code{tau}.
+\item Case 1: the largest observed time is censored before \code{tau},
+with at least one observed event.
+\item Case 2: all observations are censored before \code{tau}.
+\item Case 3: the largest observed time is an event before \code{tau}.
+\item Case 4: no subjects in the treatment arm.
+}
+
+Data modifications specified by \code{tail_obs} and \code{tail_rerand} are performed
+only for cases 1 and 2.
+
+For the observed dataset, case 2 without tail handling results in an
+error, whereas strata with case 4 are excluded from the pooled calculation.
+When constructing the randomization distribution, strata with case 2
+without tail handling or case 4 are excluded from the pooled calculation.
+The corresponding stratum weights are set to zero.
+}
 \examples{
 data(ex_surv)
 covdf <- ex_surv[, c("c1", "c2", "c3")]
@@ -166,11 +183,12 @@ fit <- rtrmst_str(
   covdf = covdf,
   tau = 12,
   rform = ~ c1 + c2 + c3,
-  cform = ~ c1 + c2 + c3,
+  sform = ~ c1 + c2,
   weight = "n",
   rand = "minimization",
   p = 0.7,
-  m = 100
+  m = 100,
+  test = "wald"
 )
 print(fit)
 

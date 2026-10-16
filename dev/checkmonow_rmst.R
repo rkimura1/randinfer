@@ -56,7 +56,7 @@ checkmonow_rmst <- function(time, event, trt0, covdf,
   )
 
   prepare_data <- function(arm, handling) {
-    check_rmst(
+    prepare_rmst(
       time = time,
       event = event,
       arm = arm,

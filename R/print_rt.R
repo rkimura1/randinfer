@@ -5,21 +5,21 @@ print_rt <- function(x, digits = 3, analysis, extra_txt = NULL) {
     pval <- x$rt$u_pval
     alt_txt <- sprintf(
       "%s > %.3f",
-      x$estimand,
+      x$effect,
       x$config$beta0
     )
   } else if (x$config$alternative == "less") {
     pval <- x$rt$l_pval
     alt_txt <- sprintf(
       "%s < %.3f",
-      x$estimand,
+      x$effect,
       x$config$beta0
     )
   } else if (x$config$alternative == "two_sided") {
     pval <- x$rt$two_pval
     alt_txt <- sprintf(
-      "%s != %.3f",
-      x$estimand,
+      "%s \u2260 %.3f",
+      x$effect,
       x$config$beta0
     )
   }
@@ -64,14 +64,14 @@ print_rt <- function(x, digits = 3, analysis, extra_txt = NULL) {
 
   ## result table
   est_width <- max(
-    nchar("estimand"),
-    nchar(x$estimand)
+    nchar("effect"),
+    nchar(x$effect)
   ) + 2
 
   cat(sprintf(
     " %-*s %10s %10s %10s\n",
     est_width,
-    "estimand",
+    "effect",
     "estimate",
     stat_txt,
     "p.value"
@@ -80,7 +80,7 @@ print_rt <- function(x, digits = 3, analysis, extra_txt = NULL) {
   cat(sprintf(
     " %-*s %10.3f %10.3f %10.*f\n",
     est_width,
-    x$estimand,
+    x$effect,
     x$res0$est,
     x$res0$stat,
     digits,
@@ -99,11 +99,19 @@ print_rt <- function(x, digits = 3, analysis, extra_txt = NULL) {
 
   ## analysis
   cat(" Analysis method:", analysis, "\n")
-  cat(
-    " Analysis covariates:",
-    paste(deparse(x$config$cform), collapse = " "),
-    "\n"
-  )
+  if (inherits(x, "rtrmst_str")) {
+    cat(
+      " Stratification factors:",
+      paste(deparse(x$config$sform), collapse = " "),
+      "\n"
+    )
+  } else {
+    cat(
+      " Analysis covariates:",
+      paste(deparse(x$config$cform), collapse = " "),
+      "\n"
+    )
+  }
 
   ## randomization
   cat(
@@ -112,11 +120,14 @@ print_rt <- function(x, digits = 3, analysis, extra_txt = NULL) {
     "\n"
   )
   cat(" Randomization:", rand_txt, "\n")
-  cat(
-    " Randomization factors:",
-    paste(deparse(x$config$rform), collapse = " "),
-    "\n"
-  )
+
+  if (x$config$rand %in% c("strblock", "minimization")) {
+    cat(
+      " Randomization factors:",
+      paste(deparse(x$config$rform), collapse = " "),
+      "\n"
+    )
+  }
 
   invisible(x)
 }

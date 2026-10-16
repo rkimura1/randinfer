@@ -8,7 +8,8 @@ psrand(formula, data, narm, p, maxdiff = NULL, pmaxdiff = NULL)
 }
 \arguments{
 \item{formula}{A formula specifying the covariates used as randomization
-stratification factors (e.g., \code{~ c1 + c2 + c3}).}
+(e.g., \code{~ c1 + c2 + c3}). At least one factor must be specified.
+Interaction terms are not supported.}
 
 \item{data}{A data.frame containing the randomization stratification
 factors. Each factor may be supplied as a factor, character, integer,

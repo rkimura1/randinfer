@@ -2,13 +2,13 @@
 #' @exportS3Method
 print.rbci <- function(x, digits = 3, ...) {
   est_width <- max(
-    nchar("estimand"),
-    nchar(x$estimand)
+    nchar("effect"),
+    nchar(x$effect)
   ) + 2
   cat(sprintf(
     " %-*s %10s %10s %10s\n",
     est_width,
-    "estimand",
+    "effect",
     "estimate",
     "lower.CL",
     "upper.CL"
@@ -17,7 +17,7 @@ print.rbci <- function(x, digits = 3, ...) {
   cat(sprintf(
     " %-*s %10.*f %10.*f %10.*f\n",
     est_width,
-    x$estimand,
+    x$effect,
     digits, x$estimate,
     digits, x$ci["lower"],
     digits, x$ci["upper"]

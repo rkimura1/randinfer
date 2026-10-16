@@ -14,7 +14,7 @@ rbci_eval <- function(x, beta0) {
       beta0 = beta0,
       input = x$input,
       config = x$config,
-      handling = x$config$handling_obs
+      tail = x$config$tail_obs
     )
 
   } else if (inherits(x, "rtrmst_str")) {
@@ -23,7 +23,7 @@ rbci_eval <- function(x, beta0) {
       beta0 = beta0,
       input = x$input,
       config = x$config,
-      handling = x$config$handling_obs
+      tail = x$config$tail_obs
     )
     stat <- tmp$stat
 

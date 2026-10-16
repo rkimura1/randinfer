@@ -1,6 +1,6 @@
 #' @keywords internal
 ipcw <- function(time, event, arm, beta0 = NULL, covdf = NULL,
-                 cform = ~ 1, by_arm, tau, estimand, timefix = TRUE) {
+                 cform = ~ 1, by_arm, tau, effect, timefix = TRUE) {
 
   if (is.null(covdf)) {
     if (length(all.vars(cform)) > 0L) {
@@ -74,7 +74,7 @@ ipcw <- function(time, event, arm, beta0 = NULL, covdf = NULL,
     )
   }
 
-  if (estimand == "dRMST") {
+  if (effect == "dRMST") {
     fit <- stats::lm(
       form,
       weights = weight,
@@ -124,7 +124,7 @@ ipcw <- function(time, event, arm, beta0 = NULL, covdf = NULL,
 
     meat <- crossprod(kappa)
   }
-  if (estimand == "dRMST") {
+  if (effect == "dRMST") {
     # I_Y type
     # bread <- solve(crossprod(xmat, weight * xmat))
     # I_g type
@@ -137,8 +137,13 @@ ipcw <- function(time, event, arm, beta0 = NULL, covdf = NULL,
   }
 
   vcov <- bread %*% meat %*% t(bread)
-  se <- sqrt(vcov[1, 1])
   est <- unname(stats::coef(fit)["arm"])
+
+  if (is.na(est)) {
+    se <- NA_real_
+  } else {
+    se <- sqrt(vcov[1, 1])
+  }
 
   list(
     fit = fit,

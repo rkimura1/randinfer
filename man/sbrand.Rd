@@ -8,7 +8,9 @@ sbrand(formula, data, bsize, narm)
 }
 \arguments{
 \item{formula}{A formula specifying the categorical variables used as
-randomization stratification factors (e.g., \code{~ c1 + c2 + c3}).}
+randomization stratification factors (e.g., \code{~ c1 + c2 + c3}).
+Use \code{~ 1} for unstratified permuted block randomization.
+Interaction terms are not supported.}
 
 \item{data}{A data.frame containing the randomization stratification
 factors. Each factor may be supplied as a factor, character, integer,

@@ -8,10 +8,11 @@
 #' @param cform A formula specifying variables used in the Cox model
 #'   (e.g., `~ c1 + c2 + c3`). If `strat = FALSE`, the variables are included
 #'   as covariates; if `strat = TRUE`, they define strata.
-#'   If unspecified, `cform` defaults to `rform`.
 #' @param strat A logical indicating whether to use a stratified Cox model.
 #'   If `TRUE`, fit a stratified Cox model; otherwise, fit a standard Cox model.
-#'
+#' @param ties A character string specifying the method for handling tied
+#'   event times, passed to `survival::coxph()`.
+#'   Options are `"efron"` (default) and `"breslow"`.
 #' @return An object of class \code{rtloghr} containing the observed analysis
 #'   results, randomization test results, analysis configuration, and input
 #'   data.
@@ -36,8 +37,9 @@
 #'
 #' @export
 rtloghr <- function(time, event, trt, covdf,
-                    rform, cform = NULL,
+                    rform = NULL, cform,
                     strat = FALSE,
+                    ties = c("efron", "breslow"),
                     rand = c(
                       "simple", "permutation", "strblock", "minimization"
                     ),
@@ -54,6 +56,7 @@ rtloghr <- function(time, event, trt, covdf,
   rand <- match.arg(rand)
   test <- match.arg(test)
   alternative <- match.arg(alternative)
+  ties <- match.arg(ties)
 
   if (sum(trt == 1) == 0 || sum(trt == 0) == 0) {
     cli::cli_abort("at least one group does not contain any subjects.")
@@ -67,9 +70,7 @@ rtloghr <- function(time, event, trt, covdf,
   }
   cores <- as.integer(cores)
 
-  if (is.null(cform)) {
-    cform <- rform
-  }
+  rform <- check_rform(rform, rand)
 
   if (is.null(trtmat)) {
     set.seed(seed)
@@ -109,6 +110,7 @@ rtloghr <- function(time, event, trt, covdf,
     rform = rform,
     cform = cform,
     strat = strat,
+    ties = ties,
     m = m,
     test = test,
     alternative = alternative,
@@ -137,18 +139,24 @@ rtloghr <- function(time, event, trt, covdf,
 
   fit0 <- cox(arm = trt, beta0 = NULL, time = time, event = event,
               covdf = covdf, cform = cform,
-              strat = strat, strata = strata)
+              strat = strat, strata = strata, ties = ties)
 
   if (test == "score") {
     fit0_nc <- cox(arm = trt, beta0 = beta0, time = time, event = event,
                    covdf = covdf, cform = cform,
-                   strat = strat, strata = strata)
+                   strat = strat, strata = strata, ties = ties)
 
     stat <- robust_score(fit0_nc)$zscore
   } else if (test == "wald") {
     stat <- (fit0$est - beta0) / fit0$se
   } else if (test == "naive") {
     stat <- fit0$est - beta0
+  }
+
+  if (!is.finite(stat)) {
+    cli::cli_abort(
+      "The observed test statistic is not finite."
+    )
   }
 
   res0 <- list(est = fit0$est, se = fit0$se, stat = stat)
@@ -184,7 +192,7 @@ rtloghr <- function(time, event, trt, covdf,
   )
 
   out <- list(
-    estimand = "log-HR",
+    effect = "log-HR",
     res0 = res0,
     rt = rt,
     config = config,

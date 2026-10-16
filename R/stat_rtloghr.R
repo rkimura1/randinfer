@@ -8,7 +8,8 @@ stat_rtloghr <- function(arm, beta0, input, config) {
     covdf = input$covdf,
     cform = config$cform,
     strat = config$strat,
-    strata = config$strata
+    strata = config$strata,
+    ties = config$ties
   )
 
   if (config$test == "score") {

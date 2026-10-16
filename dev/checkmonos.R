@@ -73,7 +73,7 @@ checkmonos <- function(time, event, trt0, covdf,
     }
   } else {
     fit_score <- function(arm, beta0, handling) {
-      prepared <- check_rmst(
+      prepared <- prepare_rmst(
         time = time,
         event = event,
         arm = arm,

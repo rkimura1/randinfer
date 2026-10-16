@@ -8,9 +8,9 @@ rtrisk(
   response,
   trt,
   covdf,
-  rform,
-  cform = NULL,
-  estimand = c("RD", "log-RR", "log-OR"),
+  rform = NULL,
+  cform,
+  effect = c("RD", "log-RR", "log-OR"),
   rand = c("simple", "permutation", "strblock", "minimization"),
   p = NULL,
   maxdiff = NULL,
@@ -38,12 +38,18 @@ and/or analysis. Randomization stratification factors specified in
 integer-valued numeric variable.}
 
 \item{rform}{A formula specifying the randomization factors
-(e.g., \code{~ c1 + c2 + c3}).}
+(e.g., \code{~ c1 + c2}). This argument is not used for
+\code{rand = "simple"} or \code{"permutation"} and defaults to \code{NULL}.
+For \code{rand = "strblock"}, \code{~ 1} specifies unstratified
+permuted block randomization, whereas \code{NULL} is not allowed.
+For \code{rand = "minimization"}, at least one factor is required;
+neither \code{NULL} nor \code{~ 1} is allowed.
+Interaction terms are not supported.}
 
 \item{cform}{A formula specifying variables used in the regression model
-(e.g., \code{~ c1 + c2 + c3}). If unspecified, \code{cform} defaults to \code{rform}.}
+(e.g., \code{~ c1 + c2 + c3}). Use \code{~ 1} for no covariate adjustment.}
 
-\item{estimand}{A character string specifying the estimand.
+\item{effect}{A character string specifying the effect measure.
 Options include:
 \itemize{
 \item \code{"RD"}: risk difference.
@@ -52,7 +58,7 @@ Options include:
 }}
 
 \item{rand}{A character string specifying the randomization method used to
-generate treatment assingments for the randomization distribution.
+generate treatment assignments for the randomization distribution.
 Options include:
 \code{"simple"} (default), \code{"permutation"}, \code{"strblock"}, and \code{"minimization"}.}
 
@@ -82,8 +88,8 @@ If \code{trtmat} is passed, \code{m} is set to \code{ncol(trtmat)}.}
 \item{test}{A character string specifying the test statistic. Options include:
 \code{"score"}, \code{"wald"}, and \code{"naive"}.}
 
-\item{beta0}{A numeric value specifying the hypothesized value of the
-estimand under the null hypothesis (default is \code{0}).}
+\item{beta0}{A numeric value specifying the null value of the
+effect measure (default is \code{0}).}
 
 \item{alternative}{A character string specifying the alternative hypothesis.
 Options include:
@@ -124,7 +130,7 @@ fit <- rtrisk(
   response = ex_bin$response,
   trt = ex_bin$trt,
   covdf = covdf,
-  estimand = "log-RR",
+  effect = "log-RR",
   rform = ~ c1 + c2 + c3,
   cform = ~ c1 + c2 + c3,
   rand = "strblock",

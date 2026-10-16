@@ -1,8 +1,8 @@
 #' Randomization-based confidence interval (RBCI)
 #'
 #' This function constructs confidence intervals by inverting randomization
-#' tests. Score-based RBCIs provide a unified framework applicable to
-#' a broad range of outcome types and estimands,
+#' tests. Score-based RBCIs provide a unified framework applicable across
+#' a broad range of outcome types and effect measures,
 #' as proposed by Kimura et al. (in preparation).
 #' The function can be applied to objects returned by \code{rtloghr},
 #' \code{rtrmst}, \code{rtrmst_str}, and \code{rtrisk}.
@@ -19,7 +19,7 @@
 #'   * `"quantile"`: construct the confidence interval using a quantile of the
 #'     studentized re-randomization distribution, extending
 #'     the permutation-based RMST confidence interval of Ditzhaus et al.
-#'     (2023) to the estimands supported by this package.
+#'     (2023) to other effect measures supported by this package.
 #'     This option is available only for Wald-based inference.
 #' @param range A numeric vector of length two specifying the lower and upper
 #'   limits of the search range. This argument must be specified for
@@ -104,7 +104,7 @@ rbci <- function(data,
   }
 
   out <- list(
-    estimand = data$estimand,
+    effect = data$effect,
     conf_level = conf_level,
     m = data$config$m,
     estimate = data$res0$est,
