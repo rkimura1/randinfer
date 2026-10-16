@@ -7,7 +7,7 @@
 #' @inheritParams rtrmst
 #' @param response A numeric vector indicating the binary outcome
 #'   (`1` = event, `0` = no event).
-#' @param estimand A character string specifying the estimand.
+#' @param effect A character string specifying the effect measure.
 #'   Options include:
 #'   * `"RD"`: risk difference.
 #'   * `"log-RR"`: log risk ratio.
@@ -26,7 +26,7 @@
 #'   response = ex_bin$response,
 #'   trt = ex_bin$trt,
 #'   covdf = covdf,
-#'   estimand = "log-RR",
+#'   effect = "log-RR",
 #'   rform = ~ c1 + c2 + c3,
 #'   cform = ~ c1 + c2 + c3,
 #'   rand = "strblock",
@@ -37,8 +37,8 @@
 #'
 #' @export
 rtrisk <- function(response, trt, covdf,
-                   rform, cform = NULL,
-                   estimand = c("RD", "log-RR", "log-OR"),
+                   rform = NULL, cform,
+                   effect = c("RD", "log-RR", "log-OR"),
                    rand = c(
                      "simple", "permutation", "strblock", "minimization"
                    ),
@@ -53,7 +53,7 @@ rtrisk <- function(response, trt, covdf,
                    seed = 123,
                    cores = 1) {
   rand <- match.arg(rand)
-  estimand <- match.arg(estimand)
+  effect <- match.arg(effect)
   test <- match.arg(test)
   alternative <- match.arg(alternative)
 
@@ -68,9 +68,7 @@ rtrisk <- function(response, trt, covdf,
   }
   cores <- as.integer(cores)
 
-  if (is.null(cform)) {
-    cform <- rform
-  }
+  rform <- check_rform(rform, rand)
 
   if (is.null(trtmat)) {
     set.seed(seed)
@@ -93,7 +91,7 @@ rtrisk <- function(response, trt, covdf,
   }
 
   config <- list(
-    estimand = estimand,
+    effect = effect,
     rand = rand,
     p = if (!is.null(p)) p else NA_real_,
     maxdiff = if (!is.null(maxdiff)) maxdiff else NA_real_,
@@ -126,7 +124,7 @@ rtrisk <- function(response, trt, covdf,
 
   fit0 <- risk(
     arm = trt,
-    estimand = estimand,
+    effect = effect,
     beta0 = NULL,
     response = response,
     covdf = covdf,
@@ -135,7 +133,7 @@ rtrisk <- function(response, trt, covdf,
 
   if (test == "score") {
     fit0_nc <- risk(arm = trt,
-                    estimand = estimand,
+                    effect = effect,
                     beta0 = beta0, response = response,
                     covdf = covdf, cform = cform)
     stat <- robust_score(fit0_nc)$zscore
@@ -145,6 +143,12 @@ rtrisk <- function(response, trt, covdf,
 
   } else if (test == "naive") {
     stat <- fit0$est - beta0
+  }
+
+  if (!is.finite(stat)) {
+    cli::cli_abort(
+      "The observed test statistic is not finite."
+    )
   }
 
   res0 <- list(est = fit0$est, se = fit0$se, stat = stat)
@@ -180,7 +184,7 @@ rtrisk <- function(response, trt, covdf,
   )
 
   out <- list(
-    estimand = estimand,
+    effect = effect,
     res0 = res0,
     rt = rt,
     config = config,

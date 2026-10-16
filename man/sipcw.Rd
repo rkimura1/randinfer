@@ -4,7 +4,7 @@
 \alias{sipcw}
 \title{Internal function to perform stratified dRMST}
 \usage{
-sipcw(time, event, arm, beta0, strata, ns, tau, weight, handling, timefix)
+sipcw(time, event, arm, beta0, strata, ns, tau, weight, tail, timefix)
 }
 \description{
 Internal function to perform stratified dRMST

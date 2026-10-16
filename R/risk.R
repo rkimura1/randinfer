@@ -1,10 +1,10 @@
 #' @keywords internal
-risk <- function(arm, beta0, estimand, response, covdf, cform) {
-  if (estimand == "RD") {
+risk <- function(arm, beta0, effect, response, covdf, cform) {
+  if (effect == "RD") {
     family <- "gaussian"
-  } else if (estimand == "log-RR") {
+  } else if (effect == "log-RR") {
     family <- "poisson"
-  } else if (estimand == "log-OR") {
+  } else if (effect == "log-OR") {
     family <- "binomial"
   }
 

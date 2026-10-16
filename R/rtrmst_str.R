@@ -14,13 +14,41 @@
 #'   * `"equal"`: equal weights.
 #'   * `"mh"`: weights proportional to \eqn{n_{1s} n_{0s} / n_s}, analogous
 #'     to the weighting used in Mantel-Haenszel-type stratified analyses.
-#' @param cform A formula specifying the variables used to define strata
+#' @param sform A formula specifying the variables used to define strata
 #'   for the stratified analysis. Strata are formed by combinations of the
-#'   variables specified in \code{cform} (e.g., \code{~ c1 + c2}).
-#'   If unspecified, \code{cform} defaults to \code{rform}.
+#'   variables specified in \code{sform} (e.g., \code{~ c1 + c2}).
+#'   Interaction terms and `~ 1` are not supported.
+#' @param tail_obs Tail-handling rules for the observed dataset
+#'   (default is `"none"`).
+#'   See [rtrmst()] for the available rules.
+#' @param tail_rerand Tail-handling rules for the randomization distribution
+#'   (default is `"none"`).
+#'   See [rtrmst()] for the available rules.
+#'
 #' @return An object of class \code{rtrmst_str} containing the observed
 #'   analysis results, randomization test results, stratum-specific results,
 #'   analysis configuration, and input data.
+#'
+#' @details
+#' The following five cases are distinguished for each treatment arm
+#' within each stratum, based on the relationship between `tau`
+#' and the largest observed time, as well as the censoring pattern:
+#'
+#' * Case 0: the largest observed time is greater than or equal to `tau`.
+#' * Case 1: the largest observed time is censored before `tau`,
+#'   with at least one observed event.
+#' * Case 2: all observations are censored before `tau`.
+#' * Case 3: the largest observed time is an event before `tau`.
+#' * Case 4: no subjects in the treatment arm.
+#'
+#' Data modifications specified by `tail_obs` and `tail_rerand` are performed
+#' only for cases 1 and 2.
+#'
+#' For the observed dataset, case 2 without tail handling results in an
+#' error, whereas strata with case 4 are excluded from the pooled calculation.
+#' When constructing the randomization distribution, strata with case 2
+#' without tail handling or case 4 are excluded from the pooled calculation.
+#' The corresponding stratum weights are set to zero.
 #'
 #' @examples
 #' data(ex_surv)
@@ -34,18 +62,19 @@
 #'   covdf = covdf,
 #'   tau = 12,
 #'   rform = ~ c1 + c2 + c3,
-#'   cform = ~ c1 + c2 + c3,
+#'   sform = ~ c1 + c2,
 #'   weight = "n",
 #'   rand = "minimization",
 #'   p = 0.7,
-#'   m = 100
+#'   m = 100,
+#'   test = "wald"
 #' )
 #' print(fit)
 #'
 #' @export
 rtrmst_str <- function(time, event, trt, covdf,
                        tau,
-                       rform, cform = NULL,
+                       rform = NULL, sform,
                        weight = c("n", "invvar", "equal", "mh"),
                        rand = c(
                          "simple", "permutation", "strblock", "minimization"
@@ -57,11 +86,11 @@ rtrmst_str <- function(time, event, trt, covdf,
                        test = c("score", "wald", "naive"),
                        beta0 = 0,
                        alternative = c("two_sided", "greater", "less"),
-                       handling_obs = c(
+                       tail_obs = c(
                          "none", "extend_to_tau", "switch_to_event"
                        ),
-                       handling_rerand = c(
-                         "extend_to_tau", "switch_to_event"
+                       tail_rerand = c(
+                         "none", "extend_to_tau", "switch_to_event"
                        ),
                        timefix = TRUE,
                        trtmat = NULL,
@@ -71,12 +100,9 @@ rtrmst_str <- function(time, event, trt, covdf,
   rand <- match.arg(rand)
   test <- match.arg(test)
   alternative <- match.arg(alternative)
-  handling_obs <- match.arg(handling_obs)
-  handling_rerand <- match.arg(handling_rerand)
+  tail_obs <- check_tail_args(tail_obs, "tail_obs")
+  tail_rerand <- check_tail_args(tail_rerand, "tail_rerand")
 
-  if (!is.logical(timefix) || length(timefix) != 1 || is.na(timefix)) {
-    cli::cli_abort("`timefix` must be a single `TRUE` or `FALSE` value.")
-  }
   if (!is.numeric(tau) || length(tau) != 1) {
     cli::cli_abort("`tau` must be a single numeric value.")
   }
@@ -91,17 +117,27 @@ rtrmst_str <- function(time, event, trt, covdf,
   }
   cores <- as.integer(cores)
 
-  if (is.null(cform)) {
-    cform <- rform
+  rform <- check_rform(rform, rand)
+
+  if (any(attr(stats::terms(sform), "order") > 1)) {
+    cli::cli_abort(
+      "Interaction terms are not supported in `sform`."
+    )
+  }
+
+  if (length(attr(stats::terms(sform), "term.labels")) == 0) {
+    cli::cli_abort(
+      "At least one stratification factor must be specified in `sform`."
+    )
   }
 
   if (is.null(trtmat)) {
     set.seed(seed)
   }
 
-  ccov <- covdf[, all.vars(cform), drop = FALSE]
+  scov <- stats::model.frame(sform, data = covdf)
   rcov <- covdf[, all.vars(rform), drop = FALSE]
-  strata <- as.numeric(survival::strata(ccov))
+  strata <- as.numeric(survival::strata(scov))
   nstrata <- max(strata)
   n <- length(time)
 
@@ -125,11 +161,11 @@ rtrmst_str <- function(time, event, trt, covdf,
     pmaxdiff = if (!is.null(pmaxdiff)) pmaxdiff else NA_real_,
     bsize = if (!is.null(bsize)) bsize else NA_real_,
     rform = rform,
-    cform = cform,
+    sform = sform,
     tau = tau,
     weight = weight,
-    handling_obs = handling_obs,
-    handling_rerand = handling_rerand,
+    tail_obs = tail_obs,
+    tail_rerand = tail_rerand,
     m = m,
     test = test,
     alternative = alternative,
@@ -160,27 +196,75 @@ rtrmst_str <- function(time, event, trt, covdf,
   fit0 <- sipcw(
     time = time, event = event, arm = trt, beta0 = NULL,
     strata = strata, ns = nstrata, tau = tau, weight = weight,
-    handling = handling_obs, timefix = timefix
+    tail = tail_obs, timefix = timefix
   )
 
+  case_obs <- fit0$case
+  nlos_obs <- fit0$nlos
   sub_estimate <- fit0$sub_est
   sub_se <- fit0$sub_se
   ws_obs <- fit0$ws
-  case_obs <- fit0$case
-  note_obs <- fit0$note
-  nlos_obs <- fit0$nlos
+
+  if (tail_obs["case2"] == "none" && any(case_obs == 2)) {
+    cli::cli_abort(c(
+      paste(
+        "All subjects in at least one arm of a stratum are censored before",
+        "`tau`."
+      ),
+      "i" = paste(
+        "Consider using a smaller `tau`, specifying `tail_obs`,",
+        "or changing the stratum definitions."
+      )
+    ))
+  }
+  if (all(nlos_obs > 0)) {
+    cli::cli_abort("No strata are available for analysis.")
+  }
+  if (any(case_obs == 4)) {
+    cli::cli_warn(
+      "Strata with an empty treatment arm were excluded from the analysis."
+    )
+  }
+  if (any(rowSums(case_obs == 1 | case_obs == 2 | case_obs == 3) == 2)) {
+    cli::cli_warn(c(
+      paste("The largest observed time in both arms is smaller than `tau`",
+            "in at least one stratum."
+      ),
+      "i" = paste(
+        "Consider using a smaller `tau`",
+        "or changing the stratum definitions."
+      )
+    ))
+  } else if (tail_obs["case1"] == "none" && any(case_obs == 1)) {
+    cli::cli_warn(c(
+      paste(
+        "The largest observed time in an arm is censored before `tau`",
+        "in at least one stratum."
+      ),
+      "i" = paste(
+        "Consider using a smaller `tau`, specifying `tail_obs`,",
+        "or changing the stratum definitions."
+      )
+    ))
+  }
 
   if (test == "score") {
     fit0_nc <- sipcw(
       time = time, event = event, arm = trt, beta0 = beta0,
       strata = strata, ns = nstrata, tau = tau, weight = weight,
-      handling = handling_obs, timefix = timefix
+      tail = tail_obs, timefix = timefix
     )
     stat <- fit0_nc$zscore
   } else if (test == "wald") {
     stat <- (fit0$est - beta0) / fit0$se
   } else if (test == "naive") {
     stat <- fit0$est - beta0
+  }
+
+  if (!is.finite(stat)) {
+    cli::cli_abort(
+      "The observed test statistic is not finite."
+    )
   }
 
   res0 <- list(est = fit0$est, se = fit0$se, stat = stat)
@@ -193,7 +277,7 @@ rtrmst_str <- function(time, event, trt, covdf,
       beta0 = 0,
       input = input,
       config = config,
-      handling = handling_rerand
+      tail = tail_rerand
     )
   } else {
     cl <- parallel::makeCluster(cores)
@@ -207,14 +291,13 @@ rtrmst_str <- function(time, event, trt, covdf,
       beta0 = 0,
       input = input,
       config = config,
-      handling = handling_rerand
+      tail = tail_rerand
     )
   }
 
   stat_rdist <- sapply(res1, function(x) x$stat)
   ws_rdist <- sapply(res1, function(x) x$ws)
   case_rdist <- sapply(res1, function(x) x$case)
-  note_rdist <- sapply(res1, function(x) x$note)
   nlos_rdist <- sapply(res1, function(x) x$nlos)
 
   rt <- calcpval(
@@ -229,16 +312,20 @@ rtrmst_str <- function(time, event, trt, covdf,
     ws_rdist = ws_rdist,
     nlos_obs = nlos_obs,
     nlos_rdist = nlos_rdist,
-    note_obs = note_obs,
-    note_rdist = note_rdist,
     case_obs = case_obs,
     case_rdist = case_rdist
   )
 
+  overall_case <- prepare_rmst(
+    time = time, event = event, arm = trt, tau = tau,
+    tail = tail_obs
+  )$case
+
   out <- list(
-    estimand = "pooled dRMST",
+    effect = "pooled dRMST",
     res0 = res0,
     rt = rt,
+    overall_case = overall_case,
     fit_by_stratum = fit_by_stratum,
     config = config,
     input = input

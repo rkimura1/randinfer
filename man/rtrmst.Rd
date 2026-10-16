@@ -10,9 +10,9 @@ rtrmst(
   trt,
   covdf,
   tau,
-  estimand = c("dRMST", "log-rRMST"),
-  rform,
-  cform = NULL,
+  effect = c("dRMST", "log-rRMST"),
+  rform = NULL,
+  cform,
   rand = c("simple", "permutation", "strblock", "minimization"),
   p = NULL,
   maxdiff = NULL,
@@ -22,8 +22,8 @@ rtrmst(
   test = c("score", "wald", "naive"),
   beta0 = 0,
   alternative = c("two_sided", "greater", "less"),
-  handling_obs = c("none", "extend_to_tau", "switch_to_event"),
-  handling_rerand = c("extend_to_tau", "switch_to_event"),
+  tail_obs = c("none", "extend_to_tau", "switch_to_event"),
+  tail_rerand = c("none", "extend_to_tau", "switch_to_event"),
   by_arm = TRUE,
   timefix = TRUE,
   trtmat = NULL,
@@ -48,22 +48,27 @@ integer-valued numeric variable.}
 \item{tau}{A numeric value specifying the truncation time for RMST
 calculation.}
 
-\item{estimand}{A character string specifying the RMST estimand.
+\item{effect}{A character string specifying the RMST effect measure.
 Options include:
 \itemize{
 \item \code{"dRMST"}: difference in RMSTs (test group minus control group).
-\item \code{"log-rRMST"}: ratio of RMSTs (test group divided by control group).
-Inference is performed on the log-ratio scale.
+\item \code{"log-rRMST"}: log ratio of RMSTs (test group divided by control group).
 }}
 
 \item{rform}{A formula specifying the randomization factors
-(e.g., \code{~ c1 + c2 + c3}).}
+(e.g., \code{~ c1 + c2}). This argument is not used for
+\code{rand = "simple"} or \code{"permutation"} and defaults to \code{NULL}.
+For \code{rand = "strblock"}, \code{~ 1} specifies unstratified
+permuted block randomization, whereas \code{NULL} is not allowed.
+For \code{rand = "minimization"}, at least one factor is required;
+neither \code{NULL} nor \code{~ 1} is allowed.
+Interaction terms are not supported.}
 
 \item{cform}{A formula specifying variables used in the regression model
-(e.g., \code{~ c1 + c2 + c3}). If unspecified, \code{cform} defaults to \code{rform}.}
+(e.g., \code{~ c1 + c2 + c3}). Use \code{~ 1} for no covariate adjustment.}
 
 \item{rand}{A character string specifying the randomization method used to
-generate treatment assingments for the randomization distribution.
+generate treatment assignments for the randomization distribution.
 Options include:
 \code{"simple"} (default), \code{"permutation"}, \code{"strblock"}, and \code{"minimization"}.}
 
@@ -93,8 +98,8 @@ If \code{trtmat} is passed, \code{m} is set to \code{ncol(trtmat)}.}
 \item{test}{A character string specifying the test statistic. Options include:
 \code{"score"}, \code{"wald"}, and \code{"naive"}.}
 
-\item{beta0}{A numeric value specifying the hypothesized value of the
-estimand under the null hypothesis (default is \code{0}).}
+\item{beta0}{A numeric value specifying the null value of the
+effect measure (default is \code{0}).}
 
 \item{alternative}{A character string specifying the alternative hypothesis.
 Options include:
@@ -104,24 +109,32 @@ Options include:
 \item \code{"less"}: lower one-sided test.
 }}
 
-\item{handling_obs}{A character string specifying how to handle cases
-where RMST cannot be computed in the observed dataset. Options include:
+\item{tail_obs}{Tail-handling rules for the observed dataset
+(default is \code{"none"}).
+A single rule applies to both case 1 and case 2. Alternatively,
+a named vector \code{c(case1 = ..., case2 = ...)} can specify separate rules.
+The cases are defined separately for each arm:
 \itemize{
-\item \code{"none"}: do not apply any special handling and return an error if
-RMST cannot be computed.
-\item \code{"extend_to_tau"}: extend the right tail of the Kaplan-Meier curve
-horizontally to \code{tau}.
-\item \code{"switch_to_event"}: switch the last censored observation to an event.
+\item Case 1: the largest observed time in an arm is censored before \code{tau},
+with at least one observed event. RMST estimation using IPCW
+regression is possible without tail handling.
+\item Case 2: all observations in an arm are censored before \code{tau}.
+RMST estimation using IPCW regression is not possible without
+tail handling.
+}
+
+The handling methods are adapted from Horiguchi and Uno (2020).
+\itemize{
+\item \code{"none"}: do not modify the data (an error is returned
+for case 2).
+\item \code{"extend_to_tau"}: extend the last censored observation to \code{tau}.
+\item \code{"switch_to_event"}: change the last censored observation to an event.
 }}
 
-\item{handling_rerand}{A character string specifying how to handle cases
-where RMST cannot be computed in the randomization distribution.
-Options include:
-\itemize{
-\item \code{"extend_to_tau"}: extend the right tail of the Kaplan-Meier curve
-horizontally to \code{tau}.
-\item \code{"switch_to_event"}: switch the last censored observation to an event.
-}}
+\item{tail_rerand}{Tail-handling rules used when constructing the
+randomization distribution (default is \code{"none"}).
+The format and available rules are the same as for \code{tail_obs}.
+If case 2 occurs without tail handling, an error is returned.}
 
 \item{by_arm}{Logical; if \code{TRUE}, the censoring distribution is estimated
 separately within each treatment arm. If \code{FALSE}, a common censoring
@@ -166,7 +179,7 @@ fit <- rtrmst(
   trt = ex_surv$trt,
   covdf = covdf,
   tau = 24,
-  estimand = "dRMST",
+  effect = "dRMST",
   rform = ~ c1 + c2 + c3,
   cform = ~ c1 + c2 + c3,
   rand = "minimization",
@@ -183,4 +196,11 @@ covariates in survival analysis.
 \emph{Biostatistics.}
 \strong{15}(2): 222-233.
 \url{https://doi.org/10.1093/biostatistics/kxt050}
+
+Horiguchi M and Uno H (2020).
+On permutation tests for comparing restricted mean survival time
+with small sample from randomized trials.
+\emph{Statistics in Medicine.}
+\strong{39}(20): 2655-2670.
+\url{https://doi.org/10.1002/sim.8565}
 }

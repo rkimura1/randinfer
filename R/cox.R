@@ -1,6 +1,6 @@
 #' @keywords internal
 cox <- function(arm, beta0 = NULL, time, event, covdf, cform,
-                strat = FALSE, strata = NULL) {
+                strat = FALSE, strata = NULL, ties) {
   ccov <- covdf[, all.vars(cform), drop = FALSE]
 
   data <- data.frame(
@@ -21,7 +21,10 @@ cox <- function(arm, beta0 = NULL, time, event, covdf, cform,
   }
 
   if (is.null(beta0)) {
-    fit <- survival::coxph(form_full, data = data, x = TRUE, y = TRUE)
+    fit <- survival::coxph(form_full,
+                           data = data,
+                           ties = ties,
+                           x = TRUE, y = TRUE)
   } else {
     data$off <- beta0 * data$arm
     if (!strat) {
@@ -32,7 +35,8 @@ cox <- function(arm, beta0 = NULL, time, event, covdf, cform,
 
       fit_restricted <- survival::coxph(
         form_restricted,
-        data = data
+        data = data,
+        ties = ties
       )
 
       init <- c(beta0, stats::coef(fit_restricted))
@@ -42,8 +46,10 @@ cox <- function(arm, beta0 = NULL, time, event, covdf, cform,
 
     fit <- survival::coxph(
       form_full,
-      data = data, x = TRUE, y = TRUE,
+      data = data,
       init = init,
+      ties = ties,
+      x = TRUE, y = TRUE,
       iter.max = 0
     )
   }

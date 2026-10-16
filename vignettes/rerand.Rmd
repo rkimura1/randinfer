@@ -21,46 +21,52 @@ knitr::opts_chunk$set(
 )
 ```
 
-`rerand` is an R package for randomization-based inference in randomized controlled trials.
-It provides randomization tests and constructs randomization-based confidence intervals.
+`rerand` is an R package for randomization-based inference in two-arm randomized controlled trials.
+It provides randomization tests, including non-inferiority tests, and constructs randomization-based confidence intervals.
 It supports simple randomization, permutation of the observed treatment assignments, stratified permuted block randomization, and Pocock--Simon minimization [@pocock1975].
 `psrand()` provides a fast C++ implementation of Pocock--Simon minimization.
-Users can also supply externally generated treatment assignments through the `trtmat` argument.
+
+Currently, simple randomization, stratified permuted block randomization, and minimization target a 1:1 allocation ratio, whereas permutation preserves the observed group sizes.
+For unsupported randomization methods, users can supply externally generated treatment assignments through the `trtmat` argument.
 
 The main functions for randomization tests are:
 
-| Function | Estimand | Estimation method |
+| Function | Effect measure | Estimation method |
 |------------------------|------------------------|------------------------|
-| `rtrmst()` (`estimand = "dRMST"`) | dRMST | IPCW regression with an identity link [@tian2014] |
-| `rtrmst()`(`estimand = "log-rRMST"`) | log-rRMST | IPCW regression with a log link [@tian2014] |
+| `rtrmst()` (`effect = "dRMST"`) | dRMST | IPCW regression with an identity link [@tian2014] |
+| `rtrmst()` (`effect = "log-rRMST"`) | log-rRMST | IPCW regression with a log link [@tian2014] |
 | `rtrmst_str()` | pooled dRMST | IPCW regression by stratum |
 | `rtloghr()` | log-HR | Cox regression |
-| `rtrisk()` (`estimand = "RD"`) | RD | modified least-squares regression [@cheung2007] |
-| `rtrisk()` (`estimand = "log-RR"`) | log-RR | modified Poisson regression [@zou2004] |
-| `rtrisk()` (`estimand = "log-OR"`) | log-OR | logistic regression |
+| `rtrisk()` (`effect = "RD"`) | RD | modified least-squares regression [@cheung2007] |
+| `rtrisk()` (`effect = "log-RR"`) | log-RR | modified Poisson regression [@zou2004] |
+| `rtrisk()` (`effect = "log-OR"`) | log-OR | logistic regression |
 
 Abbreviations: dRMST, difference in restricted mean survival time; log-rRMST, log ratio of restricted mean survival times; IPCW, inverse probability of censoring weighting; RD, risk difference; log-HR, log hazard ratio; log-RR, log risk ratio; log-OR, log odds ratio.
+
+For `rtrmst()`, IPCW weights are based on Kaplan--Meier estimates of the censoring distribution, either by treatment arm (`by_arm = TRUE`, default) or pooled across arms (`by_arm = FALSE`).
+Currently, `rtrmst_str()` estimates the censoring distribution separately for each stratum and arm.
+
+For RMST-specific considerations, including estimability and tail handling, see the [RMST analysis](rmst.html) vignette.
+
+For `rtloghr()`, tied event times in Cox regression are handled using the Efron method by default. The Breslow method can be selected using `ties = "breslow"`.
 
 # Randomization tests
 
 ## Test statistics
 
-For `rtrmst()`, `rtloghr()`, and `rtrisk()`, the parameter of interest is the coefficient for the treatment indicator, denoted by $\beta$.
-The observed treatment assignment is supplied through the `trt` argument.
-Depending on the function, $\beta$ represents the dRMST or log-rRMST in `rtrmst()`, the log-HR in `rtloghr()`, and the RD, log-RR, or log-OR in `rtrisk()`.
-
-For pooled dRMST inference using `rtrmst_str()`, see the [Pooled RMST analysis](pooled-rmst.html) vignette.
+For `rtrmst()`, `rtloghr()`, and `rtrisk()`, let $\beta$ denote the regression coefficient for the treatment indicator.
+Depending on the function, $\beta$ represents the dRMST or log-rRMST in `rtrmst()`, the log-HR in `rtloghr()`, and the RD, log-RR, or log-OR in `rtrisk()`. In addition, `rtrmst_str()` supports pooled dRMST analysis. See the [Pooled RMST analysis](rmst.html#pooled-rmst-analysis) section for details.
 
 Consider the null hypothesis
 
 $$H_0:\beta=\beta_0.$$
 
-Let $\widehat{\beta}_{\mathrm{obs}}$ denote the estimate of the treatment effect parameter under the observed treatment assignment.
+Let $\widehat{\beta}$ denote the estimate of the treatment effect parameter under the observed treatment assignment.
 
 Three test statistics are available through the `test` argument:
 
-- `"naive"`: the unstudentized difference between the estimate and the hypothesized value;
-- `"wald"`: a Wald statistic;
+- `"naive"`: the difference $\widehat{\beta} - \beta_0$.
+- `"wald"`: a Wald statistic.
 - `"score"`: a score statistic evaluated under the null hypothesis.
 
 For the Wald and score statistics, variances are estimated using sandwich variance estimators.
@@ -69,24 +75,24 @@ The naive and Wald statistics are
 
 $$T_{\mathrm{obs}}^{\mathrm{naive}}(\beta_0)
 =
-\widehat{\beta}_{\mathrm{obs}}-\beta_0,$$
+\widehat{\beta}-\beta_0,$$
 
 and
 
 $$T_{\mathrm{obs}}^{\mathrm{wald}}(\beta_0)
 =
 \frac{
-\widehat{\beta}_{\mathrm{obs}}-\beta_0
+\widehat{\beta}-\beta_0
 }{
 \sqrt{
 \widehat{\mathrm{Var}}
 \left(
-\widehat{\beta}_{\mathrm{obs}}
+\widehat{\beta}
 \right)
 }
 }.$$
 
-For the score statistic, nuisance parameters are estimated under the constraint $H_0:\beta=\beta_0$, and the score for the treatment parameter is evaluated using these constrained estimates [@boos1992].
+For the score statistic, nuisance parameters are estimated under $H_0:\beta=\beta_0$, and the score for the treatment parameter is then evaluated using these nuisance parameter estimates [@boos1992].
 Let $U_{\beta,\mathrm{obs}}(\beta_0)$ denote the resulting score.
 Then,
 
@@ -97,9 +103,9 @@ U_{\beta,\mathrm{obs}}(\beta_0)
 }{
 \sqrt{
 \widehat{\mathrm{Var}}
-\left\{
+\left(
 U_{\beta,\mathrm{obs}}(\beta_0)
-\right\}
+\right)
 }
 }.$$
 
@@ -109,15 +115,17 @@ The randomization distribution is constructed by repeatedly generating treatment
 Alternatively, a user-supplied matrix of treatment assignments can be provided through `trtmat`.
 The randomization procedure and its associated settings should correspond to those used to generate the observed treatment assignment passed through `trt`.
 
-For each of the $M$ assignments, the corresponding test statistic is calculated to obtain
+For each of the $M$ assignments, let $T_m^\pi$ denote the corresponding test statistic selected by `test`, where $m=1,\ldots,M$.
+The resulting randomization distribution is
 
-$$T_1^\pi,\ldots,T_M^\pi.$$
+$$T_1^\pi,\ldots,T_M^\pi,$$
 
-In `rerand`, the randomization statistics are calculated using $\beta=0$ as the null value.
+with each statistic calculated at $\beta_0=0$.
 
-## *p*-values
+## Monte Carlo *p*-values
 
-Given $T_{\mathrm{obs}}(\beta_0)$ and the randomization distribution, `rerand` calculates the upper-tail and lower-tail Monte Carlo *p*-values as
+Let $T_{\mathrm{obs}}(\beta_0)$ denote the observed test statistic selected by `test`.
+Using $T_{\mathrm{obs}}(\beta_0)$ and the randomization distribution, `rerand` calculates the upper-tail and lower-tail Monte Carlo *p*-values as
 
 $$\widehat p_+(\beta_0)
 =
@@ -143,7 +151,7 @@ T_m^\pi
 T_{\mathrm{obs}}(\beta_0)
 \right\}.$$
 
-The two-sided *p*-value is
+The two-sided Monte Carlo *p*-value is
 
 $$\widehat p_{\pm}(\beta_0)
 =
@@ -163,6 +171,8 @@ Accordingly,
 - `alternative = "less"` reports $\widehat p_-(\beta_0)$;
 - `alternative = "two_sided"` reports $\widehat p_{\pm}(\beta_0)$.
 
+If any test statistic in the randomization distribution is `NA` or `NaN`, the randomization test results in an error.
+
 # Randomization-based confidence intervals
 
 `rbci()` constructs randomization-based confidence intervals using the randomization distribution generated during the randomization test.
@@ -181,19 +191,19 @@ $$\left|T_1^\pi\right|,
 The corresponding confidence interval is
 
 $$\left[
-\widehat\beta_{\mathrm{obs}} - q_{1-\alpha}^{\pi}
+\widehat\beta - q_{1-\alpha}^{\pi}
 \sqrt{
 \widehat{\mathrm{Var}}
 \left(
-\widehat\beta_{\mathrm{obs}}
+\widehat\beta
 \right)
 },
 \quad
-\widehat\beta_{\mathrm{obs}} + q_{1-\alpha}^{\pi}
+\widehat\beta + q_{1-\alpha}^{\pi}
 \sqrt{
 \widehat{\mathrm{Var}}
 \left(
-\widehat\beta_{\mathrm{obs}}
+\widehat\beta
 \right)
 }
 \right].$$
@@ -202,21 +212,18 @@ This option is available with `tech = "quantile"` when the randomization test is
 
 # Examples
 
-For faster vignette building, the examples below use `m = 100` (the default is `m = 10000`).
-In these examples, `rform` specifies the randomization factors, while `cform` specifies the covariates used for adjustment in the regression model.
-
 ```{r}
 library(rerand)
 library(ggplot2)
 library(ggsurvfit)
 ```
 
+For faster vignette building, the examples below use `m = 100` (the default is `m = 10000`).
+
 ## Survival outcome
 
-In `ex_surv`, the observed treatment assignment was generated using Pocock--Simon minimization with `c1`, `c2`, and `c3` as randomization stratification factors and `p = 0.7`.
+In `ex_surv`, the observed treatment assignment was generated using Pocock--Simon minimization with `c1`, `c2`, and `c3` as randomization factors and `p = 0.7`.
 The randomization distribution is therefore generated using the same randomization procedure and settings.
-
-The following example performs a randomization test for dRMST.
 
 ```{r fig.alt=c("Kaplan-Meier plot"), message=FALSE, out.width="75%", dpi=300, fig.width=6.5, fig.height=5}
 data(ex_surv)
@@ -242,30 +249,68 @@ survfit2(Surv(time, event) ~ trtl, data = ex_surv) |>
         legend.background = element_blank())
 ```
 
+The following example performs a randomization test for log-HR.
+
 ```{r}
-# Randomization test for dRMST.
-fit_rmst <- rtrmst(
+# Randomization test for log-HR
+fit_hr <- rtloghr(
   time = ex_surv$time,
   event = ex_surv$event,
   trt = ex_surv$trt,
   covdf = covdf,
-  tau = 24,
-  estimand = "dRMST",
   rform = ~ c1 + c2 + c3,
   cform = ~ c1 + c2 + c3,
   rand = "minimization",
   p = 0.7,
   m = 100
 )
-print(fit_rmst)
+print(fit_hr)
+```
 
+Here, `rform` specifies the randomization factors, while `cform` specifies the covariates used for adjustment in the regression model.
+Both arguments use formula syntax (e.g., `~ c1 + c2 + c3`), with variables referring to columns in `covdf`.
+For `rform`, interaction terms are not supported.
+In contrast, `cform` supports standard regression formula syntax, including interaction terms.
+
+```{r}
 # Randomization-based confidence interval
 rbci(
-  fit_rmst,
-  range = c(-10, 10),
+  fit_hr,
+  range = c(-5, 5),
   conf_level = 0.95
 )
 ```
+
+The `range` argument should specify a sufficiently wide interval containing the point estimate, used as the search interval for grid search and the initial interval for bisection.
+
+The following example performs a non-inferiority test with a margin of HR = 1.3.
+```{r}
+# Non-inferiority test for log-HR
+fit_hr_ni <- rtloghr(
+  time = ex_surv$time,
+  event = ex_surv$event,
+  trt = ex_surv$trt,
+  covdf = covdf,
+  rform = ~ c1 + c2 + c3,
+  cform = ~ c1 + c2 + c3,
+  rand = "minimization",
+  p = 0.7,
+  m = 100,
+  beta0 = log(1.3),
+  alternative = "less"
+)
+
+print(fit_hr_ni)
+```
+
+The corresponding hypotheses are
+
+$$
+H_0: \beta \geq \log(1.3)
+\quad \text{vs.} \quad
+H_1: \beta < \log(1.3).
+$$
+Here, `beta0 = log(1.3)` specifies the non-inferiority margin, and `alternative = "less"` specifies the one-sided alternative in the direction of a smaller log-HR.
 
 ## Binary outcome
 
@@ -278,14 +323,14 @@ The following example performs a randomization test for log risk ratio.
 data(ex_bin)
 covdf <- ex_bin[, c("c1", "c2", "c3")]
 
-# Randomization test for log risk ratio.
+# Randomization test for log risk ratio
 fit_rr <- rtrisk(
   response = ex_bin$response,
   trt = ex_bin$trt,
   covdf = covdf,
   rform = ~ c1 + c2 + c3,
   cform = ~ c1 + c2 + c3,
-  estimand = "log-RR",
+  effect = "log-RR",
   rand = "strblock",
   bsize = 2,
   m = 100

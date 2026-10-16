@@ -28,7 +28,7 @@ of the one-sided p-value functions within the search range.
 \item \code{"quantile"}: construct the confidence interval using a quantile of the
 studentized re-randomization distribution, extending
 the permutation-based RMST confidence interval of Ditzhaus et al.
-(2023) to the estimands supported by this package.
+(2023) to other effect measures supported by this package.
 This option is available only for Wald-based inference.
 }}
 
@@ -52,8 +52,8 @@ information from the confidence interval search.
 }
 \description{
 This function constructs confidence intervals by inverting randomization
-tests. Score-based RBCIs provide a unified framework applicable to
-a broad range of outcome types and estimands,
+tests. Score-based RBCIs provide a unified framework applicable across
+a broad range of outcome types and effect measures,
 as proposed by Kimura et al. (in preparation).
 The function can be applied to objects returned by \code{rtloghr},
 \code{rtrmst}, \code{rtrmst_str}, and \code{rtrisk}.

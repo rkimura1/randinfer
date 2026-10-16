@@ -17,17 +17,22 @@
 #'   integer-valued numeric variable.
 #' @param tau A numeric value specifying the truncation time for RMST
 #'   calculation.
-#' @param estimand A character string specifying the RMST estimand.
+#' @param effect A character string specifying the RMST effect measure.
 #'   Options include:
 #'   * `"dRMST"`: difference in RMSTs (test group minus control group).
-#'   * `"log-rRMST"`: ratio of RMSTs (test group divided by control group).
-#'     Inference is performed on the log-ratio scale.
+#'   * `"log-rRMST"`: log ratio of RMSTs (test group divided by control group).
 #' @param rform A formula specifying the randomization factors
-#'   (e.g., `~ c1 + c2 + c3`).
+#'   (e.g., `~ c1 + c2`). This argument is not used for
+#'   `rand = "simple"` or `"permutation"` and defaults to `NULL`.
+#'   For `rand = "strblock"`, `~ 1` specifies unstratified
+#'   permuted block randomization, whereas `NULL` is not allowed.
+#'   For `rand = "minimization"`, at least one factor is required;
+#'   neither `NULL` nor `~ 1` is allowed.
+#'   Interaction terms are not supported.
 #' @param cform A formula specifying variables used in the regression model
-#'   (e.g., `~ c1 + c2 + c3`). If unspecified, `cform` defaults to `rform`.
+#'   (e.g., `~ c1 + c2 + c3`). Use `~ 1` for no covariate adjustment.
 #' @param rand A character string specifying the randomization method used to
-#'   generate treatment assingments for the randomization distribution.
+#'   generate treatment assignments for the randomization distribution.
 #'   Options include:
 #'   `"simple"` (default), `"permutation"`, `"strblock"`, and `"minimization"`.
 #' @param p A numeric value in the interval (0, 1] specifying the allocation
@@ -50,26 +55,34 @@
 #'   If `trtmat` is passed, `m` is set to `ncol(trtmat)`.
 #' @param test A character string specifying the test statistic. Options include:
 #'   `"score"`, `"wald"`, and `"naive"`.
-#' @param beta0 A numeric value specifying the hypothesized value of the
-#'   estimand under the null hypothesis (default is `0`).
+#' @param beta0 A numeric value specifying the null value of the
+#'   effect measure (default is `0`).
 #' @param alternative A character string specifying the alternative hypothesis.
 #'   Options include:
 #'   * `"two_sided"`: two-sided test (default).
 #'   * `"greater"`: upper one-sided test.
 #'   * `"less"`: lower one-sided test.
-#' @param handling_obs A character string specifying how to handle cases
-#'   where RMST cannot be computed in the observed dataset. Options include:
-#'   * `"none"`: do not apply any special handling and return an error if
-#'     RMST cannot be computed.
-#'   * `"extend_to_tau"`: extend the right tail of the Kaplan-Meier curve
-#'     horizontally to `tau`.
-#'   * `"switch_to_event"`: switch the last censored observation to an event.
-#' @param handling_rerand A character string specifying how to handle cases
-#'   where RMST cannot be computed in the randomization distribution.
-#'   Options include:
-#'   * `"extend_to_tau"`: extend the right tail of the Kaplan-Meier curve
-#'     horizontally to `tau`.
-#'   * `"switch_to_event"`: switch the last censored observation to an event.
+#' @param tail_obs Tail-handling rules for the observed dataset
+#'   (default is `"none"`).
+#'   A single rule applies to both case 1 and case 2. Alternatively,
+#'   a named vector `c(case1 = ..., case2 = ...)` can specify separate rules.
+#'   The cases are defined separately for each arm:
+#'   * Case 1: the largest observed time in an arm is censored before `tau`,
+#'     with at least one observed event. RMST estimation using IPCW
+#'     regression is possible without tail handling.
+#'   * Case 2: all observations in an arm are censored before `tau`.
+#'     RMST estimation using IPCW regression is not possible without
+#'     tail handling.
+#'
+#'   The handling methods are adapted from Horiguchi and Uno (2020).
+#'   * `"none"`: do not modify the data (an error is returned
+#'     for case 2).
+#'   * `"extend_to_tau"`: extend the last censored observation to `tau`.
+#'   * `"switch_to_event"`: change the last censored observation to an event.
+#' @param tail_rerand Tail-handling rules used when constructing the
+#'   randomization distribution (default is `"none"`).
+#'   The format and available rules are the same as for `tail_obs`.
+#'   If case 2 occurs without tail handling, an error is returned.
 #' @param by_arm Logical; if `TRUE`, the censoring distribution is estimated
 #'   separately within each treatment arm. If `FALSE`, a common censoring
 #'   distribution is estimated using both treatment arms.
@@ -98,6 +111,13 @@
 #' \strong{15}(2): 222-233.
 #' \url{https://doi.org/10.1093/biostatistics/kxt050}
 #'
+#' Horiguchi M and Uno H (2020).
+#' On permutation tests for comparing restricted mean survival time
+#' with small sample from randomized trials.
+#' \emph{Statistics in Medicine.}
+#' \strong{39}(20): 2655-2670.
+#' \url{https://doi.org/10.1002/sim.8565}
+#'
 #' @examples
 #' data(ex_surv)
 #' covdf <- ex_surv[, c("c1", "c2", "c3")]
@@ -109,7 +129,7 @@
 #'   trt = ex_surv$trt,
 #'   covdf = covdf,
 #'   tau = 24,
-#'   estimand = "dRMST",
+#'   effect = "dRMST",
 #'   rform = ~ c1 + c2 + c3,
 #'   cform = ~ c1 + c2 + c3,
 #'   rand = "minimization",
@@ -121,8 +141,8 @@
 #' @export
 rtrmst <- function(time, event, trt, covdf,
                    tau,
-                   estimand = c("dRMST", "log-rRMST"),
-                   rform, cform = NULL,
+                   effect = c("dRMST", "log-rRMST"),
+                   rform = NULL, cform,
                    rand = c(
                      "simple", "permutation", "strblock", "minimization"
                    ),
@@ -133,32 +153,25 @@ rtrmst <- function(time, event, trt, covdf,
                    test = c("score", "wald", "naive"),
                    beta0 = 0,
                    alternative = c("two_sided", "greater", "less"),
-                   handling_obs = c(
+                   tail_obs = c(
                      "none", "extend_to_tau", "switch_to_event"
                    ),
-                   handling_rerand = c(
-                     "extend_to_tau", "switch_to_event"
+                   tail_rerand = c(
+                     "none", "extend_to_tau", "switch_to_event"
                    ),
                    by_arm = TRUE, timefix = TRUE,
                    trtmat = NULL,
                    seed = 123,
                    cores = 1) {
-  estimand <- match.arg(estimand)
+  effect <- match.arg(effect)
   rand <- match.arg(rand)
   test <- match.arg(test)
   alternative <- match.arg(alternative)
-  handling_obs <- match.arg(handling_obs)
-  handling_rerand <- match.arg(handling_rerand)
 
-  if (!is.logical(timefix) || length(timefix) != 1 || is.na(timefix)) {
-    cli::cli_abort("`timefix` must be a single `TRUE` or `FALSE` value.")
-  }
   if (!is.numeric(tau) || length(tau) != 1) {
     cli::cli_abort("`tau` must be a single numeric value.")
   }
-  if (sum(trt == 1) == 0 || sum(trt == 0) == 0) {
-    cli::cli_abort("at least one group does not contain any subjects.")
-  }
+
   if (length(cores) != 1L ||
       is.na(cores) ||
       cores < 1 ||
@@ -167,8 +180,51 @@ rtrmst <- function(time, event, trt, covdf,
   }
   cores <- as.integer(cores)
 
-  if (is.null(cform)) {
-    cform <- rform
+  rform <- check_rform(rform, rand)
+
+  tail_obs <- check_tail_args(tail_obs, "tail_obs")
+  tail_rerand <- check_tail_args(tail_rerand, "tail_rerand")
+
+  check0 <- prepare_rmst(
+    time = time, event = event, arm = trt, tau = tau,
+    tail = tail_obs
+  )
+
+  if (check0$case[1] == 4) {
+    cli::cli_abort("No subjects are included in arm=0.")
+  } else if (check0$case[2] == 4) {
+    cli::cli_abort("No subjects are included in arm=1.")
+  }
+  if (tail_obs["case2"] == "none" && any(check0$case == 2)) {
+    arm_txt <- if (all(check0$case == 2)) {
+      "both arms"
+    } else if (check0$case[1] == 2) {
+      "arm=0"
+    } else {
+      "arm=1"
+    }
+
+    cli::cli_abort(c(
+      paste("All subjects in", arm_txt, "are censored before `tau`."),
+      "i" = "Consider using a smaller `tau` or specifying `tail_obs`."
+    ))
+  }
+
+  if (all(check0$case %in% 1:3)) {
+    cli::cli_warn(c(
+      "The largest observed time in both arms is smaller than `tau`.",
+      "i" = "Consider using a smaller `tau`."
+    ))
+  } else if (any(check0$case == 1) && tail_obs["case1"] == "none") {
+    arm_txt <- if (check0$case[1] == 1) "arm=0" else "arm=1"
+
+    cli::cli_warn(c(
+      paste(
+        "The largest observed time in", arm_txt,
+        "is censored and smaller than `tau`."
+      ),
+      "i" = "Consider using a smaller `tau` or specifying `tail_obs`."
+    ))
   }
 
   if (is.null(trtmat)) {
@@ -192,7 +248,7 @@ rtrmst <- function(time, event, trt, covdf,
   }
 
   config <- list(
-    estimand = estimand,
+    effect = effect,
     rand = rand,
     p = if (!is.null(p)) p else NA_real_,
     maxdiff = if (!is.null(maxdiff)) maxdiff else NA_real_,
@@ -201,8 +257,8 @@ rtrmst <- function(time, event, trt, covdf,
     rform = rform,
     cform = cform,
     tau = tau,
-    handling_obs = handling_obs,
-    handling_rerand = handling_rerand,
+    tail_obs = tail_obs,
+    tail_rerand = tail_rerand,
     m = m,
     test = test,
     by_arm = by_arm,
@@ -229,10 +285,6 @@ rtrmst <- function(time, event, trt, covdf,
     )
   }
 
-  check0 <- check_rmst(
-    time = time, event = event, arm = trt, tau = tau,
-    handling = handling_obs
-  )
   tmp_time0 <- check0$time
   tmp_event0 <- check0$event
   tmp_tau0 <- check0$tau
@@ -240,7 +292,7 @@ rtrmst <- function(time, event, trt, covdf,
   fit0 <- ipcw(
     time = tmp_time0, event = tmp_event0, arm = trt,
     beta0 = NULL, covdf = covdf, tau = tmp_tau0,
-    estimand = estimand,
+    effect = effect,
     by_arm = by_arm, cform = cform, timefix = timefix
   )
 
@@ -248,7 +300,7 @@ rtrmst <- function(time, event, trt, covdf,
     fit0_nc <- ipcw(
       time = tmp_time0, event = tmp_event0, arm = trt,
       beta0 = beta0, covdf = covdf, tau = tmp_tau0,
-      estimand = estimand,
+      effect = effect,
       by_arm = by_arm, cform = cform, timefix = timefix
     )
     stat <- robust_score(fit0_nc)$zscore
@@ -256,6 +308,12 @@ rtrmst <- function(time, event, trt, covdf,
     stat <- (fit0$est - beta0) / fit0$se
   } else if (test == "naive") {
     stat <- fit0$est - beta0
+  }
+
+  if (!is.finite(stat)) {
+    cli::cli_abort(
+      "The observed test statistic is not finite."
+    )
   }
 
   res0 <- list(est = fit0$est, se = fit0$se, stat = stat)
@@ -268,9 +326,8 @@ rtrmst <- function(time, event, trt, covdf,
       beta0 = 0,
       input = input,
       config = config,
-      handling = handling_rerand
+      tail = tail_rerand
     )
-
   } else {
     cl <- parallel::makeCluster(cores)
     on.exit(parallel::stopCluster(cl), add = TRUE)
@@ -283,7 +340,7 @@ rtrmst <- function(time, event, trt, covdf,
       beta0 = 0,
       input = input,
       config = config,
-      handling = handling_rerand
+      tail = tail_rerand
     )
   }
 
@@ -293,9 +350,10 @@ rtrmst <- function(time, event, trt, covdf,
   )
 
   out <- list(
-    estimand = estimand,
+    effect = effect,
     res0 = res0,
     rt = rt,
+    rmst_case = check0$case,
     config = config,
     input = input
   )

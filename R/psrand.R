@@ -6,7 +6,8 @@
 #' while minimizing covariate imbalance across groups.
 #'
 #' @param formula A formula specifying the covariates used as randomization
-#'   stratification factors (e.g., `~ c1 + c2 + c3`).
+#'   (e.g., `~ c1 + c2 + c3`). At least one factor must be specified.
+#'   Interaction terms are not supported.
 #' @param data A data.frame containing the randomization stratification
 #'   factors. Each factor may be supplied as a factor, character, integer,
 #'   or integer-valued numeric variable. Continuous numeric variables are
@@ -72,6 +73,18 @@ psrand <- function(formula, data, narm, p, maxdiff = NULL, pmaxdiff = NULL) {
   if (is.null(maxdiff) && !is.null(pmaxdiff)) {
     cli::cli_abort(
       "`maxdiff` must be specified when `pmaxdiff` is specified."
+    )
+  }
+
+  if (any(attr(stats::terms(formula), "order") > 1)) {
+    cli::cli_abort(
+      "Interaction terms are not supported in `formula`."
+    )
+  }
+
+  if (length(attr(stats::terms(formula), "term.labels")) == 0) {
+    cli::cli_abort(
+      "At least one randomization factor is required."
     )
   }
 

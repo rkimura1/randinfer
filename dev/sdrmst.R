@@ -20,7 +20,7 @@ sdrmst <- function(time, event, group, strata, ns, tau, weight, handling) {
   }
 
   for (k in 1:ns) {
-    check <- check_rmst(
+    check <- prepare_rmst(
       time = time[strata == k], event = event[strata == k],
       arm = group[strata == k], tau = tau, handling = handling
     )

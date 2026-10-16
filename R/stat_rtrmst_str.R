@@ -1,5 +1,5 @@
 #' @keywords internal
-stat_rtrmst_str <- function(arm, beta0, input, config, handling) {
+stat_rtrmst_str <- function(arm, beta0, input, config, tail) {
   fit <- sipcw(
     arm = arm,
     time = input$time,
@@ -9,9 +9,15 @@ stat_rtrmst_str <- function(arm, beta0, input, config, handling) {
     ns = config$nstrata,
     tau = config$tau,
     weight = config$weight,
-    handling = handling,
+    tail = tail,
     timefix = config$timefix
   )
+
+  if (all(fit$nlos > 0)) {
+    cli::cli_abort(
+      "No strata are available when constructing the randomization distribution."
+    )
+  }
 
   if (config$test == "score") {
     stat <- fit$zscore
@@ -27,7 +33,6 @@ stat_rtrmst_str <- function(arm, beta0, input, config, handling) {
     stat = stat,
     ws = fit$ws,
     nlos = fit$nlos,
-    case = fit$case,
-    note = fit$note
+    case = fit$case
   )
 }

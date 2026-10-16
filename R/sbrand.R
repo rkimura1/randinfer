@@ -5,6 +5,8 @@
 #'
 #' @param formula A formula specifying the categorical variables used as
 #'   randomization stratification factors (e.g., \code{~ c1 + c2 + c3}).
+#'   Use `~ 1` for unstratified permuted block randomization.
+#'   Interaction terms are not supported.
 #' @param data A data.frame containing the randomization stratification
 #'   factors. Each factor may be supplied as a factor, character, integer,
 #'   or integer-valued numeric variable. Continuous numeric variables are
@@ -39,9 +41,13 @@ sbrand <- function(formula, data, bsize, narm) {
   if (!is.data.frame(data)) {
     cli::cli_abort("`data` must be a data.frame.")
   }
+  if (any(attr(stats::terms(formula), "order") > 1)) {
+    cli::cli_abort(
+      "Interaction terms are not supported in `formula`."
+    )
+  }
 
-  vars <- all.vars(formula)
-  cov <- data[, vars, drop = FALSE]
+  cov <- stats::model.frame(formula, data = data)
 
   for (i in seq_along(cov)) {
     if (is.numeric(cov[[i]])) {
@@ -59,9 +65,14 @@ sbrand <- function(formula, data, bsize, narm) {
     cli::cli_abort("`bsize` must contain positive integers.")
   }
 
-  stratum <- as.integer(
-    do.call(interaction, c(cov, list(drop = TRUE)))
-  )
+  if (ncol(cov) == 0) {
+    stratum <- rep(1L, nrow(data))
+  } else{
+    stratum <- as.integer(
+      do.call(interaction, c(cov, list(drop = TRUE)))
+    )
+  }
+
   n <- length(stratum)
   trt <- integer(n)
   out_bsize <- integer(n)

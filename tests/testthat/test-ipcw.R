@@ -39,7 +39,7 @@ test_that("IPCW handles near-tied times with and without time fixing", {
       cform = ~ c1 + c2,
       by_arm = TRUE,
       tau = 20,
-      estimand = "dRMST",
+      effect = "dRMST",
       timefix = fix_near_ties
     )
 

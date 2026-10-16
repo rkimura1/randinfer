@@ -140,7 +140,7 @@ rtlogrank <- function(time, event, trt0, cov,
   )
 
   result <- list()
-  result$estimand <- est
+  result$effect <- est
   result$rand <- rand
   result$p <- if (!is.null(p)) p else NA_character_
   result$bsize <- if (!is.null(bsize)) bsize else NA_real_
