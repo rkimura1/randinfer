@@ -281,7 +281,10 @@ rbci(
 )
 ```
 
-The `range` argument should specify a sufficiently wide interval containing the point estimate, used as the search interval for grid search and the initial interval for bisection.
+The `range` argument specifies the search interval for grid search and the
+initial interval for bisection. The point estimate must lie strictly within
+`range`, and the interval must be sufficiently wide to ensure that the
+acceptance region does not reach either boundary.
 
 The following example performs a non-inferiority test with a margin of HR = 1.3.
 ```{r}

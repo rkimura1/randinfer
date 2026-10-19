@@ -6,10 +6,10 @@
 #' while minimizing covariate imbalance across groups.
 #'
 #' @param formula A formula specifying the covariates used as randomization
-#'   (e.g., `~ c1 + c2 + c3`). At least one factor must be specified.
+#'   factors (e.g., `~ c1 + c2 + c3`). At least one factor must be specified.
 #'   Interaction terms are not supported.
-#' @param data A data.frame containing the randomization stratification
-#'   factors. Each factor may be supplied as a factor, character, integer,
+#' @param data A data.frame containing the randomization factors.
+#'   Each factor may be supplied as a factor, character, integer,
 #'   or integer-valued numeric variable. Continuous numeric variables are
 #'   not allowed.
 #' @param narm An integer specifying the number of treatment arms.

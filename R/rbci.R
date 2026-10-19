@@ -23,7 +23,9 @@
 #'     This option is available only for Wald-based inference.
 #' @param range A numeric vector of length two specifying the lower and upper
 #'   limits of the search range. This argument must be specified for
-#'   `tech = "grid"` and `tech = "bisection"`.
+#'   `tech = "grid"` and `tech = "bisection"`, and the point estimate must
+#'   lie strictly inside the range. An error is raised if the acceptance
+#'   region reaches either boundary of the search range.
 #' @param ngrid An integer specifying the number of grid points used when
 #'   `tech = "grid"` (default is `501`).
 #' @param conf_level A numeric value specifying the confidence level
@@ -78,10 +80,23 @@ rbci <- function(data,
                  tol = 0.001) {
   tech <- match.arg(tech)
 
-  if (tech %in% c("grid", "bisection") && is.null(range)) {
-    cli::cli_abort(
-      "`range` must be specified for {.val grid} and {.val bisection} methods."
-    )
+  if (tech %in% c("grid", "bisection")) {
+    if (is.null(range)) {
+      cli::cli_abort(
+        "`range` must be specified for {.val grid} and {.val bisection} methods."
+      )
+    }
+
+    estimate <- data$res0$est
+
+    if (estimate <= range[1] || estimate >= range[2]) {
+      cli::cli_abort(
+        paste0(
+          "The point estimate ({sprintf('%.3f', estimate)}) must lie ",
+          "strictly within `range`."
+        )
+      )
+    }
   }
 
   if (tech == "grid") {
@@ -107,7 +122,7 @@ rbci <- function(data,
     effect = data$effect,
     conf_level = conf_level,
     m = data$config$m,
-    estimate = data$res0$est,
+    estimate = estimate,
     ci = tmp$ci,
     range = range,
     tol = tol,

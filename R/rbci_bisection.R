@@ -1,12 +1,14 @@
 #' @keywords internal
 rbci_bisection <- function(x, range, conf_level, tol = 0.001) {
   alpha <- 1 - conf_level
-  estimate <- x$res0$est
+  min_u_pval <- rbci_eval(x = x, beta0 = range[1])$u_pval
+  max_l_pval <- rbci_eval(x = x, beta0 = range[2])$l_pval
 
-  if (estimate <= range[1] || estimate >= range[2]) {
-    cli::cli_abort(
-      "The estimate must lie inside `range` for the bisection method."
-    )
+  if (min_u_pval > alpha / 2 || max_l_pval > alpha / 2) {
+    cli::cli_abort(c(
+      "The acceptance region reaches a boundary of the search range.",
+      "i" = "Specify a wider `range`."
+    ))
   }
 
   # Upper limit
