@@ -2,11 +2,11 @@
 % Please edit documentation in R/calcpval.R
 \name{calcpval}
 \alias{calcpval}
-\title{Internal function to calculate pvalues.}
+\title{Internal function to calculate p-values.}
 \usage{
 calcpval(stat_obs, stat_rdist)
 }
 \description{
-Internal function to calculate pvalues.
+Internal function to calculate p-values.
 }
 \keyword{internal}

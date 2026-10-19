@@ -1,4 +1,4 @@
-#' Internal function to calculate pvalues.
+#' Internal function to calculate p-values.
 #' @keywords internal
 calcpval <- function(stat_obs, stat_rdist) {
   invalid <- sum(is.na(stat_rdist))

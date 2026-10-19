@@ -18,6 +18,13 @@ rbci_grid <- function(x, range, ngrid, conf_level) {
   alpha <- 1 - conf_level
   accept <- pval > alpha
 
+  if (any(accept[c(1, length(accept))])) {
+    cli::cli_abort(c(
+      "The acceptance region reaches a boundary of the search range.",
+      "i" = "Specify a wider `range`."
+    ))
+  }
+
   ci <- c(
     lower = min(grid[accept]),
     upper = max(grid[accept])
