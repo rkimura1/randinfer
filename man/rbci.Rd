@@ -34,7 +34,10 @@ This option is available only for Wald-based inference.
 
 \item{range}{A numeric vector of length two specifying the lower and upper
 limits of the search range. This argument must be specified for
-\code{tech = "grid"} and \code{tech = "bisection"}.}
+\code{tech = "grid"} and \code{tech = "bisection"}, and the point estimate must
+lie strictly within \code{range}. An error is raised if the acceptance
+region reaches either boundary of the search range. For \code{tech = "grid"},
+an error is also raised if no grid points are in the acceptance region.}
 
 \item{ngrid}{An integer specifying the number of grid points used when
 \code{tech = "grid"} (default is \code{501}).}

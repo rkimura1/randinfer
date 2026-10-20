@@ -99,9 +99,20 @@
 #'   that form the randomization distribution. The default is `1`, for which
 #'   parallel computation is not used.
 #'
+#' @section Missing data:
+#' Missing values in treatment assignments (`trt`), `trtmat`, or randomization
+#' factors specified by `rform` are not allowed.
+#' Subjects with missing outcomes or analysis covariates specified by `cform`
+#' are excluded from the calculation of test statistics.
+#'
+#' Treatment assignments used to construct the randomization distribution
+#' are generated for all subjects, including those excluded from the analysis.
+#' Test statistics are then calculated using only complete cases.
+#' If `trtmat` is supplied, it must include all subjects.
+#'
 #' @return An object of class \code{rtrmst} containing the observed analysis
 #'   results, randomization test results, analysis configuration, and input
-#'   data.
+#'   data restricted to complete cases, and a complete-case indicator.
 #'
 #' @references
 #' Tian L, Zhao L, and Wei LJ (2014).
@@ -168,6 +179,8 @@ rtrmst <- function(time, event, trt, covdf,
   test <- match.arg(test)
   alternative <- match.arg(alternative)
 
+  check_missing(trt = trt, trtmat = trtmat)
+
   if (!is.numeric(tau) || length(tau) != 1) {
     cli::cli_abort("`tau` must be a single numeric value.")
   }
@@ -185,9 +198,20 @@ rtrmst <- function(time, event, trt, covdf,
   tail_obs <- check_tail_args(tail_obs, "tail_obs")
   tail_rerand <- check_tail_args(tail_rerand, "tail_rerand")
 
+  input <- list(
+    time = time,
+    event = event,
+    trt = trt,
+    covdf = covdf
+  )
+
+  prep_cc <- prepare_cc(input, cform)
+  ccdata <- prep_cc$ccdata
+  ccflag <- prep_cc$ccflag
+
   check0 <- prepare_rmst(
-    time = time, event = event, arm = trt, tau = tau,
-    tail = tail_obs
+    time = ccdata$time, event = ccdata$event, arm = ccdata$trt,
+    tau = tau, tail = tail_obs
   )
 
   if (check0$case[1] == 4) {
@@ -231,7 +255,6 @@ rtrmst <- function(time, event, trt, covdf,
     set.seed(seed)
   }
 
-  rcov <- covdf[, all.vars(rform), drop = FALSE]
   n <- length(time)
 
   if (!is.null(trtmat)) {
@@ -269,37 +292,32 @@ rtrmst <- function(time, event, trt, covdf,
     cores = cores
   )
 
-  input <- list(
-    time = time,
-    event = event,
-    trt = trt,
-    covdf = covdf
-  )
-
   if (is.null(trtmat)) {
     trtmat <- gentrtmat(
-      rand = rand, trt = trt, cov = rcov, rform = rform,
+      rand = rand, trt = trt, covdf = covdf, rform = rform,
       bsize = bsize, p = p,
       maxdiff = maxdiff, pmaxdiff = pmaxdiff,
       m = m
     )
   }
 
+  trtmat <- trtmat[ccflag, , drop = FALSE]
+
   tmp_time0 <- check0$time
   tmp_event0 <- check0$event
   tmp_tau0 <- check0$tau
 
   fit0 <- ipcw(
-    time = tmp_time0, event = tmp_event0, arm = trt,
-    beta0 = NULL, covdf = covdf, tau = tmp_tau0,
+    time = tmp_time0, event = tmp_event0, arm = ccdata$trt,
+    beta0 = NULL, covdf = ccdata$covdf, tau = tmp_tau0,
     effect = effect,
     by_arm = by_arm, cform = cform, timefix = timefix
   )
 
   if (test == "score") {
     fit0_nc <- ipcw(
-      time = tmp_time0, event = tmp_event0, arm = trt,
-      beta0 = beta0, covdf = covdf, tau = tmp_tau0,
+      time = tmp_time0, event = tmp_event0, arm = ccdata$trt,
+      beta0 = beta0, covdf = ccdata$covdf, tau = tmp_tau0,
       effect = effect,
       by_arm = by_arm, cform = cform, timefix = timefix
     )
@@ -324,7 +342,7 @@ rtrmst <- function(time, event, trt, covdf,
       2,
       stat_rtrmst,
       beta0 = 0,
-      input = input,
+      input = ccdata,
       config = config,
       tail = tail_rerand
     )
@@ -338,7 +356,7 @@ rtrmst <- function(time, event, trt, covdf,
       MARGIN = 2,
       FUN = stat_rtrmst,
       beta0 = 0,
-      input = input,
+      input = ccdata,
       config = config,
       tail = tail_rerand
     )
@@ -355,7 +373,8 @@ rtrmst <- function(time, event, trt, covdf,
     rt = rt,
     rmst_case = check0$case,
     config = config,
-    input = input
+    input = ccdata,
+    ccflag = ccflag
   )
 
   class(out) <- "rtrmst"

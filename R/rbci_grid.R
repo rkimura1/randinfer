@@ -18,6 +18,13 @@ rbci_grid <- function(x, range, ngrid, conf_level) {
   alpha <- 1 - conf_level
   accept <- pval > alpha
 
+  if (!any(accept)) {
+    cli::cli_abort(c(
+      "No grid points are in the acceptance region.",
+      "i" = "Increase `ngrid` or change `range`."
+    ))
+  }
+
   if (any(accept[c(1, length(accept))])) {
     cli::cli_abort(c(
       "The acceptance region reaches a boundary of the search range.",

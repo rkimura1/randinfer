@@ -173,6 +173,14 @@ Accordingly,
 
 If any test statistic in the randomization distribution is `NA` or `NaN`, the randomization test results in an error.
 
+## Missing data
+
+Missing values in treatment assignments and randomization factors are not allowed. Subjects with missing outcomes or analysis covariates are excluded from the calculation of test statistics.
+
+However, treatment assignments used to construct the randomization distribution are generated for all subjects supplied to the function, including those excluded from the
+analysis, to preserve the original randomization procedure.
+If `trtmat` is supplied, it must include all subjects before exclusion.
+
 # Randomization-based confidence intervals
 
 `rbci()` constructs randomization-based confidence intervals using the randomization distribution generated during the randomization test.
@@ -283,8 +291,7 @@ rbci(
 
 The `range` argument specifies the search interval for grid search and the
 initial interval for bisection. The point estimate must lie strictly within
-`range`, and the interval must be sufficiently wide to ensure that the
-acceptance region does not reach either boundary.
+`range`.
 
 The following example performs a non-inferiority test with a margin of HR = 1.3.
 ```{r}

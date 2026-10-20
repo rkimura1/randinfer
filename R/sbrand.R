@@ -47,11 +47,15 @@ sbrand <- function(formula, data, bsize, narm) {
     )
   }
 
-  cov <- stats::model.frame(formula, data = data)
+  covmf <- stats::model.frame(formula, data = data, na.action = stats::na.pass)
 
-  for (i in seq_along(cov)) {
-    if (is.numeric(cov[[i]])) {
-      if (any(cov[[i]] != as.integer(cov[[i]]))) {
+  if (anyNA(covmf)) {
+    cli::cli_abort("Missing values are not allowed in randomization factors.")
+  }
+
+  for (i in seq_along(covmf)) {
+    if (is.numeric(covmf[[i]])) {
+      if (any(covmf[[i]] != as.integer(covmf[[i]]))) {
         cli::cli_abort(
           "Continuous randomization factors are not allowed."
         )
@@ -65,11 +69,11 @@ sbrand <- function(formula, data, bsize, narm) {
     cli::cli_abort("`bsize` must contain positive integers.")
   }
 
-  if (ncol(cov) == 0) {
+  if (ncol(covmf) == 0) {
     stratum <- rep(1L, nrow(data))
   } else{
     stratum <- as.integer(
-      do.call(interaction, c(cov, list(drop = TRUE)))
+      do.call(interaction, c(covmf, list(drop = TRUE)))
     )
   }
 
