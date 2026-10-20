@@ -13,6 +13,8 @@
 #'   * `"log-RR"`: log risk ratio.
 #'   * `"log-OR"`: log odds ratio.
 #'
+#' @inheritSection rtrmst Missing data
+#'
 #' @return An object of class \code{rtrisk} containing the observed analysis
 #'   results, randomization test results, analysis configuration, and input
 #'   data.
@@ -57,6 +59,8 @@ rtrisk <- function(response, trt, covdf,
   test <- match.arg(test)
   alternative <- match.arg(alternative)
 
+  check_missing(trt = trt, trtmat = trtmat)
+
   if (sum(trt == 1) == 0 || sum(trt == 0) == 0) {
     cli::cli_abort("at least one group does not contain any subjects.")
   }
@@ -70,11 +74,20 @@ rtrisk <- function(response, trt, covdf,
 
   rform <- check_rform(rform, rand)
 
+  input <- list(
+    response = response,
+    trt = trt,
+    covdf = covdf
+  )
+
+  prep_cc <- prepare_cc(input, cform)
+  ccdata <- prep_cc$ccdata
+  ccflag <- prep_cc$ccflag
+
   if (is.null(trtmat)) {
     set.seed(seed)
   }
 
-  rcov <- covdf[, all.vars(rform), drop = FALSE]
   n <- length(response)
 
   if (!is.null(trtmat)) {
@@ -107,35 +120,36 @@ rtrisk <- function(response, trt, covdf,
     cores = cores
   )
 
-  input <- list(
-    response = response,
-    trt = trt,
-    covdf = covdf
-  )
-
   if (is.null(trtmat)) {
     trtmat <- gentrtmat(
-      rand = rand, trt = trt, cov = rcov, rform = rform,
+      rand = rand, trt = trt, covdf = covdf, rform = rform,
       bsize = bsize, p = p,
       maxdiff = maxdiff, pmaxdiff = pmaxdiff,
       m = m
     )
   }
 
+  trtmat <- trtmat[ccflag, , drop = FALSE]
+
   fit0 <- risk(
-    arm = trt,
+    arm = ccdata$trt,
     effect = effect,
     beta0 = NULL,
-    response = response,
-    covdf = covdf,
+    response = ccdata$response,
+    covdf = ccdata$covdf,
     cform = cform
   )
 
   if (test == "score") {
-    fit0_nc <- risk(arm = trt,
-                    effect = effect,
-                    beta0 = beta0, response = response,
-                    covdf = covdf, cform = cform)
+    fit0_nc <- risk(
+      arm = ccdata$trt,
+      effect = effect,
+      beta0 = beta0,
+      response = ccdata$response,
+      covdf = ccdata$covdf,
+      cform = cform
+    )
+
     stat <- robust_score(fit0_nc)$zscore
 
   } else if (test == "wald") {
@@ -159,7 +173,7 @@ rtrisk <- function(response, trt, covdf,
       2,
       stat_rtrisk,
       beta0 = 0,
-      input = input,
+      input = ccdata,
       config = config
     )
 
@@ -173,7 +187,7 @@ rtrisk <- function(response, trt, covdf,
       MARGIN = 2,
       FUN = stat_rtrisk,
       beta0 = 0,
-      input = input,
+      input = ccdata,
       config = config
     )
   }
@@ -188,7 +202,8 @@ rtrisk <- function(response, trt, covdf,
     res0 = res0,
     rt = rt,
     config = config,
-    input = input
+    input = ccdata,
+    ccflag = ccflag
   )
 
   class(out) <- "rtrisk"

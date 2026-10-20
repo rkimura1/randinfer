@@ -121,6 +121,19 @@ This function performs randomization tests for binary outcomes
 in randomized controlled trials. It supports the risk difference,
 log risk ratio, and log odds ratio.
 }
+\section{Missing data}{
+
+Missing values in treatment assignments (\code{trt}), \code{trtmat}, or randomization
+factors specified by \code{rform} are not allowed.
+Subjects with missing outcomes or analysis covariates specified by \code{cform}
+are excluded from the calculation of test statistics.
+
+Treatment assignments used to construct the randomization distribution
+are generated for all subjects, including those excluded from the analysis.
+Test statistics are then calculated using only complete cases.
+If \code{trtmat} is supplied, it must include all subjects.
+}
+
 \examples{
 data(ex_bin)
 covdf <- ex_bin[, c("c1", "c2", "c3")]

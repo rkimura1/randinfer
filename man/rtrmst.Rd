@@ -159,7 +159,7 @@ parallel computation is not used.}
 \value{
 An object of class \code{rtrmst} containing the observed analysis
 results, randomization test results, analysis configuration, and input
-data.
+data restricted to complete cases, and a complete-case indicator.
 }
 \description{
 This function performs randomization tests for the difference or ratio
@@ -168,6 +168,19 @@ The RMST is estimated using inverse probability of censoring weighting
 (IPCW) regression based on Tian et al. (2014), with optional covariate
 adjustment.
 }
+\section{Missing data}{
+
+Missing values in treatment assignments (\code{trt}), \code{trtmat}, or randomization
+factors specified by \code{rform} are not allowed.
+Subjects with missing outcomes or analysis covariates specified by \code{cform}
+are excluded from the calculation of test statistics.
+
+Treatment assignments used to construct the randomization distribution
+are generated for all subjects, including those excluded from the analysis.
+Test statistics are then calculated using only complete cases.
+If \code{trtmat} is supplied, it must include all subjects.
+}
+
 \examples{
 data(ex_surv)
 covdf <- ex_surv[, c("c1", "c2", "c3")]

@@ -13,6 +13,9 @@
 #' @param ties A character string specifying the method for handling tied
 #'   event times, passed to `survival::coxph()`.
 #'   Options are `"efron"` (default) and `"breslow"`.
+#'
+#' @inheritSection rtrmst Missing data
+#'
 #' @return An object of class \code{rtloghr} containing the observed analysis
 #'   results, randomization test results, analysis configuration, and input
 #'   data.
@@ -58,6 +61,8 @@ rtloghr <- function(time, event, trt, covdf,
   alternative <- match.arg(alternative)
   ties <- match.arg(ties)
 
+  check_missing(trt = trt, trtmat = trtmat)
+
   if (sum(trt == 1) == 0 || sum(trt == 0) == 0) {
     cli::cli_abort("at least one group does not contain any subjects.")
   }
@@ -72,11 +77,20 @@ rtloghr <- function(time, event, trt, covdf,
 
   rform <- check_rform(rform, rand)
 
+  input <- list(
+    time = time,
+    event = event,
+    trt = trt,
+    covdf = covdf
+  )
+  prep_cc <- prepare_cc(input, cform)
+  ccdata <- prep_cc$ccdata
+  ccflag <- prep_cc$ccflag
+
   if (is.null(trtmat)) {
     set.seed(seed)
   }
 
-  rcov <- covdf[, all.vars(rform), drop = FALSE]
   n <- length(time)
 
   if (!is.null(trtmat)) {
@@ -93,7 +107,7 @@ rtloghr <- function(time, event, trt, covdf,
   }
 
   if (strat) {
-    ccov <- covdf[, all.vars(cform), drop = FALSE]
+    ccov <- ccdata$covdf[, all.vars(cform), drop = FALSE]
     strata <- as.numeric(survival::strata(ccov))
     nstrata <- max(strata)
   } else {
@@ -121,29 +135,26 @@ rtloghr <- function(time, event, trt, covdf,
     nstrata = nstrata
   )
 
-  input <- list(
-    time = time,
-    event = event,
-    trt = trt,
-    covdf = covdf
-  )
-
   if (is.null(trtmat)) {
     trtmat <- gentrtmat(
-      rand = rand, trt = trt, cov = rcov, rform = rform,
+      rand = rand, trt = trt, covdf = covdf, rform = rform,
       bsize = bsize, p = p,
       maxdiff = maxdiff, pmaxdiff = pmaxdiff,
       m = m
     )
   }
 
-  fit0 <- cox(arm = trt, beta0 = NULL, time = time, event = event,
-              covdf = covdf, cform = cform,
+  trtmat <- trtmat[ccflag, , drop = FALSE]
+
+  fit0 <- cox(arm = ccdata$trt, beta0 = NULL,
+              time = ccdata$time, event = ccdata$event,
+              covdf = ccdata$covdf, cform = cform,
               strat = strat, strata = strata, ties = ties)
 
   if (test == "score") {
-    fit0_nc <- cox(arm = trt, beta0 = beta0, time = time, event = event,
-                   covdf = covdf, cform = cform,
+    fit0_nc <- cox(arm = ccdata$trt, beta0 = beta0,
+                   time = ccdata$time, event = ccdata$event,
+                   covdf = ccdata$covdf, cform = cform,
                    strat = strat, strata = strata, ties = ties)
 
     stat <- robust_score(fit0_nc)$zscore
@@ -167,7 +178,7 @@ rtloghr <- function(time, event, trt, covdf,
       2,
       stat_rtloghr,
       beta0 = 0,
-      input = input,
+      input = ccdata,
       config = config
     )
 
@@ -181,7 +192,7 @@ rtloghr <- function(time, event, trt, covdf,
       MARGIN = 2,
       FUN = stat_rtloghr,
       beta0 = 0,
-      input = input,
+      input = ccdata,
       config = config
     )
   }
@@ -196,7 +207,8 @@ rtloghr <- function(time, event, trt, covdf,
     res0 = res0,
     rt = rt,
     config = config,
-    input = input
+    input = ccdata,
+    ccflag = ccflag
   )
 
   class(out) <- "rtloghr"

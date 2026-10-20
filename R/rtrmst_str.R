@@ -25,6 +25,8 @@
 #'   (default is `"none"`).
 #'   See [rtrmst()] for the available rules.
 #'
+#' @inheritSection rtrmst Missing data
+#'
 #' @return An object of class \code{rtrmst_str} containing the observed
 #'   analysis results, randomization test results, stratum-specific results,
 #'   analysis configuration, and input data.
@@ -103,6 +105,8 @@ rtrmst_str <- function(time, event, trt, covdf,
   tail_obs <- check_tail_args(tail_obs, "tail_obs")
   tail_rerand <- check_tail_args(tail_rerand, "tail_rerand")
 
+  check_missing(trt = trt, trtmat = trtmat)
+
   if (!is.numeric(tau) || length(tau) != 1) {
     cli::cli_abort("`tau` must be a single numeric value.")
   }
@@ -131,12 +135,24 @@ rtrmst_str <- function(time, event, trt, covdf,
     )
   }
 
+  input <- list(
+    time = time,
+    event = event,
+    trt = trt,
+    covdf = covdf
+  )
+
+  prep_cc <- prepare_cc(input, sform)
+  ccdata <- prep_cc$ccdata
+  ccflag <- prep_cc$ccflag
+
   if (is.null(trtmat)) {
     set.seed(seed)
   }
 
-  scov <- stats::model.frame(sform, data = covdf)
-  rcov <- covdf[, all.vars(rform), drop = FALSE]
+  scov <- stats::model.frame(
+    sform, data = ccdata$covdf, na.action = stats::na.fail
+  )
   strata <- as.numeric(survival::strata(scov))
   nstrata <- max(strata)
   n <- length(time)
@@ -177,25 +193,20 @@ rtrmst_str <- function(time, event, trt, covdf,
     cores = cores
   )
 
-  input <- list(
-    time = time,
-    event = event,
-    trt = trt,
-    covdf = covdf
-  )
-
   if (is.null(trtmat)) {
     trtmat <- gentrtmat(
-      rand = rand, trt = trt, cov = rcov, rform = rform,
+      rand = rand, trt = trt, covdf = covdf, rform = rform,
       bsize = bsize, p = p,
       maxdiff = maxdiff, pmaxdiff = pmaxdiff,
       m = m
     )
   }
 
+  trtmat <- trtmat[ccflag, , drop = FALSE]
+
   fit0 <- sipcw(
-    time = time, event = event, arm = trt, beta0 = NULL,
-    strata = strata, ns = nstrata, tau = tau, weight = weight,
+    time = ccdata$time, event = ccdata$event, arm = ccdata$trt,
+    beta0 = NULL, strata = strata, ns = nstrata, tau = tau, weight = weight,
     tail = tail_obs, timefix = timefix
   )
 
@@ -250,8 +261,8 @@ rtrmst_str <- function(time, event, trt, covdf,
 
   if (test == "score") {
     fit0_nc <- sipcw(
-      time = time, event = event, arm = trt, beta0 = beta0,
-      strata = strata, ns = nstrata, tau = tau, weight = weight,
+      time = ccdata$time, event = ccdata$event, arm = ccdata$trt,
+      beta0 = beta0, strata = strata, ns = nstrata, tau = tau, weight = weight,
       tail = tail_obs, timefix = timefix
     )
     stat <- fit0_nc$zscore
@@ -275,7 +286,7 @@ rtrmst_str <- function(time, event, trt, covdf,
       2,
       stat_rtrmst_str,
       beta0 = 0,
-      input = input,
+      input = ccdata,
       config = config,
       tail = tail_rerand
     )
@@ -289,7 +300,7 @@ rtrmst_str <- function(time, event, trt, covdf,
       MARGIN = 2,
       FUN = stat_rtrmst_str,
       beta0 = 0,
-      input = input,
+      input = ccdata,
       config = config,
       tail = tail_rerand
     )
@@ -317,8 +328,8 @@ rtrmst_str <- function(time, event, trt, covdf,
   )
 
   overall_case <- prepare_rmst(
-    time = time, event = event, arm = trt, tau = tau,
-    tail = tail_obs
+    time = ccdata$time, event = ccdata$event, arm = ccdata$trt,
+    tau = tau, tail = tail_obs
   )$case
 
   out <- list(
@@ -328,7 +339,8 @@ rtrmst_str <- function(time, event, trt, covdf,
     overall_case = overall_case,
     fit_by_stratum = fit_by_stratum,
     config = config,
-    input = input
+    input = ccdata,
+    ccflag = ccflag
   )
 
   class(out) <- "rtrmst_str"

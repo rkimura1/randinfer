@@ -88,21 +88,25 @@ psrand <- function(formula, data, narm, p, maxdiff = NULL, pmaxdiff = NULL) {
     )
   }
 
-  mf <- stats::model.frame(formula, data = data)
+  covmf <- stats::model.frame(formula, data = data, na.action = stats::na.pass)
 
-  for (i in seq_along(mf)) {
-    if (is.numeric(mf[[i]])) {
-      if (any(mf[[i]] != as.integer(mf[[i]]))) {
+  if (anyNA(covmf)) {
+    cli::cli_abort("Missing values are not allowed in randomization factors.")
+  }
+
+  for (i in seq_along(covmf)) {
+    if (is.numeric(covmf[[i]])) {
+      if (any(covmf[[i]] != as.integer(covmf[[i]]))) {
         cli::cli_abort(
           "Continuous randomization stratification factors are not allowed."
         )
       }
     }
 
-    mf[[i]] <- as.integer(factor(mf[[i]]))
+    covmf[[i]] <- as.integer(factor(covmf[[i]]))
   }
 
-  covmat <- as.matrix(mf)
+  covmat <- as.matrix(covmf)
   if (is.null(maxdiff)) {
     trt <- psrandCpp(
       covmat, nrow(covmat), ncol(covmat), narm, p, 0, p

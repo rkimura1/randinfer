@@ -98,6 +98,15 @@ print_rt <- function(x, digits = 3, analysis, extra_txt = NULL) {
   cat(" Alternative hypothesis:", alt_txt, "\n")
 
   ## analysis
+  cat(sprintf(" Observations used in analysis: %d", sum(x$ccflag)))
+  if (any(!x$ccflag)) {
+    cat(sprintf(
+      " (%d excluded due to missingness)",
+      sum(!x$ccflag)
+    ))
+  }
+  cat("\n")
+
   cat(" Analysis method:", analysis, "\n")
   if (inherits(x, "rtrmst_str")) {
     cat(
