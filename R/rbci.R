@@ -79,6 +79,7 @@ rbci <- function(data,
                  conf_level = 0.95,
                  tol = 0.001) {
   tech <- match.arg(tech)
+  estimate <- data$res0$est
 
   if (tech %in% c("grid", "bisection")) {
     if (is.null(range)) {
@@ -86,8 +87,6 @@ rbci <- function(data,
         "`range` must be specified for {.val grid} and {.val bisection} methods."
       )
     }
-
-    estimate <- data$res0$est
 
     if (estimate <= range[1] || estimate >= range[2]) {
       cli::cli_abort(
