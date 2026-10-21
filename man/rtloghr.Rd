@@ -128,9 +128,10 @@ with optional covariate adjustment or stratification.
 }
 \section{Missing data}{
 
-Missing values in treatment assignments (\code{trt}), \code{trtmat}, or randomization
-factors specified by \code{rform} are not allowed.
-Subjects with missing outcomes or analysis covariates specified by \code{cform}
+Missing values in treatment assignments (\code{trt}), a supplied \code{trtmat}, or
+randomization factors specified by \code{rform} are not allowed.
+Subjects with missing outcomes (\code{response}, or either \code{time} or \code{event})
+or analysis variables specified by \code{cform} (\code{sform} for \code{\link[=rtrmst_str]{rtrmst_str()}})
 are excluded from the calculation of test statistics.
 
 Treatment assignments used to construct the randomization distribution

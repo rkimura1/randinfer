@@ -1,5 +1,9 @@
 #' @keywords internal
-prepare_rmst <- function(time, event, arm, tau, tail) {
+prepare_rmst <- function(time, event, arm, tau, tail, timefix) {
+  if (timefix) {
+    time <- survival::aeqSurv(Surv(time, event))[, 1]
+  }
+
   tmp_time <- time
   tmp_event <- event
   case <- c(NA_integer_, NA_integer_)

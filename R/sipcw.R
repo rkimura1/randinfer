@@ -13,7 +13,7 @@ sipcw <- function(time, event, arm, beta0,
   for (k in seq_len(ns)) {
     check <- prepare_rmst(
       time = time[strata == k], event = event[strata == k],
-      arm = arm[strata == k], tau = tau, tail = tail
+      arm = arm[strata == k], tau = tau, tail = tail, timefix = timefix
     )
 
     case[k, ] <- check$case
@@ -32,7 +32,7 @@ sipcw <- function(time, event, arm, beta0,
         time = tmp_time, event = tmp_event, arm = arm[strata == k],
         beta0 = NULL, covdf = NULL, tau = tmp_tau,
         effect = "dRMST",
-        by_arm = TRUE, cform = ~ 1, timefix = timefix
+        by_arm = TRUE, cform = ~ 1
       )
 
       drmst[k] <- fit$est
@@ -43,7 +43,7 @@ sipcw <- function(time, event, arm, beta0,
         time = tmp_time, event = tmp_event, arm = arm[strata == k],
         beta0 = beta0, covdf = NULL, tau = tmp_tau,
         effect = "dRMST",
-        by_arm = TRUE, cform = ~ 1, timefix = timefix
+        by_arm = TRUE, cform = ~ 1
       )
 
       tmp <- robust_score(fit_nc)

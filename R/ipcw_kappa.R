@@ -16,10 +16,6 @@ ipcw_kappa <- function(time, dtilde, phimat, fitg, tau) {
     )
   }
 
-  # TODO: When `timefix = TRUE`, have `calcghat()` return the observation-level
-  # times produced by `survival::aeqSurv()` and match those times explicitly to
-  # `km_time`.
-
   row <- findInterval(time, fitg$km_time)
 
   kappa2 <- (1 - dtilde) *

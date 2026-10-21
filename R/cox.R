@@ -24,6 +24,7 @@ cox <- function(arm, beta0 = NULL, time, event, covdf, cform,
     fit <- survival::coxph(form_full,
                            data = data,
                            ties = ties,
+                           na.action = stats::na.fail,
                            x = TRUE, y = TRUE)
   } else {
     data$off <- beta0 * data$arm
@@ -36,6 +37,7 @@ cox <- function(arm, beta0 = NULL, time, event, covdf, cform,
       fit_restricted <- survival::coxph(
         form_restricted,
         data = data,
+        na.action = stats::na.fail,
         ties = ties
       )
 
@@ -49,6 +51,7 @@ cox <- function(arm, beta0 = NULL, time, event, covdf, cform,
       data = data,
       init = init,
       ties = ties,
+      na.action = stats::na.fail,
       x = TRUE, y = TRUE,
       iter.max = 0
     )

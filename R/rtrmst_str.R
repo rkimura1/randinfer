@@ -327,9 +327,20 @@ rtrmst_str <- function(time, event, trt, covdf,
     case_rdist = case_rdist
   )
 
+  overall_time <- ccdata$time
+
+  if (timefix) {
+    for (k in unique(strata)) {
+      index <- strata == k
+      overall_time[index] <- survival::aeqSurv(
+        Surv(ccdata$time[index], ccdata$event[index])
+      )[, 1]
+    }
+  }
+
   overall_case <- prepare_rmst(
-    time = ccdata$time, event = ccdata$event, arm = ccdata$trt,
-    tau = tau, tail = tail_obs
+    time = overall_time, event = ccdata$event, arm = ccdata$trt,
+    tau = tau, tail = tail_obs, timefix = FALSE
   )$case
 
   out <- list(
