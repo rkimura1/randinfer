@@ -1,7 +1,6 @@
 #' @keywords internal
 ipcw <- function(time, event, arm, beta0 = NULL, covdf = NULL,
-                 cform = ~ 1, by_arm, tau, effect, timefix = TRUE) {
-
+                 cform = ~ 1, by_arm, tau, effect) {
   if (is.null(covdf)) {
     if (length(all.vars(cform)) > 0L) {
       cli::cli_abort(
@@ -32,15 +31,13 @@ ipcw <- function(time, event, arm, beta0 = NULL, covdf = NULL,
     fitg1 <- calcghat(
       time = time[index1],
       event = event[index1],
-      y_tau = y_tau[index1],
-      timefix = timefix
+      y_tau = y_tau[index1]
     )
 
     fitg0 <- calcghat(
       time = time[index0],
       event = event[index0],
-      y_tau = y_tau[index0],
-      timefix = timefix
+      y_tau = y_tau[index0]
     )
 
     fitg <- list(
@@ -52,8 +49,7 @@ ipcw <- function(time, event, arm, beta0 = NULL, covdf = NULL,
     ghat[index0] <- fitg0$ghat
   } else {
     fitg <- calcghat(
-      time = time, event = event, y_tau = y_tau,
-      timefix = timefix
+      time = time, event = event, y_tau = y_tau
     )
     ghat <- fitg$ghat
   }
@@ -78,6 +74,7 @@ ipcw <- function(time, event, arm, beta0 = NULL, covdf = NULL,
     fit <- stats::lm(
       form,
       weights = weight,
+      na.action = stats::na.fail,
       data = data
     )
   } else {
@@ -85,6 +82,7 @@ ipcw <- function(time, event, arm, beta0 = NULL, covdf = NULL,
       form,
       family = stats::quasipoisson(link = "log"),
       weights = weight,
+      na.action = stats::na.fail,
       data = data
     )
   }

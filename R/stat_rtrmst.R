@@ -5,7 +5,8 @@ stat_rtrmst <- function(arm, beta0, input, config, tail) {
     time = input$time,
     event = input$event,
     tau = config$tau,
-    tail = tail
+    tail = tail,
+    timefix = config$timefix
   )
 
   if (any(check0$case == 4)) {
@@ -33,8 +34,7 @@ stat_rtrmst <- function(arm, beta0, input, config, tail) {
     tau = check0$tau,
     effect = config$effect,
     by_arm = config$by_arm,
-    cform = config$cform,
-    timefix = config$timefix
+    cform = config$cform
   )
 
   if (config$test == "score") {

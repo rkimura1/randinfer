@@ -25,6 +25,7 @@ risk <- function(arm, beta0, effect, response, covdf, cform) {
 
   fit <- stats::glm(formula = form,
                     family = family, data = data,
+                    na.action = stats::na.fail,
                     x = TRUE, y = TRUE)
 
   pred <- stats::fitted(fit)

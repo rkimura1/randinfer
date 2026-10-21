@@ -1,8 +1,8 @@
 #' @keywords internal
-calcghat <- function(time, event, y_tau, timefix = TRUE) {
+calcghat <- function(time, event, y_tau) {
   fit_g <- survival::survfit(
     Surv(time, 1 - event) ~ 1,
-    timefix = timefix
+    timefix = FALSE
   )
 
   km_index <- findInterval(

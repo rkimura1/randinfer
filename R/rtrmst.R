@@ -86,9 +86,11 @@
 #' @param by_arm Logical; if `TRUE`, the censoring distribution is estimated
 #'   separately within each treatment arm. If `FALSE`, a common censoring
 #'   distribution is estimated using both treatment arms.
-#' @param timefix Logical; if `TRUE`, `survival::survfit()` adjudicates near
-#'   ties caused by floating-point roundoff. Use `FALSE` for continuously
-#'   generated simulation times that should remain distinct.
+#' @param timefix Logical; if `TRUE`, near ties caused by floating-point
+#'   roundoff are adjusted using `survival::aeqSurv()` before case
+#'   classification and tail handling. The resulting times are used
+#'   throughout the analysis. Use `FALSE` for continuously generated
+#'   simulation times that should remain distinct.
 #' @param trtmat An optional \eqn{n \times m} numeric matrix of treatment
 #'   assignments, with one row per subject and one column per
 #'   re-randomization. If passed, treatment assignments for the randomization
@@ -100,15 +102,16 @@
 #'   parallel computation is not used.
 #'
 #' @section Missing data:
-#' Missing values in treatment assignments (`trt`), `trtmat`, or randomization
-#' factors specified by `rform` are not allowed.
-#' Subjects with missing outcomes or analysis covariates specified by `cform`
-#' are excluded from the calculation of test statistics.
+#'   Missing values in treatment assignments (`trt`), a supplied `trtmat`, or
+#'   randomization factors specified by `rform` are not allowed.
+#'   Subjects with missing outcomes (`response`, or either `time` or `event`)
+#'   or analysis variables specified by `cform` (`sform` for [rtrmst_str()])
+#'   are excluded from the calculation of test statistics.
 #'
-#' Treatment assignments used to construct the randomization distribution
-#' are generated for all subjects, including those excluded from the analysis.
-#' Test statistics are then calculated using only complete cases.
-#' If `trtmat` is supplied, it must include all subjects.
+#'   Treatment assignments used to construct the randomization distribution
+#'   are generated for all subjects, including those excluded from the analysis.
+#'   Test statistics are then calculated using only complete cases.
+#'   If `trtmat` is supplied, it must include all subjects.
 #'
 #' @return An object of class \code{rtrmst} containing the observed analysis
 #'   results, randomization test results, analysis configuration, and input
@@ -211,7 +214,7 @@ rtrmst <- function(time, event, trt, covdf,
 
   check0 <- prepare_rmst(
     time = ccdata$time, event = ccdata$event, arm = ccdata$trt,
-    tau = tau, tail = tail_obs
+    tau = tau, tail = tail_obs, timefix = timefix
   )
 
   if (check0$case[1] == 4) {
@@ -311,7 +314,7 @@ rtrmst <- function(time, event, trt, covdf,
     time = tmp_time0, event = tmp_event0, arm = ccdata$trt,
     beta0 = NULL, covdf = ccdata$covdf, tau = tmp_tau0,
     effect = effect,
-    by_arm = by_arm, cform = cform, timefix = timefix
+    by_arm = by_arm, cform = cform
   )
 
   if (test == "score") {
@@ -319,7 +322,7 @@ rtrmst <- function(time, event, trt, covdf,
       time = tmp_time0, event = tmp_event0, arm = ccdata$trt,
       beta0 = beta0, covdf = ccdata$covdf, tau = tmp_tau0,
       effect = effect,
-      by_arm = by_arm, cform = cform, timefix = timefix
+      by_arm = by_arm, cform = cform
     )
     stat <- robust_score(fit0_nc)$zscore
   } else if (test == "wald") {

@@ -122,9 +122,11 @@ See \code{\link[=rtrmst]{rtrmst()}} for the available rules.}
 (default is \code{"none"}).
 See \code{\link[=rtrmst]{rtrmst()}} for the available rules.}
 
-\item{timefix}{Logical; if \code{TRUE}, \code{survival::survfit()} adjudicates near
-ties caused by floating-point roundoff. Use \code{FALSE} for continuously
-generated simulation times that should remain distinct.}
+\item{timefix}{Logical; if \code{TRUE}, near ties caused by floating-point
+roundoff are adjusted using \code{survival::aeqSurv()} before case
+classification and tail handling. The resulting times are used
+throughout the analysis. Use \code{FALSE} for continuously generated
+simulation times that should remain distinct.}
 
 \item{trtmat}{An optional \eqn{n \times m} numeric matrix of treatment
 assignments, with one row per subject and one column per
@@ -173,9 +175,10 @@ The corresponding stratum weights are set to zero.
 }
 \section{Missing data}{
 
-Missing values in treatment assignments (\code{trt}), \code{trtmat}, or randomization
-factors specified by \code{rform} are not allowed.
-Subjects with missing outcomes or analysis covariates specified by \code{cform}
+Missing values in treatment assignments (\code{trt}), a supplied \code{trtmat}, or
+randomization factors specified by \code{rform} are not allowed.
+Subjects with missing outcomes (\code{response}, or either \code{time} or \code{event})
+or analysis variables specified by \code{cform} (\code{sform} for \code{\link[=rtrmst_str]{rtrmst_str()}})
 are excluded from the calculation of test statistics.
 
 Treatment assignments used to construct the randomization distribution
