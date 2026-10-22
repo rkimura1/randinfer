@@ -11,7 +11,6 @@ rtloghr(
   covdf,
   rform = NULL,
   cform,
-  strat = FALSE,
   ties = c("efron", "breslow"),
   rand = c("simple", "permutation", "strblock", "minimization"),
   p = NULL,
@@ -50,12 +49,10 @@ For \code{rand = "minimization"}, at least one factor is required;
 neither \code{NULL} nor \code{~ 1} is allowed.
 Interaction terms are not supported.}
 
-\item{cform}{A formula specifying variables used in the Cox model
-(e.g., \code{~ c1 + c2 + c3}). If \code{strat = FALSE}, the variables are included
-as covariates; if \code{strat = TRUE}, they define strata.}
-
-\item{strat}{A logical indicating whether to use a stratified Cox model.
-If \code{TRUE}, fit a stratified Cox model; otherwise, fit a standard Cox model.}
+\item{cform}{A formula specifying variables used in the Cox model,
+excluding treatment. Specify covariates and \code{strata()} terms as in
+\code{survival::coxph()} (e.g., \code{~ c3 + strata(c1, c2)}).
+Use \code{~ 1} for neither covariate adjustment nor stratification.}
 
 \item{ties}{A character string specifying the method for handling tied
 event times, passed to \code{survival::coxph()}.
@@ -124,7 +121,7 @@ data.
 This function performs randomization tests for the log-HR
 in randomized controlled trials.
 The log-HR is estimated using a Cox model,
-with optional covariate adjustment or stratification.
+with optional covariate adjustment and stratification.
 }
 \section{Missing data}{
 
