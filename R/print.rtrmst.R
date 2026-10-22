@@ -1,6 +1,6 @@
 #' Print methods for randinfer objects
 #'
-#' Print methods for objects returned by functions in the \code{rerand}
+#' Print methods for objects returned by functions in the \code{randinfer}
 #' package.
 #'
 #' @param x An object returned by \code{rtloghr}, \code{rtrmst},

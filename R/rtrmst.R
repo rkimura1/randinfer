@@ -102,8 +102,8 @@
 #'   parallel computation is not used.
 #'
 #' @section Missing data:
-#'   Missing values in treatment assignments (`trt`), a supplied `trtmat`, or
-#'   randomization factors specified by `rform` are not allowed.
+#'   Missing values are not allowed in `trt`, `trtmat`, or randomization
+#'   factors used to generate treatment assignments internally.
 #'   Subjects with missing outcomes (`response`, or either `time` or `event`)
 #'   or analysis variables specified by `cform` (`sform` for [rtrmst_str()])
 #'   are excluded from the calculation of test statistics.

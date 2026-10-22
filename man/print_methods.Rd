@@ -7,7 +7,7 @@
 \alias{print.rtrisk}
 \alias{print.rtrmst}
 \alias{print.rtrmst_str}
-\title{Print methods for rerand objects}
+\title{Print methods for randinfer objects}
 \usage{
 \method{print}{rbci}(x, digits = 3, ...)
 
@@ -29,6 +29,6 @@ p-values.}
 \item{...}{Additional arguments, currently unused.}
 }
 \description{
-Print methods for objects returned by functions in the \code{rerand}
+Print methods for objects returned by functions in the \code{randinfer}
 package.
 }
