@@ -3,13 +3,12 @@
 #' This function performs randomization tests for the log-HR
 #' in randomized controlled trials.
 #' The log-HR is estimated using a Cox model,
-#' with optional covariate adjustment or stratification.
+#' with optional covariate adjustment and stratification.
 #' @inheritParams rtrmst
-#' @param cform A formula specifying variables used in the Cox model
-#'   (e.g., `~ c1 + c2 + c3`). If `strat = FALSE`, the variables are included
-#'   as covariates; if `strat = TRUE`, they define strata.
-#' @param strat A logical indicating whether to use a stratified Cox model.
-#'   If `TRUE`, fit a stratified Cox model; otherwise, fit a standard Cox model.
+#' @param cform A formula specifying variables used in the Cox model,
+#'   excluding treatment. Specify covariates and `strata()` terms as in
+#'   `survival::coxph()` (e.g., `~ c3 + strata(c1, c2)`).
+#'   Use `~ 1` for neither covariate adjustment nor stratification.
 #' @param ties A character string specifying the method for handling tied
 #'   event times, passed to `survival::coxph()`.
 #'   Options are `"efron"` (default) and `"breslow"`.
@@ -41,7 +40,6 @@
 #' @export
 rtloghr <- function(time, event, trt, covdf,
                     rform = NULL, cform,
-                    strat = FALSE,
                     ties = c("efron", "breslow"),
                     rand = c(
                       "simple", "permutation", "strblock", "minimization"
@@ -106,15 +104,6 @@ rtloghr <- function(time, event, trt, covdf,
     m <- ncol(trtmat)
   }
 
-  if (strat) {
-    ccov <- ccdata$covdf[, all.vars(cform), drop = FALSE]
-    strata <- as.numeric(survival::strata(ccov))
-    nstrata <- max(strata)
-  } else {
-    strata <- NULL
-    nstrata <- NULL
-  }
-
   config <- list(
     rand = rand,
     p = if (!is.null(p)) p else NA_real_,
@@ -123,16 +112,13 @@ rtloghr <- function(time, event, trt, covdf,
     bsize = if (!is.null(bsize)) bsize else NA_real_,
     rform = rform,
     cform = cform,
-    strat = strat,
     ties = ties,
     m = m,
     test = test,
     alternative = alternative,
     beta0 = beta0,
     seed = seed,
-    cores = cores,
-    strata = strata,
-    nstrata = nstrata
+    cores = cores
   )
 
   if (is.null(trtmat)) {
@@ -148,14 +134,12 @@ rtloghr <- function(time, event, trt, covdf,
 
   fit0 <- cox(arm = ccdata$trt, beta0 = NULL,
               time = ccdata$time, event = ccdata$event,
-              covdf = ccdata$covdf, cform = cform,
-              strat = strat, strata = strata, ties = ties)
+              covdf = ccdata$covdf, cform = cform, ties = ties)
 
   if (test == "score") {
     fit0_nc <- cox(arm = ccdata$trt, beta0 = beta0,
                    time = ccdata$time, event = ccdata$event,
-                   covdf = ccdata$covdf, cform = cform,
-                   strat = strat, strata = strata, ties = ties)
+                   covdf = ccdata$covdf, cform = cform, ties = ties)
 
     stat <- robust_score(fit0_nc)$zscore
   } else if (test == "wald") {

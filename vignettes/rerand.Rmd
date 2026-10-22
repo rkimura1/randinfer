@@ -275,10 +275,11 @@ fit_hr <- rtloghr(
 print(fit_hr)
 ```
 
-Here, `rform` specifies the randomization factors, while `cform` specifies the covariates used for adjustment in the regression model.
-Both arguments use formula syntax (e.g., `~ c1 + c2 + c3`), with variables referring to columns in `covdf`.
-For `rform`, interaction terms are not supported.
-In contrast, `cform` supports standard regression formula syntax, including interaction terms.
+Here, `rform` specifies the randomization factors, while `cform` specifies adjustment covariates, excluding treatment.
+For `rtloghr()`, `cform` can also include `strata()` terms for stratification, as in `survival::coxph()`.
+Variables in both formulas refer to columns in `covdf`.
+Interaction terms are not supported in `rform`.
+The `cform` argument supports covariate transformations and interaction terms.
 
 ```{r}
 # Randomization-based confidence interval

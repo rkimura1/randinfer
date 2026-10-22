@@ -1,6 +1,5 @@
 #' @keywords internal
-cox <- function(arm, beta0 = NULL, time, event, covdf, cform,
-                strat = FALSE, strata = NULL, ties) {
+cox <- function(arm, beta0 = NULL, time, event, covdf, cform, ties) {
   ccov <- covdf[, all.vars(cform), drop = FALSE]
 
   data <- data.frame(
@@ -10,44 +9,34 @@ cox <- function(arm, beta0 = NULL, time, event, covdf, cform,
     ccov
   )
 
-  if (!strat) {
-    form_full <- stats::update(
-      cform,
-      Surv(time, event) ~ arm + .
-    )
-  } else {
-    data$strata <- strata
-    form_full <- Surv(time, event) ~ arm + strata(strata)
-  }
+  form <- stats::update(
+    cform,
+    Surv(time, event) ~ arm + .
+  )
 
   if (is.null(beta0)) {
-    fit <- survival::coxph(form_full,
+    fit <- survival::coxph(form,
                            data = data,
                            ties = ties,
                            na.action = stats::na.fail,
                            x = TRUE, y = TRUE)
   } else {
-    data$off <- beta0 * data$arm
-    if (!strat) {
-      form_restricted <- stats::update(
-        cform,
-        Surv(time, event) ~ . + offset(off)
-      )
+    form_nc <- stats::update(
+      form,
+      substitute(. ~ . - arm + offset(b0 * arm), list(b0 = beta0))
+    )
 
-      fit_restricted <- survival::coxph(
-        form_restricted,
-        data = data,
-        na.action = stats::na.fail,
-        ties = ties
-      )
+    fit_nc <- survival::coxph(
+      form_nc,
+      data = data,
+      na.action = stats::na.fail,
+      ties = ties
+    )
 
-      init <- c(beta0, stats::coef(fit_restricted))
-    } else{
-      init <- beta0
-    }
+    init <- c(beta0, stats::coef(fit_nc))
 
     fit <- survival::coxph(
-      form_full,
+      form,
       data = data,
       init = init,
       ties = ties,
@@ -57,8 +46,7 @@ cox <- function(arm, beta0 = NULL, time, event, covdf, cform,
     )
   }
 
-  sres <- stats::residuals(fit, type = "score")
-  sres <- as.matrix(sres)
+  sres <- as.matrix(stats::residuals(fit, type = "score"))
 
   if (is.null(colnames(sres))) {
     colnames(sres) <- names(stats::coef(fit))

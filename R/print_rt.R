@@ -115,9 +115,10 @@ print_rt <- function(x, digits = 3, analysis, extra_txt = NULL) {
       "\n"
     )
   } else {
+    form <- stats::update(x$config$cform, ~ trt + .)
     cat(
-      " Analysis covariates:",
-      paste(deparse(x$config$cform), collapse = " "),
+      " Analysis formula:",
+      paste(deparse(form), collapse = " "),
       "\n"
     )
   }

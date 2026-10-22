@@ -7,8 +7,6 @@ stat_rtloghr <- function(arm, beta0, input, config) {
     event = input$event,
     covdf = input$covdf,
     cform = config$cform,
-    strat = config$strat,
-    strata = config$strata,
     ties = config$ties
   )
 
