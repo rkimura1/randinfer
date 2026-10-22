@@ -18,4 +18,4 @@ importFrom(survival,
   Surv,
   strata
 )
-useDynLib(rerand, .registration = TRUE)
+useDynLib(randinfer, .registration = TRUE)

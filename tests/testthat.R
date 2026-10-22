@@ -7,6 +7,6 @@
 # * https://testthat.r-lib.org/articles/special-files.html
 
 library(testthat)
-library(rerand)
+library(randinfer)
 
-test_check("rerand")
+test_check("randinfer")

@@ -1,4 +1,4 @@
-#' Print methods for rerand objects
+#' Print methods for randinfer objects
 #'
 #' Print methods for objects returned by functions in the \code{rerand}
 #' package.
