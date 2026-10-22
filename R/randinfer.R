@@ -1,7 +1,7 @@
 #' Randomization-Based Inference for Randomized Controlled Trials
 #'
 #' @description
-#' The \code{rerand} package provides randomization-based inference for
+#' The \code{randinfer} package provides randomization-based inference for
 #' randomized controlled trials. It performs randomization tests for
 #' the log hazard ratio, restricted mean survival time difference (dRMST),
 #' stratified pooled dRMST, risk difference (RD), log risk ratio (log-RR),
@@ -25,22 +25,13 @@
 #' @author
 #' Ryusei Kimura, Kengo Nagashima, Shogo Nomura
 #'
-#' @name rerand-package
-#' @rdname rerand-package
+#' @name randinfer-package
+#' @rdname randinfer-package
 #' @docType package
 #' @keywords package
-#'
-#' @references
-#' Kimura R, Nomura S, Nagashima K, and Sato Y (2024).
-#' Comparison between asymptotic and re-randomisation tests under
-#' non-proportional hazards in a randomised controlled trial using the
-#' minimisation method.
-#' \emph{BMC Medical Research Methodology.}
-#' \strong{24}: 166.
-#' \url{https://doi.org/10.1186/s12874-024-02295-2}
 #'
 #' @importFrom survival Surv strata
 #' @importFrom stats offset
 #' @importFrom Rcpp evalCpp
-#' @useDynLib rerand, .registration = TRUE
+#' @useDynLib randinfer, .registration = TRUE
 "_PACKAGE"

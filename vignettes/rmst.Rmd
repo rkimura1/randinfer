@@ -78,7 +78,7 @@ Here, $n_s=n_{1s}+n_{0s}$ is the number of participants in stratum $s$, and $n_{
 
 ## Randomization tests and confidence intervals
 
-Randomization tests and confidence intervals follow the procedures described in [Getting started with rerand](rerand.html).
+Randomization tests and confidence intervals follow the procedures described in [Getting started with randinfer](randinfer.html).
 
 For `test = "naive"` and `test = "wald"`, the test statistics are constructed from the pooled estimator $\widehat\beta$, and the Wald statistic additionally uses its estimated variance.
 
@@ -148,11 +148,11 @@ tail_rerand = c(case1 = "none", case2 = "switch_to_event")
 
 # Examples
 
-The following examples use the same `ex_surv` dataset as in [Getting started with rerand](rerand.html#survival-outcome).
+The following examples use the same `ex_surv` dataset as in [Getting started with randinfer](randinfer.html#survival-outcome).
 The RMST functions follow the same general workflow as the other randomization test functions, with RMST-specific arguments explained where relevant.
 
 ```{r}
-library(rerand)
+library(randinfer)
 
 data(ex_surv)
 covdf <- ex_surv[, c("c1", "c2", "c3")]

@@ -1,5 +1,5 @@
 ---
-title: "Getting started with rerand"
+title: "Getting started with randinfer"
 output: 
   rmarkdown::html_vignette
 bibliography: ref.bib
@@ -9,7 +9,7 @@ editor_options:
   markdown:
     wrap: sentence
 vignette: >
-  %\VignetteIndexEntry{Getting started with rerand}
+  %\VignetteIndexEntry{Getting started with randinfer}
   %\VignetteEngine{knitr::rmarkdown}
   %\VignetteEncoding{UTF-8}
 ---
@@ -21,7 +21,7 @@ knitr::opts_chunk$set(
 )
 ```
 
-`rerand` is an R package for randomization-based inference in two-arm randomized controlled trials.
+`randinfer` is an R package for randomization-based inference in two-arm randomized controlled trials.
 It provides randomization tests, including non-inferiority tests, and constructs randomization-based confidence intervals.
 It supports simple randomization, permutation of the observed treatment assignments, stratified permuted block randomization, and Pocock--Simon minimization [@pocock1975].
 `psrand()` provides a fast C++ implementation of Pocock--Simon minimization.
@@ -125,7 +125,7 @@ with each statistic calculated at $\beta_0=0$.
 ## Monte Carlo *p*-values
 
 Let $T_{\mathrm{obs}}(\beta_0)$ denote the observed test statistic selected by `test`.
-Using $T_{\mathrm{obs}}(\beta_0)$ and the randomization distribution, `rerand` calculates the upper-tail and lower-tail Monte Carlo *p*-values as
+Using $T_{\mathrm{obs}}(\beta_0)$ and the randomization distribution, `randinfer` calculates the upper-tail and lower-tail Monte Carlo *p*-values as
 
 $$\widehat p_+(\beta_0)
 =
@@ -221,7 +221,7 @@ This option is available with `tech = "quantile"` when the randomization test is
 # Examples
 
 ```{r}
-library(rerand)
+library(randinfer)
 library(ggplot2)
 library(ggsurvfit)
 ```

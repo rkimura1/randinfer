@@ -12,7 +12,7 @@ Rcpp::Rostream<false>& Rcpp::Rcerr = Rcpp::Rcpp_cerr_get();
 
 // psrandCpp
 IntegerVector psrandCpp(const IntegerMatrix x, const int ni, const int nj, const int narm, const double ptarget, const int maxdiff, const double pmaxdiff);
-RcppExport SEXP _rerand_psrandCpp(SEXP xSEXP, SEXP niSEXP, SEXP njSEXP, SEXP narmSEXP, SEXP ptargetSEXP, SEXP maxdiffSEXP, SEXP pmaxdiffSEXP) {
+RcppExport SEXP _randinfer_psrandCpp(SEXP xSEXP, SEXP niSEXP, SEXP njSEXP, SEXP narmSEXP, SEXP ptargetSEXP, SEXP maxdiffSEXP, SEXP pmaxdiffSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::RNGScope rcpp_rngScope_gen;
@@ -29,11 +29,11 @@ END_RCPP
 }
 
 static const R_CallMethodDef CallEntries[] = {
-    {"_rerand_psrandCpp", (DL_FUNC) &_rerand_psrandCpp, 7},
+    {"_randinfer_psrandCpp", (DL_FUNC) &_randinfer_psrandCpp, 7},
     {NULL, NULL, 0}
 };
 
-RcppExport void R_init_rerand(DllInfo *dll) {
+RcppExport void R_init_randinfer(DllInfo *dll) {
     R_registerRoutines(dll, NULL, CallEntries, NULL, NULL);
     R_useDynamicSymbols(dll, FALSE);
 }
