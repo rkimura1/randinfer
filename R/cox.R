@@ -1,5 +1,6 @@
 #' @keywords internal
-cox <- function(arm, beta0 = NULL, time, event, covdf, cform, ties) {
+cox <- function(arm, beta0 = NULL, time, event, covdf, cform,
+                ties, timefix) {
   ccov <- covdf[, all.vars(cform), drop = FALSE]
 
   data <- data.frame(
@@ -19,6 +20,7 @@ cox <- function(arm, beta0 = NULL, time, event, covdf, cform, ties) {
                            data = data,
                            ties = ties,
                            na.action = stats::na.fail,
+                           control = survival::coxph.control(timefix = timefix),
                            x = TRUE, y = TRUE)
   } else {
     form_nc <- stats::update(
@@ -30,7 +32,8 @@ cox <- function(arm, beta0 = NULL, time, event, covdf, cform, ties) {
       form_nc,
       data = data,
       na.action = stats::na.fail,
-      ties = ties
+      ties = ties,
+      control = survival::coxph.control(timefix = timefix)
     )
 
     init <- c(beta0, stats::coef(fit_nc))
@@ -41,8 +44,11 @@ cox <- function(arm, beta0 = NULL, time, event, covdf, cform, ties) {
       init = init,
       ties = ties,
       na.action = stats::na.fail,
-      x = TRUE, y = TRUE,
-      iter.max = 0
+      control = survival::coxph.control(
+        timefix = timefix,
+        iter.max = 0
+      ),
+      x = TRUE, y = TRUE
     )
   }
 

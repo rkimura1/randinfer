@@ -7,7 +7,8 @@ stat_rtloghr <- function(arm, beta0, input, config) {
     event = input$event,
     covdf = input$covdf,
     cform = config$cform,
-    ties = config$ties
+    ties = config$ties,
+    timefix = config$timefix
   )
 
   if (config$test == "score") {

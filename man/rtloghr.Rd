@@ -21,6 +21,7 @@ rtloghr(
   test = c("score", "wald", "naive"),
   beta0 = 0,
   alternative = c("two_sided", "greater", "less"),
+  timefix = TRUE,
   trtmat = NULL,
   seed = 123,
   cores = 1
@@ -99,6 +100,10 @@ Options include:
 \item \code{"greater"}: upper one-sided test.
 \item \code{"less"}: lower one-sided test.
 }}
+
+\item{timefix}{A logical value indicating whether to correct for
+near ties in survival times due to floating-point rounding errors
+in \code{survival::coxph()}. Defaults to \code{TRUE}.}
 
 \item{trtmat}{An optional \eqn{n \times m} numeric matrix of treatment
 assignments, with one row per subject and one column per

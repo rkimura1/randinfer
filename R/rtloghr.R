@@ -12,6 +12,9 @@
 #' @param ties A character string specifying the method for handling tied
 #'   event times, passed to `survival::coxph()`.
 #'   Options are `"efron"` (default) and `"breslow"`.
+#' @param timefix A logical value indicating whether to correct for
+#'   near ties in survival times due to floating-point rounding errors
+#'   in `survival::coxph()`. Defaults to `TRUE`.
 #'
 #' @inheritSection rtrmst Missing data
 #'
@@ -51,6 +54,7 @@ rtloghr <- function(time, event, trt, covdf,
                     test = c("score", "wald", "naive"),
                     beta0 = 0,
                     alternative = c("two_sided", "greater", "less"),
+                    timefix = TRUE,
                     trtmat = NULL,
                     seed = 123,
                     cores = 1) {
@@ -116,6 +120,7 @@ rtloghr <- function(time, event, trt, covdf,
     m = m,
     test = test,
     alternative = alternative,
+    timefix = timefix,
     beta0 = beta0,
     seed = seed,
     cores = cores
@@ -134,12 +139,14 @@ rtloghr <- function(time, event, trt, covdf,
 
   fit0 <- cox(arm = ccdata$trt, beta0 = NULL,
               time = ccdata$time, event = ccdata$event,
-              covdf = ccdata$covdf, cform = cform, ties = ties)
+              covdf = ccdata$covdf, cform = cform,
+              ties = ties, timefix = timefix)
 
   if (test == "score") {
     fit0_nc <- cox(arm = ccdata$trt, beta0 = beta0,
                    time = ccdata$time, event = ccdata$event,
-                   covdf = ccdata$covdf, cform = cform, ties = ties)
+                   covdf = ccdata$covdf, cform = cform,
+                   ties = ties, timefix = timefix)
 
     stat <- robust_score(fit0_nc)$zscore
   } else if (test == "wald") {
