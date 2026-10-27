@@ -51,6 +51,7 @@ risk <- function(arm, beta0, effect, response, covdf, cform) {
 
   vcov <- bread %*% meat %*% t(bread)
   se <- sqrt(vcov[1, 1])
+  se_model <- sqrt(bread[1, 1] * summary(fit)$dispersion)
   est <- unname(stats::coef(fit)["arm"])
 
   # sample scale
@@ -58,6 +59,7 @@ risk <- function(arm, beta0, effect, response, covdf, cform) {
     fit = fit,
     est = est,
     se = se,
+    se_model = se_model,
     score_contrib = sres,
     bread = bread,
     meat = meat

@@ -165,7 +165,9 @@ rtrisk <- function(response, trt, covdf,
     )
   }
 
-  res0 <- list(est = fit0$est, se = fit0$se, stat = stat)
+  res0 <- list(
+    est = fit0$est, se = fit0$se, se_model = fit0$se_model, stat = stat
+  )
 
   if (cores == 1) {
     res1 <- apply(
