@@ -35,3 +35,7 @@
 #' @importFrom Rcpp evalCpp
 #' @useDynLib randinfer, .registration = TRUE
 "_PACKAGE"
+
+ignore_unused_imports <- function() {
+  rlang::abort
+}

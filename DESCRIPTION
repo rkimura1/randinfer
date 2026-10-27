@@ -13,6 +13,7 @@ Imports:
     survival,
     Rcpp,
     cli,
+    rlang,
     parallel,
     stats,
     utils
