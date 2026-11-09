@@ -10,7 +10,8 @@ rbci(
   range = NULL,
   ngrid = 501,
   conf_level = 0.95,
-  tol = 0.001
+  tol = 0.001,
+  warn_only = FALSE
 )
 }
 \arguments{
@@ -35,9 +36,7 @@ This option is available only for Wald-based inference.
 \item{range}{A numeric vector of length two specifying the lower and upper
 limits of the search range. This argument must be specified for
 \code{tech = "grid"} and \code{tech = "bisection"}, and the point estimate must
-lie strictly within \code{range}. An error is raised if the acceptance
-region reaches either boundary of the search range. For \code{tech = "grid"},
-an error is also raised if no grid points are in the acceptance region.}
+lie strictly within \code{range}.}
 
 \item{ngrid}{An integer specifying the number of grid points used when
 \code{tech = "grid"} (default is \code{501}).}
@@ -47,6 +46,10 @@ an error is also raised if no grid points are in the acceptance region.}
 
 \item{tol}{A positive numeric value specifying the convergence tolerance
 for the bisection method (default is \code{0.001}).}
+
+\item{warn_only}{If the acceptance region reaches a search boundary or no
+grid points are accepted, raise an error (\code{FALSE}, default) or warn and
+return \code{NA} for affected limits (\code{TRUE}). Ignored for \code{tech = "quantile"}.}
 }
 \value{
 An object of class \code{rbci} containing the point estimate,

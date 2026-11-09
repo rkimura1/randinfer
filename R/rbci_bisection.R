@@ -1,14 +1,23 @@
 #' @keywords internal
-rbci_bisection <- function(x, range, conf_level, tol = 0.001) {
+rbci_bisection <- function(x, range, conf_level,
+                           tol = 0.001, warn_only = FALSE) {
   alpha <- 1 - conf_level
   min_u_pval <- rbci_eval(x = x, beta0 = range[1])$u_pval
   max_l_pval <- rbci_eval(x = x, beta0 = range[2])$l_pval
 
-  if (min_u_pval > alpha / 2 || max_l_pval > alpha / 2) {
-    cli::cli_abort(c(
+  l_bound <- min_u_pval > alpha / 2
+  u_bound <- max_l_pval > alpha / 2
+
+  if (l_bound || u_bound) {
+    failure <- c(
       "The acceptance region reaches a boundary of the search range.",
       "i" = "Specify a wider `range`."
-    ))
+    )
+    if (warn_only) {
+      cli::cli_warn(failure)
+    } else {
+      cli::cli_abort(failure)
+    }
   }
 
   # Upper limit
@@ -17,7 +26,7 @@ rbci_bisection <- function(x, range, conf_level, tol = 0.001) {
   count <- 0
   trace <- list()
 
-  while (abs(u - l) >= tol) {
+  while (!u_bound && abs(u - l) >= tol) {
     mid <- (l + u) / 2
     count <- count + 1
 
@@ -40,7 +49,7 @@ rbci_bisection <- function(x, range, conf_level, tol = 0.001) {
     }
   }
 
-  upper <- u
+  upper <- if (u_bound) NA_real_ else u
   iter_upper <- count
   trace_upper <- trace
 
@@ -50,7 +59,7 @@ rbci_bisection <- function(x, range, conf_level, tol = 0.001) {
   count <- 0
   trace <- list()
 
-  while (abs(u - l) >= tol) {
+  while (!l_bound && abs(u - l) >= tol) {
     mid <- (l + u) / 2
     count <- count + 1
 
@@ -73,7 +82,7 @@ rbci_bisection <- function(x, range, conf_level, tol = 0.001) {
     }
   }
 
-  lower <- l
+  lower <- if (l_bound) NA_real_ else l
   iter_lower <- count
   trace_lower <- trace
 

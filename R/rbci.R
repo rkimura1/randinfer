@@ -24,15 +24,16 @@
 #' @param range A numeric vector of length two specifying the lower and upper
 #'   limits of the search range. This argument must be specified for
 #'   `tech = "grid"` and `tech = "bisection"`, and the point estimate must
-#'   lie strictly within `range`. An error is raised if the acceptance
-#'   region reaches either boundary of the search range. For `tech = "grid"`,
-#'   an error is also raised if no grid points are in the acceptance region.
+#'   lie strictly within `range`.
 #' @param ngrid An integer specifying the number of grid points used when
 #'   `tech = "grid"` (default is `501`).
 #' @param conf_level A numeric value specifying the confidence level
 #'   (default is `0.95`).
 #' @param tol A positive numeric value specifying the convergence tolerance
 #'   for the bisection method (default is `0.001`).
+#' @param warn_only If the acceptance region reaches a search boundary or no
+#'   grid points are accepted, raise an error (`FALSE`, default) or warn and
+#'   return `NA` for affected limits (`TRUE`). Ignored for `tech = "quantile"`.
 #'
 #' @return An object of class \code{rbci} containing the point estimate,
 #'   confidence limits, confidence level, test and search methods, and
@@ -78,7 +79,8 @@ rbci <- function(data,
                  tech = c("grid", "bisection", "quantile"),
                  range = NULL, ngrid = 501,
                  conf_level = 0.95,
-                 tol = 0.001) {
+                 tol = 0.001,
+                 warn_only = FALSE) {
   tech <- match.arg(tech)
   estimate <- data$res0$est
 
@@ -107,14 +109,16 @@ rbci <- function(data,
       x = data,
       range = range,
       ngrid = ngrid,
-      conf_level = conf_level
+      conf_level = conf_level,
+      warn_only = warn_only
     )
 
   } else if (tech == "bisection") {
     tmp <- rbci_bisection(x = data,
                           range = range,
                           conf_level = conf_level,
-                          tol = tol)
+                          tol = tol,
+                          warn_only = warn_only)
   } else if (tech == "quantile") {
     tmp <- rbci_quantile(x = data, conf_level = conf_level)
   } else {
@@ -129,6 +133,7 @@ rbci <- function(data,
     ci = tmp$ci,
     range = range,
     tol = tol,
+    warn_only = warn_only,
     tech = tech,
     test = data$config$test,
     search = tmp,
