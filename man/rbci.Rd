@@ -47,9 +47,9 @@ lie strictly within \code{range}.}
 \item{tol}{A positive numeric value specifying the convergence tolerance
 for the bisection method (default is \code{0.001}).}
 
-\item{warn_only}{If the acceptance region reaches a search boundary or no
-grid points are accepted, raise an error (\code{FALSE}, default) or warn and
-return \code{NA} for affected limits (\code{TRUE}). Ignored for \code{tech = "quantile"}.}
+\item{warn_only}{If \code{TRUE}, warn and return \code{NA} for confidence limits
+instead of stopping when the search fails. Defaults to \code{FALSE}.
+Ignored for \code{tech = "quantile"}.}
 }
 \value{
 An object of class \code{rbci} containing the point estimate,

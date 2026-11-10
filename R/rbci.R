@@ -31,9 +31,9 @@
 #'   (default is `0.95`).
 #' @param tol A positive numeric value specifying the convergence tolerance
 #'   for the bisection method (default is `0.001`).
-#' @param warn_only If the acceptance region reaches a search boundary or no
-#'   grid points are accepted, raise an error (`FALSE`, default) or warn and
-#'   return `NA` for affected limits (`TRUE`). Ignored for `tech = "quantile"`.
+#' @param warn_only If `TRUE`, warn and return `NA` for confidence limits
+#'   instead of stopping when the search fails. Defaults to `FALSE`.
+#'   Ignored for `tech = "quantile"`.
 #'
 #' @return An object of class \code{rbci} containing the point estimate,
 #'   confidence limits, confidence level, test and search methods, and
@@ -104,25 +104,41 @@ rbci <- function(data,
     }
   }
 
-  if (tech == "grid") {
-    tmp <- rbci_grid(
-      x = data,
-      range = range,
-      ngrid = ngrid,
-      conf_level = conf_level,
-      warn_only = warn_only
-    )
-
-  } else if (tech == "bisection") {
-    tmp <- rbci_bisection(x = data,
-                          range = range,
-                          conf_level = conf_level,
-                          tol = tol,
-                          warn_only = warn_only)
+  if (tech %in% c("grid", "bisection")) {
+    tmp <- tryCatch({
+      if (tech == "grid") {
+        tmp <- rbci_grid(
+          x = data,
+          range = range,
+          ngrid = ngrid,
+          conf_level = conf_level,
+          warn_only = warn_only
+        )
+      } else if (tech == "bisection") {
+        tmp <- rbci_bisection(
+          x = data,
+          range = range,
+          conf_level = conf_level,
+          tol = tol,
+          warn_only = warn_only
+        )
+      }
+    }, error = function(e) {
+      if (!warn_only) stop(e)
+      cli::cli_warn("CI search failed: {conditionMessage(e)}")
+      if (tech == "grid") {
+        grid <- seq(range[1], range[2], length.out = ngrid)
+        search <- list(grid = grid,
+                       stat = rep(NA_real_, length(grid)),
+                       pval = rep(NA_real_, length(grid)))
+      } else {
+        search <- list(iter_upper = NA_integer_, iter_lower = NA_integer_,
+                       trace_upper = list(), trace_lower = list())
+      }
+      c(list(ci = c(lower = NA_real_, upper = NA_real_)), search)
+    })
   } else if (tech == "quantile") {
     tmp <- rbci_quantile(x = data, conf_level = conf_level)
-  } else {
-    cli::cli_abort("Unsupported tech.")
   }
 
   out <- list(

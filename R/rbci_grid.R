@@ -6,9 +6,15 @@ rbci_grid <- function(x, range, ngrid, conf_level, warn_only = FALSE) {
 
   for (i in seq_along(grid)) {
     beta0 <- grid[i]
-    tmp <- rbci_eval(
-      x = x,
-      beta0 = beta0
+    tmp <- tryCatch(
+      rbci_eval(x = x, beta0 = beta0),
+      error = function(e) {
+        if (!warn_only) stop(e)
+        cli::cli_warn(
+          "CI search failed at beta0 = {beta0}: {conditionMessage(e)}"
+        )
+        list(stat = NA_real_, two_pval = NA_real_)
+      }
     )
 
     stat[i] <- tmp$stat
@@ -18,6 +24,11 @@ rbci_grid <- function(x, range, ngrid, conf_level, warn_only = FALSE) {
   alpha <- 1 - conf_level
   accept <- pval > alpha
   ci <- c(lower = NA_real_, upper = NA_real_)
+
+  if (warn_only && anyNA(pval)) {
+    return(list(ci = ci, grid = grid, stat = stat, pval = pval))
+  }
+
   failure <- NULL
 
   if (!any(accept)) {
