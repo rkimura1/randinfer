@@ -22,7 +22,7 @@ stat_rtrmst_str <- function(arm, beta0, input, config, tail) {
   if (config$test == "score") {
     stat <- fit$zscore
   } else if (config$test == "wald") {
-    stat <- (fit$est - beta0) / fit$se
+    stat <- (fit$est - beta0) / fit$se_robust
   } else if (config$test == "naive") {
     stat <- fit$est - beta0
   } else {

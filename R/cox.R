@@ -62,7 +62,7 @@ cox <- function(arm, beta0 = NULL, time, event, covdf, cform,
   meat <- crossprod(sres)
 
   vcov <- bread %*% meat %*% t(bread)
-  se <- sqrt(vcov[1, 1])
+  se_robust <- sqrt(vcov[1, 1])
   se_model <- sqrt(bread[1, 1])
   est <- unname(stats::coef(fit)["arm"])
 
@@ -70,7 +70,7 @@ cox <- function(arm, beta0 = NULL, time, event, covdf, cform,
   list(
     fit = fit,
     est = est,
-    se = se,
+    se_robust = se_robust,
     se_model = se_model,
     score_contrib = sres,
     bread = bread,

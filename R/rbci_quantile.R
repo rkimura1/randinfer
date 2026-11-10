@@ -15,8 +15,8 @@ rbci_quantile <- function(x, conf_level) {
   )
 
   ci <- c(
-    lower = x$res0$est - q * x$res0$se,
-    upper = x$res0$est + q * x$res0$se
+    lower = x$res0$est - q * x$res0$se_robust,
+    upper = x$res0$est + q * x$res0$se_robust
   )
 
   list(

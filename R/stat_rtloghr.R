@@ -14,7 +14,7 @@ stat_rtloghr <- function(arm, beta0, input, config) {
   if (config$test == "score") {
     robust_score(fit)$zscore
   } else if (config$test == "wald") {
-    (fit$est - beta0) / fit$se
+    (fit$est - beta0) / fit$se_robust
   } else if (config$test == "naive") {
     fit$est - beta0
   } else {

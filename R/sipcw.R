@@ -36,7 +36,7 @@ sipcw <- function(time, event, arm, beta0,
       )
 
       drmst[k] <- fit$est
-      vdrmst[k] <- fit$se**2
+      vdrmst[k] <- fit$se_robust**2
 
     } else {
       fit_nc <- ipcw(
@@ -75,11 +75,11 @@ sipcw <- function(time, event, arm, beta0,
 
     est <- sum(ws * drmst, na.rm = TRUE) / sumws
     var <- sum(ws^2 * vdrmst, na.rm = TRUE) / sumws^2
-    se <- sqrt(var)
+    se_robust <- sqrt(var)
 
     out <- list(
       est = est,
-      se = se,
+      se_robust = se_robust,
       sub_est = drmst,
       sub_se = sqrt(vdrmst),
       ws = ws,

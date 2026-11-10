@@ -153,7 +153,7 @@ rtrisk <- function(response, trt, covdf,
     stat <- robust_score(fit0_nc)$zscore
 
   } else if (test == "wald") {
-    stat <- (fit0$est - beta0) / fit0$se
+    stat <- (fit0$est - beta0) / fit0$se_robust
 
   } else if (test == "naive") {
     stat <- fit0$est - beta0
@@ -166,7 +166,10 @@ rtrisk <- function(response, trt, covdf,
   }
 
   res0 <- list(
-    est = fit0$est, se = fit0$se, se_model = fit0$se_model, stat = stat
+    est = fit0$est,
+    se_robust = fit0$se_robust,
+    se_model = fit0$se_model,
+    stat = stat
   )
 
   if (cores == 1) {

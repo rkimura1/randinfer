@@ -138,15 +138,15 @@ ipcw <- function(time, event, arm, beta0 = NULL, covdf = NULL,
   est <- unname(stats::coef(fit)["arm"])
 
   if (is.na(est)) {
-    se <- NA_real_
+    se_robust <- NA_real_
   } else {
-    se <- sqrt(vcov[1, 1])
+    se_robust <- sqrt(vcov[1, 1])
   }
 
   list(
     fit = fit,
     est = est,
-    se = se,
+    se_robust = se_robust,
     ghat = ghat,
     weight = weight,
     fitg = fitg,
