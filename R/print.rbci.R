@@ -70,5 +70,19 @@ print.rbci <- function(x, digits = 3, ...) {
   cat(sprintf(" Confidence level: %.2f\n", x$conf_level))
   cat(tech_info)
 
+  if (x$tech == "grid" && length(x$conf_set) > 1) {
+    components <- x$conf_set
+    if (is.list(components)) {
+      components <- do.call(rbind, components)
+    }
+    intervals <- sprintf(
+      "[%.*f, %.*f]",
+      digits, components[, "lower"],
+      digits, components[, "upper"]
+    )
+    cat(" Confidence set (disconnected): ",
+        paste(intervals, collapse = " U "), "\n", sep = "")
+  }
+
   invisible(x)
 }

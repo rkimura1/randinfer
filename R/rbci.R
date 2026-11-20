@@ -38,6 +38,9 @@
 #' @return An object of class \code{rbci} containing the point estimate,
 #'   confidence limits, confidence level, test and search methods, and
 #'   information from the confidence interval search.
+#'   For `tech = "grid"`, `conf_set` is a list of `lower` and `upper`
+#'   endpoint pairs, one per run of consecutive accepted grid points.
+#'   For other methods, `conf_set` is `NULL`.
 #'
 #' @references
 #' Luo X, Dasgupta T, Xie M, and Liu RY (2021).
@@ -126,16 +129,20 @@ rbci <- function(data,
     }, error = function(e) {
       if (!warn_only) stop(e)
       cli::cli_warn("CI search failed: {conditionMessage(e)}")
+      ci <- c(lower = NA_real_, upper = NA_real_)
+
       if (tech == "grid") {
         grid <- seq(range[1], range[2], length.out = ngrid)
         search <- list(grid = grid,
                        stat = rep(NA_real_, length(grid)),
-                       pval = rep(NA_real_, length(grid)))
+                       pval = rep(NA_real_, length(grid)),
+                       conf_set = list(ci))
       } else {
         search <- list(iter_upper = NA_integer_, iter_lower = NA_integer_,
                        trace_upper = list(), trace_lower = list())
       }
-      c(list(ci = c(lower = NA_real_, upper = NA_real_)), search)
+
+      c(list(ci = ci), search)
     })
   } else if (tech == "quantile") {
     tmp <- rbci_quantile(x = data, conf_level = conf_level)
@@ -147,6 +154,7 @@ rbci <- function(data,
     m = data$config$m,
     estimate = estimate,
     ci = tmp$ci,
+    conf_set = tmp$conf_set,
     range = range,
     tol = tol,
     warn_only = warn_only,
@@ -155,6 +163,12 @@ rbci <- function(data,
     search = tmp,
     call = match.call()
   )
+
+  if (length(out$conf_set) > 1) {
+    cli::cli_warn(c(
+      "The grid-based confidence set is disconnected."
+    ))
+  }
 
   class(out) <- "rbci"
   out

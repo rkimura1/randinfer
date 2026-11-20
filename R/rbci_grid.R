@@ -26,7 +26,9 @@ rbci_grid <- function(x, range, ngrid, conf_level, warn_only = FALSE) {
   ci <- c(lower = NA_real_, upper = NA_real_)
 
   if (warn_only && anyNA(pval)) {
-    return(list(ci = ci, grid = grid, stat = stat, pval = pval))
+    return(
+      list(ci = ci, conf_set = list(ci), grid = grid, stat = stat, pval = pval)
+    )
   }
 
   failure <- NULL
@@ -60,8 +62,22 @@ rbci_grid <- function(x, range, ngrid, conf_level, warn_only = FALSE) {
     }
   }
 
+  conf_set <- list()
+  runs <- rle(accept)
+  run_start <- 1
+  for (i in seq_along(runs$lengths)) {
+    run_end <- run_start + runs$lengths[i] - 1
+    if (isTRUE(runs$values[i])) {
+      conf_set[[length(conf_set) + 1]] <- c(
+        lower = grid[run_start], upper = grid[run_end]
+      )
+    }
+    run_start <- run_end + 1
+  }
+
   list(
     ci = ci,
+    conf_set = if (anyNA(pval)) list(ci) else conf_set,
     grid = grid,
     stat = stat,
     pval = pval

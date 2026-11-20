@@ -55,6 +55,9 @@ Ignored for \code{tech = "quantile"}.}
 An object of class \code{rbci} containing the point estimate,
 confidence limits, confidence level, test and search methods, and
 information from the confidence interval search.
+For \code{tech = "grid"}, \code{conf_set} is a list of \code{lower} and \code{upper}
+endpoint pairs, one per run of consecutive accepted grid points.
+For other methods, \code{conf_set} is \code{NULL}.
 }
 \description{
 This function constructs confidence intervals by inverting randomization
