@@ -54,15 +54,22 @@ print.rtrmst_str <- function(x, digits = 3, ...) {
     " Case (arm 0, arm 1):\n",
     "  0 = The largest observed time is greater than or equal to tau\n",
     "  1 = The largest observed time is censored before tau, ",
-    "with at least one observed event.\n",
+    "with at least one event\n",
     "  2 = All observations censored before tau\n",
     "  3 = The largest observed time is an event before tau\n",
     "  4 = No subjects in the arm\n"
   )
 
   ## analysis-specific information
+  method_txt <- if (identical(x$config$method, "km")) {
+    "Kaplan-Meier integration"
+  } else {
+    "IPCW regression"
+  }
+
   analysis_txt <- paste0(
     "Stratified pooled dRMST\n",
+    " Estimation method: ", method_txt, "\n",
     sprintf(" Truncation time (tau): %.1f\n", x$config$tau),
     " Weighting method: ", w_txt
   )

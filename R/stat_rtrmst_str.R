@@ -1,6 +1,6 @@
 #' @keywords internal
 stat_rtrmst_str <- function(arm, beta0, input, config, tail) {
-  fit <- sipcw(
+  fit <- rmst_str(
     arm = arm,
     time = input$time,
     event = input$event,
@@ -10,7 +10,8 @@ stat_rtrmst_str <- function(arm, beta0, input, config, tail) {
     tau = config$tau,
     weight = config$weight,
     tail = tail,
-    timefix = config$timefix
+    timefix = config$timefix,
+    method = config$method
   )
 
   if (all(fit$nlos > 0)) {
@@ -22,7 +23,7 @@ stat_rtrmst_str <- function(arm, beta0, input, config, tail) {
   if (config$test == "score") {
     stat <- fit$zscore
   } else if (config$test == "wald") {
-    stat <- (fit$est - beta0) / fit$se_robust
+    stat <- (fit$est - beta0) / fit$se
   } else if (config$test == "naive") {
     stat <- fit$est - beta0
   } else {

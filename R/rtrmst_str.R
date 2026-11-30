@@ -7,6 +7,14 @@
 #' using the specified weighting method.
 #'
 #' @inheritParams rtrmst
+#' @param method A character string specifying the method used to estimate
+#'   the stratum-specific dRMST. Options include:
+#'   * `"ipcw"`: IPCW regression with an identity link based on
+#'     Tian et al. (2014), with the censoring distribution estimated
+#'     separately within each treatment arm (default).
+#'   * `"km"`: direct integration of the Kaplan--Meier estimator from 0 to `tau`
+#'     in each treatment arm, with the Greenwood-type variance estimator.
+#'     Only `test = "wald"` and `test = "naive"` are available.
 #' @param weight A character string specifying the weighting method used to
 #'   combine stratum-specific dRMST estimates. Options include:
 #'   * `"n"`: stratum-size weights (default).
@@ -77,6 +85,7 @@
 rtrmst_str <- function(time, event, trt, covdf,
                        tau,
                        rform = NULL, sform,
+                       method = c("ipcw", "km"),
                        weight = c("n", "invvar", "equal", "mh"),
                        rand = c(
                          "simple", "permutation", "strblock", "minimization"
@@ -98,12 +107,20 @@ rtrmst_str <- function(time, event, trt, covdf,
                        trtmat = NULL,
                        seed = 123,
                        cores = 1) {
+  method <- match.arg(method)
   weight <- match.arg(weight)
   rand <- match.arg(rand)
   test <- match.arg(test)
   alternative <- match.arg(alternative)
   tail_obs <- check_tail_args(tail_obs, "tail_obs")
   tail_rerand <- check_tail_args(tail_rerand, "tail_rerand")
+
+  if (method == "km" && test == "score") {
+    cli::cli_abort(c(
+      "`test = \"score\"` is not available for `method = \"km\"`.",
+      "i" = "Use `test = \"wald\"` or `test = \"naive\"`."
+    ))
+  }
 
   check_missing(trt = trt, trtmat = trtmat)
 
@@ -178,6 +195,7 @@ rtrmst_str <- function(time, event, trt, covdf,
     bsize = if (!is.null(bsize)) bsize else NA_real_,
     rform = rform,
     sform = sform,
+    method = method,
     tau = tau,
     weight = weight,
     tail_obs = tail_obs,
@@ -204,10 +222,10 @@ rtrmst_str <- function(time, event, trt, covdf,
 
   trtmat <- trtmat[ccflag, , drop = FALSE]
 
-  fit0 <- sipcw(
+  fit0 <- rmst_str(
     time = ccdata$time, event = ccdata$event, arm = ccdata$trt,
     beta0 = NULL, strata = strata, ns = nstrata, tau = tau, weight = weight,
-    tail = tail_obs, timefix = timefix
+    tail = tail_obs, timefix = timefix, method = method
   )
 
   case_obs <- fit0$case
@@ -225,6 +243,18 @@ rtrmst_str <- function(time, event, trt, covdf,
       "i" = paste(
         "Consider using a smaller `tau`, specifying `tail_obs`,",
         "or changing the stratum definitions."
+      )
+    ))
+  }
+  if (method == "km" && tail_obs["case1"] == "none" && any(case_obs == 1)) {
+    cli::cli_abort(c(
+      paste(
+        "The largest observed time in an arm is censored before `tau`",
+        "in at least one stratum."
+      ),
+      "i" = paste(
+        "Consider using a smaller `tau`, specifying `tail_obs`,",
+        "or using `method = \"ipcw\"`."
       )
     ))
   }
@@ -260,14 +290,14 @@ rtrmst_str <- function(time, event, trt, covdf,
   }
 
   if (test == "score") {
-    fit0_nc <- sipcw(
+    fit0_nc <- rmst_str(
       time = ccdata$time, event = ccdata$event, arm = ccdata$trt,
       beta0 = beta0, strata = strata, ns = nstrata, tau = tau, weight = weight,
-      tail = tail_obs, timefix = timefix
+      tail = tail_obs, timefix = timefix, method = method
     )
     stat <- fit0_nc$zscore
   } else if (test == "wald") {
-    stat <- (fit0$est - beta0) / fit0$se_robust
+    stat <- (fit0$est - beta0) / fit0$se
   } else if (test == "naive") {
     stat <- fit0$est - beta0
   }
@@ -278,7 +308,12 @@ rtrmst_str <- function(time, event, trt, covdf,
     )
   }
 
-  res0 <- list(est = fit0$est, se_robust = fit0$se_robust, stat = stat)
+  res0 <- list(
+    est = fit0$est,
+    se_robust = if (method == "ipcw") fit0$se else NA_real_,
+    se_greenwood = if (method == "km") fit0$se else NA_real_,
+    stat = stat
+  )
 
   if (cores == 1) {
     res1 <- apply(

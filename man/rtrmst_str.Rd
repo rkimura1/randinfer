@@ -13,6 +13,7 @@ rtrmst_str(
   tau,
   rform = NULL,
   sform,
+  method = c("ipcw", "km"),
   weight = c("n", "invvar", "equal", "mh"),
   rand = c("simple", "permutation", "strblock", "minimization"),
   p = NULL,
@@ -61,6 +62,17 @@ Interaction terms are not supported.}
 for the stratified analysis. Strata are formed by combinations of the
 variables specified in \code{sform} (e.g., \code{~ c1 + c2}).
 Interaction terms and \code{~ 1} are not supported.}
+
+\item{method}{A character string specifying the method used to estimate
+the stratum-specific dRMST. Options include:
+\itemize{
+\item \code{"ipcw"}: IPCW regression with an identity link based on
+Tian et al. (2014), with the censoring distribution estimated
+separately within each treatment arm (default).
+\item \code{"km"}: direct integration of the Kaplan--Meier estimator from 0 to \code{tau}
+in each treatment arm, with the Greenwood-type variance estimator.
+Only \code{test = "wald"} and \code{test = "naive"} are available.
+}}
 
 \item{weight}{A character string specifying the weighting method used to
 combine stratum-specific dRMST estimates. Options include:
