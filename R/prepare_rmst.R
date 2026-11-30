@@ -69,7 +69,7 @@ prepare_rmst <- function(time, event, arm, tau, tail, timefix) {
     tmp_time[i] <- tau
   }
   if (tail0 == "switch_to_event") {
-    i <- which(time == t0max & arm == 0 & event == 0)[1]
+    i <- which(time == t0max & arm == 0 & event == 0)
     tmp_event[i] <- 1
   }
   if (tail1 == "extend_to_tau") {
@@ -77,7 +77,7 @@ prepare_rmst <- function(time, event, arm, tau, tail, timefix) {
     tmp_time[i] <- tau
   }
   if (tail1 == "switch_to_event") {
-    i <- which(time == t1max & arm == 1 & event == 0)[1]
+    i <- which(time == t1max & arm == 1 & event == 0)
     tmp_event[i] <- 1
   }
 
