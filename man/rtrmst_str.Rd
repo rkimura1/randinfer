@@ -160,7 +160,8 @@ analysis configuration, and input data.
 \description{
 This function performs randomization tests for the pooled dRMST across
 strata in randomized controlled trials.
-Stratum-specific dRMSTs are estimated and combined
+Stratum-specific dRMSTs are estimated by IPCW regression or by direct
+integration of the Kaplan--Meier curve, and combined
 using the specified weighting method.
 }
 \details{
@@ -203,8 +204,8 @@ If \code{trtmat} is supplied, it must include all subjects.
 data(ex_surv)
 covdf <- ex_surv[, c("c1", "c2", "c3")]
 
-# Randomization test for pooled dRMST.
-fit <- rtrmst_str(
+# Randomization test for pooled dRMST (IPCW regression).
+fit_ipcw <- rtrmst_str(
   time = ex_surv$time,
   event = ex_surv$event,
   trt = ex_surv$trt,
@@ -212,12 +213,31 @@ fit <- rtrmst_str(
   tau = 12,
   rform = ~ c1 + c2 + c3,
   sform = ~ c1 + c2,
+  method = "ipcw",
   weight = "n",
   rand = "minimization",
   p = 0.7,
   m = 100,
   test = "wald"
 )
-print(fit)
+print(fit_ipcw)
+
+# Randomization test for pooled dRMST (Kaplan--Meier integration).
+fit_km <- rtrmst_str(
+  time = ex_surv$time,
+  event = ex_surv$event,
+  trt = ex_surv$trt,
+  covdf = covdf,
+  tau = 12,
+  rform = ~ c1 + c2 + c3,
+  sform = ~ c1 + c2,
+  method = "km",
+  weight = "n",
+  rand = "minimization",
+  p = 0.7,
+  m = 100,
+  test = "wald"
+)
+print(fit_km)
 
 }
