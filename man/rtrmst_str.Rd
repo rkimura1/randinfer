@@ -13,6 +13,7 @@ rtrmst_str(
   tau,
   rform = NULL,
   sform,
+  method = c("ipcw", "km"),
   weight = c("n", "invvar", "equal", "mh"),
   rand = c("simple", "permutation", "strblock", "minimization"),
   p = NULL,
@@ -61,6 +62,17 @@ Interaction terms are not supported.}
 for the stratified analysis. Strata are formed by combinations of the
 variables specified in \code{sform} (e.g., \code{~ c1 + c2}).
 Interaction terms and \code{~ 1} are not supported.}
+
+\item{method}{A character string specifying the method used to estimate
+the stratum-specific dRMST. Options include:
+\itemize{
+\item \code{"ipcw"}: IPCW regression with an identity link based on
+Tian et al. (2014), with the censoring distribution estimated
+separately within each treatment arm (default).
+\item \code{"km"}: direct integration of the Kaplan--Meier estimator from 0 to \code{tau}
+in each treatment arm, with the Greenwood-type variance estimator.
+Only \code{test = "wald"} and \code{test = "naive"} are available.
+}}
 
 \item{weight}{A character string specifying the weighting method used to
 combine stratum-specific dRMST estimates. Options include:
@@ -148,7 +160,8 @@ analysis configuration, and input data.
 \description{
 This function performs randomization tests for the pooled dRMST across
 strata in randomized controlled trials.
-Stratum-specific dRMSTs are estimated and combined
+Stratum-specific dRMSTs are estimated by IPCW regression or by direct
+integration of the Kaplan--Meier curve, and combined
 using the specified weighting method.
 }
 \details{
@@ -191,8 +204,8 @@ If \code{trtmat} is supplied, it must include all subjects.
 data(ex_surv)
 covdf <- ex_surv[, c("c1", "c2", "c3")]
 
-# Randomization test for pooled dRMST.
-fit <- rtrmst_str(
+# Randomization test for pooled dRMST (IPCW regression).
+fit_ipcw <- rtrmst_str(
   time = ex_surv$time,
   event = ex_surv$event,
   trt = ex_surv$trt,
@@ -200,12 +213,31 @@ fit <- rtrmst_str(
   tau = 12,
   rform = ~ c1 + c2 + c3,
   sform = ~ c1 + c2,
+  method = "ipcw",
   weight = "n",
   rand = "minimization",
   p = 0.7,
   m = 100,
   test = "wald"
 )
-print(fit)
+print(fit_ipcw)
+
+# Randomization test for pooled dRMST (Kaplan--Meier integration).
+fit_km <- rtrmst_str(
+  time = ex_surv$time,
+  event = ex_surv$event,
+  trt = ex_surv$trt,
+  covdf = covdf,
+  tau = 12,
+  rform = ~ c1 + c2 + c3,
+  sform = ~ c1 + c2,
+  method = "km",
+  weight = "n",
+  rand = "minimization",
+  p = 0.7,
+  m = 100,
+  test = "wald"
+)
+print(fit_km)
 
 }

@@ -188,7 +188,7 @@ If \code{trtmat} is supplied, it must include all subjects.
 data(ex_surv)
 covdf <- ex_surv[, c("c1", "c2", "c3")]
 
-# Randomization test for dRMST.
+# Randomization test for IPCW-based dRMST.
 fit <- rtrmst(
   time = ex_surv$time,
   event = ex_surv$event,

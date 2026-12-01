@@ -25,37 +25,43 @@ knitr::opts_chunk$set(
 It provides randomization tests, including non-inferiority tests, and constructs randomization-based confidence intervals.
 It supports simple randomization, permutation of the observed treatment assignments, stratified permuted block randomization, and Pocock--Simon minimization [@pocock1975].
 `psrand()` provides a fast C++ implementation of Pocock--Simon minimization.
+It assigns each subject to the arm that minimizes the imbalance with probability `p`.
+Optionally, when the difference in group sizes reaches `maxdiff`, the subject is assigned to the smaller arm with probability `pmaxdiff`.
+The same arguments are available in the randomization test functions with `rand = "minimization"`.
 
-Currently, simple randomization, stratified permuted block randomization, and minimization target a 1:1 allocation ratio, whereas permutation preserves the observed group sizes.
+Currently, all randomization methods except permutation target a 1:1 allocation ratio.
 For unsupported randomization methods, users can supply externally generated treatment assignments through the `trtmat` argument.
 
 The main functions for randomization tests are:
 
 | Function | Effect measure | Estimation method |
-|------------------------|------------------------|------------------------|
+|----|----|----|
 | `rtrmst()` (`effect = "dRMST"`) | dRMST | IPCW regression with an identity link [@tian2014] |
 | `rtrmst()` (`effect = "log-rRMST"`) | log-rRMST | IPCW regression with a log link [@tian2014] |
-| `rtrmst_str()` | pooled dRMST | IPCW regression by stratum |
+| `rtrmst_str()` | pooled dRMST | IPCW regression or KM integration by stratum |
 | `rtloghr()` | log-HR | Cox regression |
 | `rtrisk()` (`effect = "RD"`) | RD | modified least-squares regression [@cheung2007] |
 | `rtrisk()` (`effect = "log-RR"`) | log-RR | modified Poisson regression [@zou2004] |
 | `rtrisk()` (`effect = "log-OR"`) | log-OR | logistic regression |
 
-Abbreviations: dRMST, difference in restricted mean survival time; log-rRMST, log ratio of restricted mean survival times; IPCW, inverse probability of censoring weighting; RD, risk difference; log-HR, log hazard ratio; log-RR, log risk ratio; log-OR, log odds ratio.
+Abbreviations: dRMST, difference in restricted mean survival time; log-rRMST, log ratio of restricted mean survival times; IPCW, inverse probability of censoring weighting; KM, Kaplan--Meier; RD, risk difference; log-HR, log hazard ratio; log-RR, log risk ratio; log-OR, log odds ratio.
 
-For `rtrmst()`, IPCW weights are based on Kaplan--Meier estimates of the censoring distribution, either by treatment arm (`by_arm = TRUE`, default) or pooled across arms (`by_arm = FALSE`).
-Currently, `rtrmst_str()` estimates the censoring distribution separately for each stratum and arm.
+For `rtrmst()`, IPCW weights are based on KM estimates of the censoring distribution, either by treatment arm (`by_arm = TRUE`, default) or pooled across arms (`by_arm = FALSE`).
+Currently, `rtrmst_str()` with `method = "ipcw"` estimates the censoring distribution separately for each stratum and arm.
 
 For RMST-specific considerations, including estimability and tail handling, see the [RMST analysis](rmst.html) vignette.
 
-For `rtloghr()`, tied event times in Cox regression are handled using the Efron method by default. The Breslow method can be selected using `ties = "breslow"`.
+For `rtloghr()`, tied event times in Cox regression are handled using the Efron method by default.
+The Breslow method can be selected using `ties = "breslow"`.
 
 # Randomization tests
 
 ## Test statistics
 
 For `rtrmst()`, `rtloghr()`, and `rtrisk()`, let $\beta$ denote the regression coefficient for the treatment indicator.
-Depending on the function, $\beta$ represents the dRMST or log-rRMST in `rtrmst()`, the log-HR in `rtloghr()`, and the RD, log-RR, or log-OR in `rtrisk()`. In addition, `rtrmst_str()` supports pooled dRMST analysis. See the [Pooled RMST analysis](rmst.html#pooled-rmst-analysis) section for details.
+Depending on the function, $\beta$ represents the dRMST or log-rRMST in `rtrmst()`, the log-HR in `rtloghr()`, and the RD, log-RR, or log-OR in `rtrisk()`.
+In addition, `rtrmst_str()` supports pooled dRMST analysis.
+See the [Pooled RMST analysis](rmst.html#pooled-rmst-analysis) section for details.
 
 Consider the null hypothesis
 
@@ -69,7 +75,7 @@ Three test statistics are available through the `test` argument:
 - `"wald"`: a Wald statistic.
 - `"score"`: a score statistic evaluated under the null hypothesis.
 
-For the Wald and score statistics, variances are estimated using sandwich variance estimators.
+For the Wald and score statistics, variances are estimated using sandwich variance estimators, except for `rtrmst_str()` with `method = "km"`, which uses the Greenwood-type variance (see [KM integration](rmst.html#km-integration)).
 
 The naive and Wald statistics are
 
@@ -175,11 +181,10 @@ If any test statistic in the randomization distribution is `NA` or `NaN`, the ra
 
 ## Missing data
 
-Missing values are not allowed in `trt`, `trtmat`, or randomization factors used to generate treatment assignments internally.
-Subjects with missing outcomes or analysis covariates are excluded from the calculation of test statistics.
+Missing values are not allowed in `trt`, `trtmat`, or randomization adjustment factors used to generate treatment assignments internally.
+Subjects with missing outcomes or analysis covariates (variables in `cform`, or `sform` for `rtrmst_str()`) are excluded from the calculation of test statistics.
 
-However, treatment assignments used to construct the randomization distribution are generated for all subjects supplied to the function, including those excluded from the
-analysis, to preserve the original randomization procedure.
+However, treatment assignments used to construct the randomization distribution are generated for all subjects supplied to the function, including those excluded from the analysis, to preserve the original randomization procedure.
 If `trtmat` is supplied, it must include all subjects before exclusion.
 
 # Randomization-based confidence intervals
@@ -188,6 +193,7 @@ If `trtmat` is supplied, it must include all subjects before exclusion.
 
 Grid search and bisection obtain confidence intervals by numerically inverting the randomization test over candidate values of $\beta_0$.
 The bisection approach follows @luo2021.
+The confidence intervals obtained with `test = "score"` and their performance under stratified permuted block randomization and minimization are described in @kimura2027.
 
 For Wald-based inference, `rbci()` also provides a direct construction based on a quantile of the randomization distribution, following an approach similar to that of @ditzhaus2023.
 
@@ -231,7 +237,7 @@ For faster vignette building, the examples below use `m = 100` (the default is `
 
 ## Survival outcome
 
-In `ex_surv`, the observed treatment assignment was generated using Pocock--Simon minimization with `c1`, `c2`, and `c3` as randomization factors and `p = 0.7`.
+In `ex_surv`, the observed treatment assignment was generated using Pocock--Simon minimization with `c1`, `c2`, and `c3` as randomization adjustment factors and `p = 0.7`.
 The randomization distribution is therefore generated using the same randomization procedure and settings.
 
 ```{r fig.alt=c("Kaplan-Meier plot"), message=FALSE, out.width="75%", dpi=300, fig.width=6.5, fig.height=5}
@@ -276,11 +282,12 @@ fit_hr <- rtloghr(
 print(fit_hr)
 ```
 
-Here, `rform` specifies the randomization factors, while `cform` specifies adjustment covariates, excluding treatment.
-For `rtloghr()`, `cform` can also include `strata()` terms for stratification, as in `survival::coxph()`.
+Here, `rform` specifies the randomization adjustment factors, while `cform` specifies the covariates included in the regression model in addition to treatment, which is added automatically.
 Variables in both formulas refer to columns in `covdf`.
 Interaction terms are not supported in `rform`.
 The `cform` argument supports covariate transformations and interaction terms.
+For `rtloghr()`, `cform` can also include `strata()` terms for stratification, as in `survival::coxph()`.
+In this example, the Cox model includes treatment, `c1`, `c2`, and `c3` as explanatory variables.
 
 ```{r}
 # Randomization-based confidence interval
@@ -291,11 +298,11 @@ rbci(
 )
 ```
 
-The `range` argument specifies the search interval for grid search and the
-initial interval for bisection. The point estimate must lie strictly within
-`range`.
+The `range` argument specifies the search interval for grid search and the initial interval for bisection.
+The point estimate must lie strictly within `range`.
 
 The following example performs a non-inferiority test with a margin of HR = 1.3.
+
 ```{r}
 # Non-inferiority test for log-HR
 fit_hr_ni <- rtloghr(
@@ -317,16 +324,13 @@ print(fit_hr_ni)
 
 The corresponding hypotheses are
 
-$$
-H_0: \beta \geq \log(1.3)
-\quad \text{vs.} \quad
-H_1: \beta < \log(1.3).
-$$
+$$H_0: \beta \geq \log(1.3) \quad \text{vs.} \quad H_1: \beta < \log(1.3).$$
+
 Here, `beta0 = log(1.3)` specifies the non-inferiority margin, and `alternative = "less"` specifies the one-sided alternative in the direction of a smaller log-HR.
 
 ## Binary outcome
 
-In `ex_bin`, the observed treatment assignment was generated using stratified permuted block randomization with `c1`, `c2`, and `c3` as randomization stratification factors and `bsize = 2`.
+In `ex_bin`, the observed treatment assignment was generated using stratified permuted block randomization with `c1`, `c2`, and `c3` as randomization adjustment factors and `bsize = 2` (actual block size is 4).
 The randomization distribution is therefore generated using the same randomization procedure and settings.
 
 The following example performs a randomization test for log risk ratio.
