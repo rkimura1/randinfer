@@ -109,7 +109,7 @@ rtloghr <- function(time, event, trt, covdf,
   }
 
   config <- list(
-    rand = rand,
+    rand = if (is.null(trtmat)) rand else "trtmat",
     p = if (!is.null(p)) p else NA_real_,
     maxdiff = if (!is.null(maxdiff)) maxdiff else NA_real_,
     pmaxdiff = if (!is.null(pmaxdiff)) pmaxdiff else NA_real_,

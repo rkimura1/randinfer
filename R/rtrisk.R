@@ -105,7 +105,7 @@ rtrisk <- function(response, trt, covdf,
 
   config <- list(
     effect = effect,
-    rand = rand,
+    rand = if (is.null(trtmat)) rand else "trtmat",
     p = if (!is.null(p)) p else NA_real_,
     maxdiff = if (!is.null(maxdiff)) maxdiff else NA_real_,
     pmaxdiff = if (!is.null(pmaxdiff)) pmaxdiff else NA_real_,

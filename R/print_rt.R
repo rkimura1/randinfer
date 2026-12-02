@@ -36,16 +36,18 @@ print_rt <- function(x, digits = 3, analysis, extra_txt = NULL) {
     method_txt <- "Naive randomization test"
   }
 
-  ## randomization method
+  ## randomization procedure
   if (x$config$rand == "simple") {
     rand_txt <- "Simple 1:1"
   } else if (x$config$rand == "permutation") {
     rand_txt <- "Permutation"
   } else if (x$config$rand == "strblock") {
     rand_txt <- sprintf(
-      "Stratified block (block size = %d)",
-      x$config$bsize * 2
+      "Stratified block (block size = %s)",
+      paste(x$config$bsize * 2, collapse = ", ")
     )
+  } else if (x$config$rand == "trtmat") {
+    rand_txt <- "User-supplied (trtmat)"
   } else if (x$config$rand == "minimization") {
     if (is.na(x$config$maxdiff)) {
       rand_txt <- sprintf(
@@ -133,7 +135,7 @@ print_rt <- function(x, digits = 3, analysis, extra_txt = NULL) {
 
   if (x$config$rand %in% c("strblock", "minimization")) {
     cat(
-      " Randomization factors:",
+      " Randomization adjustment factors:",
       paste(deparse(x$config$rform), collapse = " "),
       "\n"
     )
