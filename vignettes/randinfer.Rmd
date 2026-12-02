@@ -23,14 +23,10 @@ knitr::opts_chunk$set(
 
 `randinfer` is an R package for randomization-based inference in two-arm randomized controlled trials.
 It provides randomization tests, including non-inferiority tests, and constructs randomization-based confidence intervals.
-It supports simple randomization, permutation of the observed treatment assignments, stratified permuted block randomization, and Pocock--Simon minimization [@pocock1975].
-`psrand()` provides a fast C++ implementation of Pocock--Simon minimization.
-It assigns each subject to the arm that minimizes the imbalance with probability `p`.
-Optionally, when the difference in group sizes reaches `maxdiff`, the subject is assigned to the smaller arm with probability `pmaxdiff`.
-The same arguments are available in the randomization test functions with `rand = "minimization"`.
 
-Currently, all randomization methods except permutation target a 1:1 allocation ratio.
-For unsupported randomization methods, users can supply externally generated treatment assignments through the `trtmat` argument.
+`randinfer` supports, through the `rand` argument, simple randomization, permutation of the observed treatment assignments, stratified permuted block randomization, and Pocock--Simon minimization [@pocock1975]; for other procedures, treatment assignments can be supplied through `trtmat`.
+Currently, all randomization procedures except permutation target a 1:1 allocation ratio.
+See the [Randomization procedures](rand.html) vignette for details.
 
 The main functions for randomization tests are:
 
@@ -117,7 +113,7 @@ U_{\beta,\mathrm{obs}}(\beta_0)
 
 ## Randomization distribution
 
-The randomization distribution is constructed by repeatedly generating treatment assignments according to the randomization procedure specified by `rand`.
+The randomization distribution is constructed by repeatedly generating treatment assignments according to the randomization procedure specified by `rand` (see [Randomization procedures](#randomization-procedures)).
 Alternatively, a user-supplied matrix of treatment assignments can be provided through `trtmat`.
 The randomization procedure and its associated settings should correspond to those used to generate the observed treatment assignment passed through `trt`.
 
@@ -182,10 +178,10 @@ If any test statistic in the randomization distribution is `NA` or `NaN`, the ra
 ## Missing data
 
 Missing values are not allowed in `trt`, `trtmat`, or randomization adjustment factors used to generate treatment assignments internally.
-Subjects with missing outcomes or analysis covariates (variables in `cform`, or `sform` for `rtrmst_str()`) are excluded from the calculation of test statistics.
+Participants with missing outcomes or analysis covariates (variables in `cform`, or `sform` for `rtrmst_str()`) are excluded from the calculation of test statistics.
 
-However, treatment assignments used to construct the randomization distribution are generated for all subjects supplied to the function, including those excluded from the analysis, to preserve the original randomization procedure.
-If `trtmat` is supplied, it must include all subjects before exclusion.
+However, treatment assignments used to construct the randomization distribution are generated for all participants supplied to the function, including those excluded from the analysis, to preserve the original randomization procedure.
+If `trtmat` is supplied, it must include all participants before exclusion.
 
 # Randomization-based confidence intervals
 
