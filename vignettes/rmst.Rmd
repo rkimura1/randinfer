@@ -141,7 +141,7 @@ To characterize these situations, the following five cases are distinguished for
 | 1 | The largest observed time is censored before $\tau$, with at least one observed event. | Yes | No |
 | 2 | All observations are censored before $\tau$. | No | No |
 | 3 | The largest observed time is an event before $\tau$. | Yes | Yes |
-| 4 | No subjects are assigned to the arm. | No | No |
+| 4 | No participants are assigned to the arm. | No | No |
 
 RMST can be made estimable by specifying one of the *tail-handling* methods described in the next section, in case 1 for KM integration and in case 2 for both IPCW regression and KM integration.
 
@@ -154,7 +154,7 @@ When the RMST of an arm cannot be estimated, even after the specified tail handl
 
 ## Tail handling
 
-To address potential non-estimability of RMST, two tail-handling methods adapted from Horiguchi and Uno [@horiguchi2020] are available:
+To address potential non-estimability of RMST, two tail-handling methods adapted from @horiguchi2020 are available:
 
 - `"extend_to_tau"` extends the last censored observation to $\tau$;
 - `"switch_to_event"` changes the last censored observation to an event.
