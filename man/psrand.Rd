@@ -49,23 +49,38 @@ The imbalance is calculated based on the marginal imbalance
 of each randomization stratification factor.
 }
 \examples{
-set.seed(123)
-n <- 100
-c1 <- sample(c(1, 0), n, replace = TRUE, prob = c(2 / 3, 1 / 3))
-c2 <- sample(c(1, 0), n, replace = TRUE, prob = c(2 / 3, 1 / 3))
-c3 <- sample(c(1, 0), n, replace = TRUE, prob = c(1 / 3, 2 / 3))
+data(ex_surv)
+covdf <- ex_surv[, c("c1", "c2", "c3")]
 
-trt <- psrand(
+set.seed(123)
+trt1 <- psrand(
   ~ c1 + c2 + c3,
-  data = data.frame(c1, c2, c3),
+  data = covdf,
   narm = 2,
   p = 0.9
 )
 
-table(c1, trt)
-table(c2, trt)
-table(c3, trt)
-table(trt)
+# Check the balance
+table(trt1)
+lapply(covdf, table, trt1)
+max(abs(cumsum(2 * trt1 - 1))) # max difference during enrollment
+
+# When the difference in group sizes reaches 2,
+# the next subject is assigned to the smaller arm with probability 1.
+set.seed(123)
+trt2 <- psrand(
+  ~ c1 + c2 + c3,
+  data = covdf,
+  narm = 2,
+  p = 0.9,
+  maxdiff = 2,
+  pmaxdiff = 1
+)
+
+# Check the balance
+table(trt2)
+lapply(covdf, table, trt2)
+max(abs(cumsum(2 * trt2 - 1))) # max difference during enrollment
 
 }
 \references{

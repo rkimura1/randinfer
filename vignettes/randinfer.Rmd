@@ -35,7 +35,7 @@ For unsupported randomization methods, users can supply externally generated tre
 The main functions for randomization tests are:
 
 | Function | Effect measure | Estimation method |
-|----|----|----|
+|------------------------|------------------------|------------------------|
 | `rtrmst()` (`effect = "dRMST"`) | dRMST | IPCW regression with an identity link [@tian2014] |
 | `rtrmst()` (`effect = "log-rRMST"`) | log-rRMST | IPCW regression with a log link [@tian2014] |
 | `rtrmst_str()` | pooled dRMST | IPCW regression or KM integration by stratum |
@@ -193,7 +193,7 @@ If `trtmat` is supplied, it must include all subjects before exclusion.
 
 Grid search and bisection obtain confidence intervals by numerically inverting the randomization test over candidate values of $\beta_0$.
 The bisection approach follows @luo2021.
-The confidence intervals obtained with `test = "score"` and their performance under stratified permuted block randomization and minimization are described in @kimura2027.
+The confidence intervals obtained with `test = "score"` and their performance under stratified permuted block randomization and minimization are described in a manuscript in preparation.
 
 For Wald-based inference, `rbci()` also provides a direct construction based on a quantile of the randomization distribution, following an approach similar to that of @ditzhaus2023.
 
