@@ -113,7 +113,7 @@ U_{\beta,\mathrm{obs}}(\beta_0)
 
 ## Randomization distribution
 
-The randomization distribution is constructed by repeatedly generating treatment assignments according to the randomization procedure specified by `rand` (see [Randomization procedures](#randomization-procedures)).
+The randomization distribution is constructed by repeatedly generating treatment assignments according to the randomization procedure specified by `rand` (see [Randomization procedures](rand.html)).
 Alternatively, a user-supplied matrix of treatment assignments can be provided through `trtmat`.
 The randomization procedure and its associated settings should correspond to those used to generate the observed treatment assignment passed through `trt`.
 
