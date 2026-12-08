@@ -1,14 +1,16 @@
 #' Randomization-based confidence interval (RBCI)
 #'
-#' This function constructs confidence intervals by inverting randomization
-#' tests. Score-based RBCIs provide a unified framework applicable across
-#' a broad range of outcome types and effect measures,
-#' as proposed by Kimura et al. (in preparation).
-#' The function can be applied to objects returned by \code{rtloghr},
-#' \code{rtrmst}, \code{rtrmst_str}, and \code{rtrisk}.
+#' This function constructs randomization-based confidence intervals by
+#' inverting randomization tests over candidate values (`tech = "grid"` or
+#' `tech = "bisection"`) or, for `test = "wald"`, directly from a quantile
+#' of the studentized randomization distribution (`tech = "quantile"`).
+#' Confidence intervals obtained with `test = "score"` are described in a
+#' manuscript in preparation.
+#' The function can be applied to objects returned by [rtloghr()],
+#' [rtrmst()], [rtrmst_str()], and [rtrisk()].
 #'
-#' @param data An object returned by \code{rtloghr}, \code{rtrmst},
-#'   \code{rtrmst_str}, or \code{rtrisk}.
+#' @param data An object returned by [rtloghr()], [rtrmst()],
+#'   [rtrmst_str()], or [rtrisk()].
 #' @param tech A character string specifying the method used to construct
 #'   the confidence interval. Options include:
 #'   * `"grid"`: invert the randomization test over a grid of hypothesized
@@ -35,7 +37,7 @@
 #'   instead of stopping when the search fails. Defaults to `FALSE`.
 #'   Ignored for `tech = "quantile"`.
 #'
-#' @return An object of class \code{rbci} containing the point estimate,
+#' @return An object of class `rbci` containing the point estimate,
 #'   confidence limits, confidence level, test and search methods, and
 #'   information from the confidence interval search.
 #'   For `tech = "grid"`, `conf_set` is a list of `lower` and `upper`
@@ -46,22 +48,24 @@
 #' Luo X, Dasgupta T, Xie M, and Liu RY (2021).
 #' Leveraging the Fisher randomization test using confidence distributions:
 #' Inference, combination and fusion learning.
-#' \emph{Journal of the Royal Statistical Society: Series B.}
-#' \strong{83}: 777-797.
-#' \url{https://doi.org/10.1111/rssb.12429}
+#' \emph{Journal of the Royal Statistical Society. Series B, Statistical
+#' Methodology.}
+#' \strong{83}(4): 777-797.
+#' \doi{10.1111/rssb.12429}
 #'
 #' Ditzhaus M, Yu M, and Xu J (2023).
 #' Studentized permutation method for comparing two restricted mean survival
 #' times with small sample from randomized trials.
 #' \emph{Statistics in Medicine.}
 #' \strong{42}(13): 2226-2240.
-#' \url{https://doi.org/10.1002/sim.9720}
+#' \doi{10.1002/sim.9720}
 #'
 #' @examples
 #' data(ex_surv)
 #' covdf <- ex_surv[, c("c1", "c2", "c3")]
 #'
 #' # Randomization test for log-HR.
+#' set.seed(123)
 #' fit <- rtloghr(
 #'   time = ex_surv$time,
 #'   event = ex_surv$event,
@@ -91,8 +95,8 @@ rbci <- function(data,
     if (is.null(range)) {
       cli::cli_abort(
         paste0(
-          "`range` must be specified for {.val grid} and ",
-          "{.val bisection} methods."
+          '`range` must be specified for `tech = "grid"` and ',
+          '`tech = "bisection"`.'
         )
       )
     }

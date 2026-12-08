@@ -21,7 +21,6 @@ rtrisk(
   beta0 = 0,
   alternative = c("two_sided", "greater", "less"),
   trtmat = NULL,
-  seed = 123,
   cores = 1
 )
 }
@@ -33,11 +32,11 @@ rtrisk(
 (\code{1} = test group, \code{0} = control group).}
 
 \item{covdf}{A data.frame containing variables used for randomization
-and/or analysis. Randomization stratification factors specified in
+and/or analysis. Randomization adjustment factors specified in
 \code{rform} may be supplied as a factor, character, integer, or
 integer-valued numeric variable.}
 
-\item{rform}{A formula specifying the randomization factors
+\item{rform}{A formula specifying the randomization adjustment factors
 (e.g., \code{~ c1 + c2}). This argument is not used for
 \code{rand = "simple"} or \code{"permutation"} and defaults to \code{NULL}.
 For \code{rand = "strblock"}, \code{~ 1} specifies unstratified
@@ -57,8 +56,8 @@ Options include:
 \item \code{"log-OR"}: log odds ratio.
 }}
 
-\item{rand}{A character string specifying the randomization method used to
-generate treatment assignments for the randomization distribution.
+\item{rand}{A character string specifying the randomization procedure
+used to generate treatment assignments for the randomization distribution.
 Options include:
 \code{"simple"} (default), \code{"permutation"}, \code{"strblock"}, and \code{"minimization"}.}
 
@@ -85,8 +84,9 @@ is randomly chosen from the vector. The actual block size is calculated as
 to construct the randomization distribution (default is \code{10000}).
 If \code{trtmat} is passed, \code{m} is set to \code{ncol(trtmat)}.}
 
-\item{test}{A character string specifying the test statistic. Options include:
-\code{"score"}, \code{"wald"}, and \code{"naive"}.}
+\item{test}{A character string specifying the test statistic.
+Options include \code{"score"} (default), \code{"wald"}, and \code{"naive"}.
+See \code{vignette("randinfer")} for details.}
 
 \item{beta0}{A numeric value specifying the null value of the
 effect measure (default is \code{0}).}
@@ -100,12 +100,10 @@ Options include:
 }}
 
 \item{trtmat}{An optional \eqn{n \times m} numeric matrix of treatment
-assignments, with one row per subject and one column per
+assignments (0 or 1), with one row per participant and one column per
 re-randomization. If passed, treatment assignments for the randomization
 distribution are not generated internally, and \code{m} is set to
 \code{ncol(trtmat)}.}
-
-\item{seed}{An integer seed for reproducibility (default is \code{123}).}
 
 \item{cores}{Number of CPU cores used to compute the \code{m} test statistics
 that form the randomization distribution. The default is \code{1}, for which
@@ -118,21 +116,24 @@ data.
 }
 \description{
 This function performs randomization tests for binary outcomes
-in randomized controlled trials. It supports the risk difference,
-log risk ratio, and log odds ratio.
+in randomized controlled trials.
+It supports the risk difference, log risk ratio, and log odds ratio.
+The effect measures are estimated using generalized linear models with
+identity, log, and logit links, respectively.
 }
 \section{Missing data}{
 
 Missing values are not allowed in \code{trt}, \code{trtmat}, or randomization
-factors used to generate treatment assignments internally.
-Subjects with missing outcomes (\code{response}, or either \code{time} or \code{event})
-or analysis variables specified by \code{cform} (\code{sform} for \code{\link[=rtrmst_str]{rtrmst_str()}})
-are excluded from the calculation of test statistics.
+adjustment factors used to generate treatment assignments internally.
+Participants with missing outcomes (\code{response}, or either \code{time}
+or \code{event}) or analysis variables specified by \code{cform} (\code{sform} for
+\code{\link[=rtrmst_str]{rtrmst_str()}}) are excluded from the calculation of test statistics.
 
 Treatment assignments used to construct the randomization distribution
-are generated for all subjects, including those excluded from the analysis.
+are generated for all participants, including those excluded from the
+analysis.
 Test statistics are then calculated using only complete cases.
-If \code{trtmat} is supplied, it must include all subjects.
+If \code{trtmat} is supplied, it must include all participants.
 }
 
 \examples{
@@ -140,6 +141,7 @@ data(ex_bin)
 covdf <- ex_bin[, c("c1", "c2", "c3")]
 
 # Randomization test for log risk ratio.
+set.seed(123)
 fit <- rtrisk(
   response = ex_bin$response,
   trt = ex_bin$trt,

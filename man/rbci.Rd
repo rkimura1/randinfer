@@ -15,8 +15,8 @@ rbci(
 )
 }
 \arguments{
-\item{data}{An object returned by \code{rtloghr}, \code{rtrmst},
-\code{rtrmst_str}, or \code{rtrisk}.}
+\item{data}{An object returned by \code{\link[=rtloghr]{rtloghr()}}, \code{\link[=rtrmst]{rtrmst()}},
+\code{\link[=rtrmst_str]{rtrmst_str()}}, or \code{\link[=rtrisk]{rtrisk()}}.}
 
 \item{tech}{A character string specifying the method used to construct
 the confidence interval. Options include:
@@ -60,18 +60,21 @@ endpoint pairs, one per run of consecutive accepted grid points.
 For other methods, \code{conf_set} is \code{NULL}.
 }
 \description{
-This function constructs confidence intervals by inverting randomization
-tests. Score-based RBCIs provide a unified framework applicable across
-a broad range of outcome types and effect measures,
-as proposed by Kimura et al. (in preparation).
-The function can be applied to objects returned by \code{rtloghr},
-\code{rtrmst}, \code{rtrmst_str}, and \code{rtrisk}.
+This function constructs randomization-based confidence intervals by
+inverting randomization tests over candidate values (\code{tech = "grid"} or
+\code{tech = "bisection"}) or, for \code{test = "wald"}, directly from a quantile
+of the studentized randomization distribution (\code{tech = "quantile"}).
+Confidence intervals obtained with \code{test = "score"} are described in a
+manuscript in preparation.
+The function can be applied to objects returned by \code{\link[=rtloghr]{rtloghr()}},
+\code{\link[=rtrmst]{rtrmst()}}, \code{\link[=rtrmst_str]{rtrmst_str()}}, and \code{\link[=rtrisk]{rtrisk()}}.
 }
 \examples{
 data(ex_surv)
 covdf <- ex_surv[, c("c1", "c2", "c3")]
 
 # Randomization test for log-HR.
+set.seed(123)
 fit <- rtloghr(
   time = ex_surv$time,
   event = ex_surv$event,
@@ -92,14 +95,15 @@ rbci(fit, range = c(-5, 5))
 Luo X, Dasgupta T, Xie M, and Liu RY (2021).
 Leveraging the Fisher randomization test using confidence distributions:
 Inference, combination and fusion learning.
-\emph{Journal of the Royal Statistical Society: Series B.}
-\strong{83}: 777-797.
-\url{https://doi.org/10.1111/rssb.12429}
+\emph{Journal of the Royal Statistical Society. Series B, Statistical
+Methodology.}
+\strong{83}(4): 777-797.
+\doi{10.1111/rssb.12429}
 
 Ditzhaus M, Yu M, and Xu J (2023).
 Studentized permutation method for comparing two restricted mean survival
 times with small sample from randomized trials.
 \emph{Statistics in Medicine.}
 \strong{42}(13): 2226-2240.
-\url{https://doi.org/10.1002/sim.9720}
+\doi{10.1002/sim.9720}
 }

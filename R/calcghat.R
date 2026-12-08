@@ -1,9 +1,6 @@
 #' @keywords internal
 calcghat <- function(time, event, y_tau) {
-  fit_g <- survival::survfit(
-    Surv(time, 1 - event) ~ 1,
-    timefix = FALSE
-  )
+  fit_g <- surv_km(time = time, status = 1 - event)
 
   km_index <- findInterval(
     y_tau,
@@ -14,8 +11,8 @@ calcghat <- function(time, event, y_tau) {
   ghat <- c(1, fit_g$surv)[km_index + 1]
 
   km_time <- fit_g$time
-  n_risk <- fit_g$n.risk
-  n_cens <- fit_g$n.event
+  n_risk <- fit_g$n_risk
+  n_cens <- fit_g$n_event
 
   list(
     ghat = ghat,

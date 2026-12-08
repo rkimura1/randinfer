@@ -93,38 +93,21 @@ w_s
 
 Four weighting methods are available through the `weight` argument:
 
-- `weight = "n"`: $w_s=n_s$;
+- `weight = "n"`: $w_s=n_s$ [@tian2019];
 - `weight = "invvar"`: $w_s=1/\widehat{\mathrm{Var}}(\widehat\beta_s)$;
 - `weight = "equal"`: $w_s=1/S$;
 - `weight = "mh"`: $w_s=n_{1s}n_{0s}/n_s$.
 
 Here, $n_s=n_{1s}+n_{0s}$ is the number of participants in stratum $s$, and $n_{1s}$ and $n_{0s}$ are the numbers assigned to treatment groups 1 and 0, respectively.
 
+With `weight = "invvar"`, strata with a zero variance estimate, such as strata with no events before $\tau$, are excluded from the pooled calculation (i.e., their weights are set to zero), for both the observed dataset and the randomization distribution.
+
 ## Randomization tests and confidence intervals
 
 Randomization tests and confidence intervals follow the procedures described in [Getting started with randinfer](randinfer.html).
 
-For `test = "naive"` and `test = "wald"`, the test statistics are constructed from the pooled estimator $\widehat\beta$, and the Wald statistic additionally uses its estimated variance.
-
-For `test = "score"`, which is available only for `method = "ipcw"`, stratum-specific scores are combined as
-
-$$T_{\mathrm{obs}}^{\mathrm{score}}(\beta_0)
-=
-\frac{
-\sum_{s=1}^S U_s(\beta_0)
-}{
-\sqrt{
-\sum_{s=1}^S
-\widehat{\mathrm{Var}}
-\left\{
-U_s(\beta_0)
-\right\}
-}
-},$$
-
-where $U_s(\beta_0)$ is the score for the treatment parameter in stratum $s$ evaluated at $\beta_0$.
-
-Currently, the score statistic does not incorporate the pooling weights specified by the `weight` argument.
+`rtrmst_str()` supports `test = "naive"` and `test = "wald"`.
+The test statistics are constructed from the pooled estimator $\widehat\beta$, and the Wald statistic additionally uses its estimated variance.
 
 Randomization-based confidence intervals can be constructed using `rbci()`.
 
@@ -138,10 +121,10 @@ To characterize these situations, the following five cases are distinguished for
 | Case | Description | Estimable (IPCW regression) | Estimable (KM integration) |
 |:----------------:|:-----------------|:----------------:|:----------------:|
 | 0 | The largest observed time is greater than or equal to $\tau$. | Yes | Yes |
-| 1 | The largest observed time is censored before $\tau$, with at least one observed event. | Yes | No |
+| 1 | The largest observed time is censored before $\tau$, with at least one event. | Yes | No |
 | 2 | All observations are censored before $\tau$. | No | No |
 | 3 | The largest observed time is an event before $\tau$. | Yes | Yes |
-| 4 | No participants are assigned to the arm. | No | No |
+| 4 | No observations in the arm. | No | No |
 
 RMST can be made estimable by specifying one of the *tail-handling* methods described in the next section, in case 1 for KM integration and in case 2 for both IPCW regression and KM integration.
 
@@ -192,6 +175,7 @@ The following example performs a randomization test for IPCW-based dRMST.
 
 ```{r}
 # Randomization test for IPCW-based dRMST
+set.seed(123)
 fit_rmst <- rtrmst(
   time = ex_surv$time,
   event = ex_surv$event,
@@ -226,6 +210,7 @@ toy <- data.frame(
 )
 
 # Randomization test with tail handling
+set.seed(123)
 fit_tail <- rtrmst(
   time = toy$time,
   event = toy$event,
@@ -254,6 +239,7 @@ The following example performs the pooled RMST analysis with `method = "ipcw"`:
 
 ```{r}
 # Randomization test for pooled dRMST (IPCW regression)
+set.seed(123)
 fit_pooled <- rtrmst_str(
   time = ex_surv$time,
   event = ex_surv$event,
@@ -283,6 +269,7 @@ The pooled RMST analysis can also be performed with `method = "km"`:
 
 ```{r}
 # Randomization test for pooled dRMST (KM integration)
+set.seed(123)
 fit_pooled_km <- rtrmst_str(
   time = ex_surv$time,
   event = ex_surv$event,

@@ -8,20 +8,17 @@ rmst_km <- function(time, event, tau) {
     )
   }
 
-  fit <- survival::survfit(
-    Surv(time, event) ~ 1,
-    timefix = FALSE
-  )
+  fit <- surv_km(time = time, status = event)
 
-  idx <- fit$time < tau & fit$n.event > 0
+  idx <- fit$time < tau & fit$n_event > 0
   etime <- fit$time[idx]
 
   if (length(etime) == 0) {
     return(list(rmst = tau, var = 0))
   }
 
-  n_risk <- fit$n.risk[idx]
-  n_event <- fit$n.event[idx]
+  n_risk <- fit$n_risk[idx]
+  n_event <- fit$n_event[idx]
   surv <- fit$surv[idx]
 
   areas <- c(1, surv) * diff(c(0, etime, tau))

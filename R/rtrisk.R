@@ -1,8 +1,10 @@
 #' Randomization test for binary outcomes
 #'
 #' This function performs randomization tests for binary outcomes
-#' in randomized controlled trials. It supports the risk difference,
-#' log risk ratio, and log odds ratio.
+#' in randomized controlled trials.
+#' It supports the risk difference, log risk ratio, and log odds ratio.
+#' The effect measures are estimated using generalized linear models with
+#' identity, log, and logit links, respectively.
 #'
 #' @inheritParams rtrmst
 #' @param response A numeric vector indicating the binary outcome
@@ -15,7 +17,7 @@
 #'
 #' @inheritSection rtrmst Missing data
 #'
-#' @return An object of class \code{rtrisk} containing the observed analysis
+#' @return An object of class `rtrisk` containing the observed analysis
 #'   results, randomization test results, analysis configuration, and input
 #'   data.
 #'
@@ -24,6 +26,7 @@
 #' covdf <- ex_bin[, c("c1", "c2", "c3")]
 #'
 #' # Randomization test for log risk ratio.
+#' set.seed(123)
 #' fit <- rtrisk(
 #'   response = ex_bin$response,
 #'   trt = ex_bin$trt,
@@ -52,7 +55,6 @@ rtrisk <- function(response, trt, covdf,
                    beta0 = 0,
                    alternative = c("two_sided", "greater", "less"),
                    trtmat = NULL,
-                   seed = 123,
                    cores = 1) {
   rand <- match.arg(rand)
   effect <- match.arg(effect)
@@ -60,19 +62,14 @@ rtrisk <- function(response, trt, covdf,
   alternative <- match.arg(alternative)
 
   check_missing(trt = trt, trtmat = trtmat)
-
-  if (sum(trt == 1) == 0 || sum(trt == 0) == 0) {
-    cli::cli_abort("at least one group does not contain any subjects.")
-  }
-  if (length(cores) != 1L ||
-      is.na(cores) ||
-      cores < 1 ||
-      cores != as.integer(cores)) {
-    cli::cli_abort("{.arg cores} must be a positive integer.")
-  }
-  cores <- as.integer(cores)
-
-  rform <- check_rform(rform, rand)
+  check_args(
+    trt = trt, covdf = covdf, response = response,
+    trtmat = trtmat, rand = rand, p = p, bsize = bsize,
+    m = m, beta0 = beta0, cores = cores
+  )
+  rform <- check_formula(
+    rform = rform, cform = cform, covdf = covdf, rand = rand, trtmat = trtmat
+  )
 
   input <- list(
     response = response,
@@ -84,42 +81,30 @@ rtrisk <- function(response, trt, covdf,
   ccdata <- prep_cc$ccdata
   ccflag <- prep_cc$ccflag
 
-  if (is.null(trtmat)) {
-    set.seed(seed)
-  }
-
-  n <- length(response)
-
   if (!is.null(trtmat)) {
-    if (!is.matrix(trtmat)) {
-      cli::cli_abort("`trtmat` must be a matrix.")
-    }
-    if (nrow(trtmat) != n) {
-      cli::cli_abort(
-        "`trtmat` must have the same number of rows as subjects."
-      )
-    }
-
     m <- ncol(trtmat)
   }
 
   config <- list(
     effect = effect,
     rand = if (is.null(trtmat)) rand else "trtmat",
-    p = if (!is.null(p)) p else NA_real_,
-    maxdiff = if (!is.null(maxdiff)) maxdiff else NA_real_,
-    pmaxdiff = if (!is.null(pmaxdiff)) pmaxdiff else NA_real_,
-    bsize = if (!is.null(bsize)) bsize else NA_real_,
     rform = rform,
     cform = cform,
     m = m,
     test = test,
     alternative = alternative,
     beta0 = beta0,
-    seed = seed,
     cores = cores
   )
 
+  if (is.null(trtmat) && rand == "minimization") {
+    config$p <- p
+    config$maxdiff <- maxdiff
+    config$pmaxdiff <- pmaxdiff
+  }
+  if (is.null(trtmat) && rand == "strblock") {
+    config$bsize <- bsize
+  }
   if (is.null(trtmat)) {
     trtmat <- gentrtmat(
       rand = rand, trt = trt, covdf = covdf, rform = rform,
@@ -172,6 +157,18 @@ rtrisk <- function(response, trt, covdf,
     stat = stat
   )
 
+  pred_nc <- NULL
+  if (test == "score") {
+    pred_nc <- risk(
+      arm = ccdata$trt,
+      effect = effect,
+      beta0 = 0,
+      response = ccdata$response,
+      covdf = ccdata$covdf,
+      cform = cform
+    )$pred
+  }
+
   if (cores == 1) {
     res1 <- apply(
       trtmat,
@@ -179,7 +176,8 @@ rtrisk <- function(response, trt, covdf,
       stat_rtrisk,
       beta0 = 0,
       input = ccdata,
-      config = config
+      config = config,
+      pred_nc = pred_nc
     )
 
   } else {
@@ -193,7 +191,8 @@ rtrisk <- function(response, trt, covdf,
       FUN = stat_rtrisk,
       beta0 = 0,
       input = ccdata,
-      config = config
+      config = config,
+      pred_nc = pred_nc
     )
   }
 

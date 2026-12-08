@@ -8,21 +8,24 @@ psrand(formula, data, narm, p, maxdiff = NULL, pmaxdiff = NULL)
 }
 \arguments{
 \item{formula}{A formula specifying the covariates used as randomization
-factors (e.g., \code{~ c1 + c2 + c3}). At least one factor must be specified.
+adjustment factors (e.g., \code{~ c1 + c2 + c3}). At least one factor
+must be specified.
 Interaction terms are not supported.}
 
-\item{data}{A data.frame containing the randomization factors.
+\item{data}{A data.frame containing the randomization adjustment factors.
 Each factor may be supplied as a factor, character, integer,
 or integer-valued numeric variable. Continuous numeric variables are
 not allowed.}
 
-\item{narm}{An integer specifying the number of treatment arms.}
+\item{narm}{An integer of at least 2 specifying the number of treatment
+arms.}
 
 \item{p}{A numeric value in the interval (0, 1], specifying the probability
-of assigning a subject to the treatment arm that minimizes covariate
+of assigning a participant to the treatment arm that minimizes covariate
 imbalance.}
 
-\item{maxdiff}{An integer specifying the group-size imbalance threshold.
+\item{maxdiff}{A positive integer specifying the group-size imbalance
+threshold.
 If the difference between the group with the maximum size and the group
 with the minimum size reaches or exceeds this value, participants will be
 assigned to the group with the minimum size with a probability of
@@ -41,12 +44,9 @@ the number of rows in \code{data}.
 \description{
 This function generates covariate-adaptive treatment assignment using
 the minimization method, following the approach of Pocock and Simon.
-It uses biased-coin probabilities to allocate subjects to treatment arms
-while minimizing covariate imbalance across groups.
-}
-\details{
-The imbalance is calculated based on the marginal imbalance
-of each randomization stratification factor.
+It uses biased-coin probabilities to allocate participants to treatment arms
+while minimizing the marginal imbalance of the randomization adjustment
+factors, measured by the range method.
 }
 \examples{
 data(ex_surv)
@@ -66,7 +66,7 @@ lapply(covdf, table, trt1)
 max(abs(cumsum(2 * trt1 - 1))) # max difference during enrollment
 
 # When the difference in group sizes reaches 2,
-# the next subject is assigned to the smaller arm with probability 1.
+# the next participant is assigned to the smaller arm with probability 1.
 set.seed(123)
 trt2 <- psrand(
   ~ c1 + c2 + c3,
@@ -85,9 +85,9 @@ max(abs(cumsum(2 * trt2 - 1))) # max difference during enrollment
 }
 \references{
 Pocock SJ and Simon R (1975).
-Sequential Treatment Assignment with Balancing for Prognostic Factors in
-the Controlled Clinical Trial.
+Sequential treatment assignment with balancing for prognostic factors in
+the controlled clinical trial.
 \emph{Biometrics.}
 \strong{31}(1): 103-115.
-\url{https://doi.org/10.2307/2529712}
+\doi{10.2307/2529712}
 }

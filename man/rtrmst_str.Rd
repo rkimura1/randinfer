@@ -21,14 +21,13 @@ rtrmst_str(
   pmaxdiff = NULL,
   bsize = NULL,
   m = 10000,
-  test = c("score", "wald", "naive"),
+  test = c("wald", "naive"),
   beta0 = 0,
   alternative = c("two_sided", "greater", "less"),
   tail_obs = c("none", "extend_to_tau", "switch_to_event"),
   tail_rerand = c("none", "extend_to_tau", "switch_to_event"),
   timefix = TRUE,
   trtmat = NULL,
-  seed = 123,
   cores = 1
 )
 }
@@ -42,14 +41,14 @@ rtrmst_str(
 (\code{1} = test group, \code{0} = control group).}
 
 \item{covdf}{A data.frame containing variables used for randomization
-and/or analysis. Randomization stratification factors specified in
+and/or analysis. Randomization adjustment factors specified in
 \code{rform} may be supplied as a factor, character, integer, or
 integer-valued numeric variable.}
 
 \item{tau}{A numeric value specifying the truncation time for RMST
 calculation.}
 
-\item{rform}{A formula specifying the randomization factors
+\item{rform}{A formula specifying the randomization adjustment factors
 (e.g., \code{~ c1 + c2}). This argument is not used for
 \code{rand = "simple"} or \code{"permutation"} and defaults to \code{NULL}.
 For \code{rand = "strblock"}, \code{~ 1} specifies unstratified
@@ -71,21 +70,20 @@ Tian et al. (2014), with the censoring distribution estimated
 separately within each treatment arm (default).
 \item \code{"km"}: direct integration of the Kaplan--Meier estimator from 0 to \code{tau}
 in each treatment arm, with the Greenwood-type variance estimator.
-Only \code{test = "wald"} and \code{test = "naive"} are available.
 }}
 
 \item{weight}{A character string specifying the weighting method used to
 combine stratum-specific dRMST estimates. Options include:
 \itemize{
-\item \code{"n"}: stratum-size weights (default).
+\item \code{"n"}: stratum-size weights (default; Tian et al., 2019).
 \item \code{"invvar"}: inverse-variance weights.
 \item \code{"equal"}: equal weights.
 \item \code{"mh"}: weights proportional to \eqn{n_{1s} n_{0s} / n_s}, analogous
 to the weighting used in Mantel-Haenszel-type stratified analyses.
 }}
 
-\item{rand}{A character string specifying the randomization method used to
-generate treatment assignments for the randomization distribution.
+\item{rand}{A character string specifying the randomization procedure
+used to generate treatment assignments for the randomization distribution.
 Options include:
 \code{"simple"} (default), \code{"permutation"}, \code{"strblock"}, and \code{"minimization"}.}
 
@@ -112,8 +110,9 @@ is randomly chosen from the vector. The actual block size is calculated as
 to construct the randomization distribution (default is \code{10000}).
 If \code{trtmat} is passed, \code{m} is set to \code{ncol(trtmat)}.}
 
-\item{test}{A character string specifying the test statistic. Options include:
-\code{"score"}, \code{"wald"}, and \code{"naive"}.}
+\item{test}{A character string specifying the test statistic:
+\code{"wald"} (default) or \code{"naive"}.
+See \code{vignette("randinfer")} for details.}
 
 \item{beta0}{A numeric value specifying the null value of the
 effect measure (default is \code{0}).}
@@ -141,12 +140,10 @@ throughout the analysis. Use \code{FALSE} for continuously generated
 simulation times that should remain distinct.}
 
 \item{trtmat}{An optional \eqn{n \times m} numeric matrix of treatment
-assignments, with one row per subject and one column per
+assignments (0 or 1), with one row per participant and one column per
 re-randomization. If passed, treatment assignments for the randomization
 distribution are not generated internally, and \code{m} is set to
 \code{ncol(trtmat)}.}
-
-\item{seed}{An integer seed for reproducibility (default is \code{123}).}
 
 \item{cores}{Number of CPU cores used to compute the \code{m} test statistics
 that form the randomization distribution. The default is \code{1}, for which
@@ -154,8 +151,11 @@ parallel computation is not used.}
 }
 \value{
 An object of class \code{rtrmst_str} containing the observed
-analysis results, randomization test results, stratum-specific results,
-analysis configuration, and input data.
+analysis results, randomization test results, stratum-specific results
+(\code{fit_by_stratum}), analysis configuration, and input data.
+For each re-randomization, \code{fit_by_stratum} records the stratum weights
+(\code{ws_rdist}), the numbers of participants in excluded strata
+(\code{nlos_rdist}), and the cases (\code{case_rdist}).
 }
 \description{
 This function performs randomization tests for the pooled dRMST across
@@ -171,10 +171,10 @@ and the largest observed time, as well as the censoring pattern:
 \itemize{
 \item Case 0: the largest observed time is greater than or equal to \code{tau}.
 \item Case 1: the largest observed time is censored before \code{tau},
-with at least one observed event.
+with at least one event.
 \item Case 2: all observations are censored before \code{tau}.
 \item Case 3: the largest observed time is an event before \code{tau}.
-\item Case 4: no subjects in the treatment arm.
+\item Case 4: no observations in the arm.
 }
 
 Data modifications specified by \code{tail_obs} and \code{tail_rerand} are performed
@@ -184,20 +184,25 @@ For the observed dataset, case 2 without tail handling results in an
 error, whereas strata with case 4 are excluded from the pooled calculation.
 When constructing the randomization distribution, strata with case 2
 without tail handling or case 4 are excluded from the pooled calculation.
+With \code{weight = "invvar"}, strata with a zero variance estimate are also
+excluded, for both the observed dataset and the randomization distribution.
 The corresponding stratum weights are set to zero.
+For \code{method = "km"}, case 1 without tail handling is treated in the same
+way as case 2.
 }
 \section{Missing data}{
 
 Missing values are not allowed in \code{trt}, \code{trtmat}, or randomization
-factors used to generate treatment assignments internally.
-Subjects with missing outcomes (\code{response}, or either \code{time} or \code{event})
-or analysis variables specified by \code{cform} (\code{sform} for \code{\link[=rtrmst_str]{rtrmst_str()}})
-are excluded from the calculation of test statistics.
+adjustment factors used to generate treatment assignments internally.
+Participants with missing outcomes (\code{response}, or either \code{time}
+or \code{event}) or analysis variables specified by \code{cform} (\code{sform} for
+\code{\link[=rtrmst_str]{rtrmst_str()}}) are excluded from the calculation of test statistics.
 
 Treatment assignments used to construct the randomization distribution
-are generated for all subjects, including those excluded from the analysis.
+are generated for all participants, including those excluded from the
+analysis.
 Test statistics are then calculated using only complete cases.
-If \code{trtmat} is supplied, it must include all subjects.
+If \code{trtmat} is supplied, it must include all participants.
 }
 
 \examples{
@@ -205,6 +210,7 @@ data(ex_surv)
 covdf <- ex_surv[, c("c1", "c2", "c3")]
 
 # Randomization test for pooled dRMST (IPCW regression).
+set.seed(123)
 fit_ipcw <- rtrmst_str(
   time = ex_surv$time,
   event = ex_surv$event,
@@ -223,6 +229,7 @@ fit_ipcw <- rtrmst_str(
 print(fit_ipcw)
 
 # Randomization test for pooled dRMST (Kaplan--Meier integration).
+set.seed(123)
 fit_km <- rtrmst_str(
   time = ex_surv$time,
   event = ex_surv$event,
@@ -240,4 +247,20 @@ fit_km <- rtrmst_str(
 )
 print(fit_km)
 
+}
+\references{
+Tian L, Zhao L, and Wei LJ (2014).
+Predicting the restricted mean event time with the subject's baseline
+covariates in survival analysis.
+\emph{Biostatistics.}
+\strong{15}(2): 222-233.
+\doi{10.1093/biostatistics/kxt050}
+
+Tian L, Jiang F, Hasegawa T, Uno H, Pfeffer M, and Wei LJ (2019).
+Moving beyond the conventional stratified analysis to estimate an overall
+treatment efficacy with the data from a comparative randomized clinical
+study.
+\emph{Statistics in Medicine.}
+\strong{38}(6): 917-932.
+\doi{10.1002/sim.8015}
 }

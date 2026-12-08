@@ -4,19 +4,7 @@
 \alias{rmst_str}
 \title{Internal function to perform stratified dRMST}
 \usage{
-rmst_str(
-  time,
-  event,
-  arm,
-  beta0,
-  strata,
-  ns,
-  tau,
-  weight,
-  tail,
-  timefix,
-  method
-)
+rmst_str(time, event, arm, strata, ns, tau, weight, tail, timefix, method)
 }
 \description{
 Internal function to perform stratified dRMST

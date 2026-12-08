@@ -27,7 +27,6 @@ rtrmst(
   by_arm = TRUE,
   timefix = TRUE,
   trtmat = NULL,
-  seed = 123,
   cores = 1
 )
 }
@@ -41,7 +40,7 @@ rtrmst(
 (\code{1} = test group, \code{0} = control group).}
 
 \item{covdf}{A data.frame containing variables used for randomization
-and/or analysis. Randomization stratification factors specified in
+and/or analysis. Randomization adjustment factors specified in
 \code{rform} may be supplied as a factor, character, integer, or
 integer-valued numeric variable.}
 
@@ -55,7 +54,7 @@ Options include:
 \item \code{"log-rRMST"}: log ratio of RMSTs (test group divided by control group).
 }}
 
-\item{rform}{A formula specifying the randomization factors
+\item{rform}{A formula specifying the randomization adjustment factors
 (e.g., \code{~ c1 + c2}). This argument is not used for
 \code{rand = "simple"} or \code{"permutation"} and defaults to \code{NULL}.
 For \code{rand = "strblock"}, \code{~ 1} specifies unstratified
@@ -67,8 +66,8 @@ Interaction terms are not supported.}
 \item{cform}{A formula specifying variables used in the regression model
 (e.g., \code{~ c1 + c2 + c3}). Use \code{~ 1} for no covariate adjustment.}
 
-\item{rand}{A character string specifying the randomization method used to
-generate treatment assignments for the randomization distribution.
+\item{rand}{A character string specifying the randomization procedure
+used to generate treatment assignments for the randomization distribution.
 Options include:
 \code{"simple"} (default), \code{"permutation"}, \code{"strblock"}, and \code{"minimization"}.}
 
@@ -95,8 +94,9 @@ is randomly chosen from the vector. The actual block size is calculated as
 to construct the randomization distribution (default is \code{10000}).
 If \code{trtmat} is passed, \code{m} is set to \code{ncol(trtmat)}.}
 
-\item{test}{A character string specifying the test statistic. Options include:
-\code{"score"}, \code{"wald"}, and \code{"naive"}.}
+\item{test}{A character string specifying the test statistic.
+Options include \code{"score"} (default), \code{"wald"}, and \code{"naive"}.
+See \code{vignette("randinfer")} for details.}
 
 \item{beta0}{A numeric value specifying the null value of the
 effect measure (default is \code{0}).}
@@ -116,7 +116,7 @@ a named vector \code{c(case1 = ..., case2 = ...)} can specify separate rules.
 The cases are defined separately for each arm:
 \itemize{
 \item Case 1: the largest observed time in an arm is censored before \code{tau},
-with at least one observed event. RMST estimation using IPCW
+with at least one event. RMST estimation using IPCW
 regression is possible without tail handling.
 \item Case 2: all observations in an arm are censored before \code{tau}.
 RMST estimation using IPCW regression is not possible without
@@ -147,12 +147,10 @@ throughout the analysis. Use \code{FALSE} for continuously generated
 simulation times that should remain distinct.}
 
 \item{trtmat}{An optional \eqn{n \times m} numeric matrix of treatment
-assignments, with one row per subject and one column per
+assignments (0 or 1), with one row per participant and one column per
 re-randomization. If passed, treatment assignments for the randomization
 distribution are not generated internally, and \code{m} is set to
 \code{ncol(trtmat)}.}
-
-\item{seed}{An integer seed for reproducibility (default is \code{123}).}
 
 \item{cores}{Number of CPU cores used to compute the \code{m} test statistics
 that form the randomization distribution. The default is \code{1}, for which
@@ -173,15 +171,16 @@ adjustment.
 \section{Missing data}{
 
 Missing values are not allowed in \code{trt}, \code{trtmat}, or randomization
-factors used to generate treatment assignments internally.
-Subjects with missing outcomes (\code{response}, or either \code{time} or \code{event})
-or analysis variables specified by \code{cform} (\code{sform} for \code{\link[=rtrmst_str]{rtrmst_str()}})
-are excluded from the calculation of test statistics.
+adjustment factors used to generate treatment assignments internally.
+Participants with missing outcomes (\code{response}, or either \code{time}
+or \code{event}) or analysis variables specified by \code{cform} (\code{sform} for
+\code{\link[=rtrmst_str]{rtrmst_str()}}) are excluded from the calculation of test statistics.
 
 Treatment assignments used to construct the randomization distribution
-are generated for all subjects, including those excluded from the analysis.
+are generated for all participants, including those excluded from the
+analysis.
 Test statistics are then calculated using only complete cases.
-If \code{trtmat} is supplied, it must include all subjects.
+If \code{trtmat} is supplied, it must include all participants.
 }
 
 \examples{
@@ -189,6 +188,7 @@ data(ex_surv)
 covdf <- ex_surv[, c("c1", "c2", "c3")]
 
 # Randomization test for IPCW-based dRMST.
+set.seed(123)
 fit <- rtrmst(
   time = ex_surv$time,
   event = ex_surv$event,
@@ -211,12 +211,12 @@ Predicting the restricted mean event time with the subject's baseline
 covariates in survival analysis.
 \emph{Biostatistics.}
 \strong{15}(2): 222-233.
-\url{https://doi.org/10.1093/biostatistics/kxt050}
+\doi{10.1093/biostatistics/kxt050}
 
 Horiguchi M and Uno H (2020).
 On permutation tests for comparing restricted mean survival time
 with small sample from randomized trials.
 \emph{Statistics in Medicine.}
 \strong{39}(20): 2655-2670.
-\url{https://doi.org/10.1002/sim.8565}
+\doi{10.1002/sim.8565}
 }
