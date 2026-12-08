@@ -1,12 +1,13 @@
 #' @keywords internal
-stat_rtrisk <- function(arm, beta0, input, config) {
+stat_rtrisk <- function(arm, beta0, input, config, pred_nc = NULL) {
   fit <- risk(
     arm = arm,
     beta0 = if (config$test == "score") beta0 else NULL,
     response = input$response,
     covdf = input$covdf,
     effect = config$effect,
-    cform = config$cform
+    cform = config$cform,
+    pred_nc = pred_nc
   )
 
   if (config$test == "score") {

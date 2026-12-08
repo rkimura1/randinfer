@@ -2,21 +2,25 @@
 #'
 #' This function generates covariate-adaptive treatment assignment using
 #' the minimization method, following the approach of Pocock and Simon.
-#' It uses biased-coin probabilities to allocate subjects to treatment arms
-#' while minimizing covariate imbalance across groups.
+#' It uses biased-coin probabilities to allocate participants to treatment arms
+#' while minimizing the marginal imbalance of the randomization adjustment
+#' factors, measured by the range method.
 #'
 #' @param formula A formula specifying the covariates used as randomization
-#'   factors (e.g., `~ c1 + c2 + c3`). At least one factor must be specified.
+#'   adjustment factors (e.g., `~ c1 + c2 + c3`). At least one factor
+#'   must be specified.
 #'   Interaction terms are not supported.
-#' @param data A data.frame containing the randomization factors.
+#' @param data A data.frame containing the randomization adjustment factors.
 #'   Each factor may be supplied as a factor, character, integer,
 #'   or integer-valued numeric variable. Continuous numeric variables are
 #'   not allowed.
-#' @param narm An integer specifying the number of treatment arms.
+#' @param narm An integer of at least 2 specifying the number of treatment
+#'   arms.
 #' @param p A numeric value in the interval (0, 1], specifying the probability
-#'   of assigning a subject to the treatment arm that minimizes covariate
+#'   of assigning a participant to the treatment arm that minimizes covariate
 #'   imbalance.
-#' @param maxdiff An integer specifying the group-size imbalance threshold.
+#' @param maxdiff A positive integer specifying the group-size imbalance
+#'   threshold.
 #'   If the difference between the group with the maximum size and the group
 #'   with the minimum size reaches or exceeds this value, participants will be
 #'   assigned to the group with the minimum size with a probability of
@@ -28,16 +32,13 @@
 #'   when `maxdiff` is specified.
 #' @return An integer vector of treatment assignments of length equal to
 #'   the number of rows in `data`.
-#' @details
-#'   The imbalance is calculated based on the marginal imbalance
-#'   of each randomization stratification factor.
 #' @references
 #' Pocock SJ and Simon R (1975).
-#' Sequential Treatment Assignment with Balancing for Prognostic Factors in
-#' the Controlled Clinical Trial.
+#' Sequential treatment assignment with balancing for prognostic factors in
+#' the controlled clinical trial.
 #' \emph{Biometrics.}
 #' \strong{31}(1): 103-115.
-#' \url{https://doi.org/10.2307/2529712}
+#' \doi{10.2307/2529712}
 #'
 #' @examples
 #' data(ex_surv)
@@ -57,7 +58,7 @@
 #' max(abs(cumsum(2 * trt1 - 1))) # max difference during enrollment
 #'
 #' # When the difference in group sizes reaches 2,
-#' # the next subject is assigned to the smaller arm with probability 1.
+#' # the next participant is assigned to the smaller arm with probability 1.
 #' set.seed(123)
 #' trt2 <- psrand(
 #'   ~ c1 + c2 + c3,
@@ -75,8 +76,30 @@
 #'
 #' @export
 psrand <- function(formula, data, narm, p, maxdiff = NULL, pmaxdiff = NULL) {
+  if (any(attr(stats::terms(formula), "order") > 1)) {
+    cli::cli_abort(
+      "Interaction terms are not supported in `formula`."
+    )
+  }
+
+  if (length(attr(stats::terms(formula), "term.labels")) == 0) {
+    cli::cli_abort(
+      "At least one randomization adjustment factor is required."
+    )
+  }
+
   if (!is.data.frame(data)) {
     cli::cli_abort("`data` must be a data.frame.")
+  }
+
+  if (!is.numeric(narm) || length(narm) != 1 || !is.finite(narm) ||
+      narm < 2 || narm != round(narm)) {
+    cli::cli_abort("`narm` must be a single integer > 1.")
+  }
+
+  if (!is.numeric(p) || length(p) != 1 || !is.finite(p) ||
+      p <= 0 || p > 1) {
+    cli::cli_abort("`p` must be a single number in (0, 1].")
   }
 
   if (!is.null(maxdiff) && is.null(pmaxdiff)) {
@@ -91,29 +114,31 @@ psrand <- function(formula, data, narm, p, maxdiff = NULL, pmaxdiff = NULL) {
     )
   }
 
-  if (any(attr(stats::terms(formula), "order") > 1)) {
-    cli::cli_abort(
-      "Interaction terms are not supported in `formula`."
-    )
+  if (!is.null(maxdiff) &&
+      (!is.numeric(maxdiff) || length(maxdiff) != 1 || !is.finite(maxdiff) ||
+       maxdiff < 1 || maxdiff != round(maxdiff))) {
+    cli::cli_abort("`maxdiff` must be a single positive integer.")
   }
 
-  if (length(attr(stats::terms(formula), "term.labels")) == 0) {
-    cli::cli_abort(
-      "At least one randomization factor is required."
-    )
+  if (!is.null(pmaxdiff) &&
+      (!is.numeric(pmaxdiff) || length(pmaxdiff) != 1 ||
+       !is.finite(pmaxdiff) || pmaxdiff <= 0 || pmaxdiff > 1)) {
+    cli::cli_abort("`pmaxdiff` must be a single number in (0, 1].")
   }
 
   covmf <- stats::model.frame(formula, data = data, na.action = stats::na.pass)
 
   if (anyNA(covmf)) {
-    cli::cli_abort("Missing values are not allowed in randomization factors.")
+    cli::cli_abort(
+      "Missing values are not allowed in randomization adjustment factors."
+    )
   }
 
   for (i in seq_along(covmf)) {
     if (is.numeric(covmf[[i]])) {
-      if (any(covmf[[i]] != as.integer(covmf[[i]]))) {
+      if (any(covmf[[i]] != round(covmf[[i]]))) {
         cli::cli_abort(
-          "Continuous randomization stratification factors are not allowed."
+          "Continuous randomization adjustment factors are not allowed."
         )
       }
     }

@@ -1,4 +1,4 @@
-#' Randomization test for log hazard ratio (log-HR).
+#' Randomization test for log hazard ratio (log-HR)
 #'
 #' This function performs randomization tests for the log-HR
 #' in randomized controlled trials.
@@ -18,7 +18,7 @@
 #'
 #' @inheritSection rtrmst Missing data
 #'
-#' @return An object of class \code{rtloghr} containing the observed analysis
+#' @return An object of class `rtloghr` containing the observed analysis
 #'   results, randomization test results, analysis configuration, and input
 #'   data.
 #'
@@ -27,6 +27,7 @@
 #' covdf <- ex_surv[, c("c1", "c2", "c3")]
 #'
 #' # Randomization test for log-HR.
+#' set.seed(123)
 #' fit <- rtloghr(
 #'   time = ex_surv$time,
 #'   event = ex_surv$event,
@@ -56,7 +57,6 @@ rtloghr <- function(time, event, trt, covdf,
                     alternative = c("two_sided", "greater", "less"),
                     timefix = TRUE,
                     trtmat = NULL,
-                    seed = 123,
                     cores = 1) {
   rand <- match.arg(rand)
   test <- match.arg(test)
@@ -64,20 +64,14 @@ rtloghr <- function(time, event, trt, covdf,
   ties <- match.arg(ties)
 
   check_missing(trt = trt, trtmat = trtmat)
-
-  if (sum(trt == 1) == 0 || sum(trt == 0) == 0) {
-    cli::cli_abort("at least one group does not contain any subjects.")
-  }
-
-  if (length(cores) != 1L ||
-      is.na(cores) ||
-      cores < 1 ||
-      cores != as.integer(cores)) {
-    cli::cli_abort("{.arg cores} must be a positive integer.")
-  }
-  cores <- as.integer(cores)
-
-  rform <- check_rform(rform, rand)
+  check_args(
+    trt = trt, covdf = covdf, time = time, event = event,
+    trtmat = trtmat, rand = rand, p = p, bsize = bsize,
+    m = m, beta0 = beta0, cores = cores
+  )
+  rform <- check_formula(
+    rform = rform, cform = cform, covdf = covdf, rand = rand, trtmat = trtmat
+  )
 
   input <- list(
     time = time,
@@ -89,31 +83,12 @@ rtloghr <- function(time, event, trt, covdf,
   ccdata <- prep_cc$ccdata
   ccflag <- prep_cc$ccflag
 
-  if (is.null(trtmat)) {
-    set.seed(seed)
-  }
-
-  n <- length(time)
-
   if (!is.null(trtmat)) {
-    if (!is.matrix(trtmat)) {
-      cli::cli_abort("`trtmat` must be a matrix.")
-    }
-    if (nrow(trtmat) != n) {
-      cli::cli_abort(
-        "`trtmat` must have the same number of rows as subjects."
-      )
-    }
-
     m <- ncol(trtmat)
   }
 
   config <- list(
     rand = if (is.null(trtmat)) rand else "trtmat",
-    p = if (!is.null(p)) p else NA_real_,
-    maxdiff = if (!is.null(maxdiff)) maxdiff else NA_real_,
-    pmaxdiff = if (!is.null(pmaxdiff)) pmaxdiff else NA_real_,
-    bsize = if (!is.null(bsize)) bsize else NA_real_,
     rform = rform,
     cform = cform,
     ties = ties,
@@ -122,10 +97,17 @@ rtloghr <- function(time, event, trt, covdf,
     alternative = alternative,
     timefix = timefix,
     beta0 = beta0,
-    seed = seed,
     cores = cores
   )
 
+  if (is.null(trtmat) && rand == "minimization") {
+    config$p <- p
+    config$maxdiff <- maxdiff
+    config$pmaxdiff <- pmaxdiff
+  }
+  if (is.null(trtmat) && rand == "strblock") {
+    config$bsize <- bsize
+  }
   if (is.null(trtmat)) {
     trtmat <- gentrtmat(
       rand = rand, trt = trt, covdf = covdf, rform = rform,
@@ -168,6 +150,14 @@ rtloghr <- function(time, event, trt, covdf,
     stat = stat
   )
 
+  coef_nc <- NULL
+  if (test == "score") {
+    coef_nc <- cox(arm = ccdata$trt, beta0 = 0,
+                   time = ccdata$time, event = ccdata$event,
+                   covdf = ccdata$covdf, cform = cform,
+                   ties = ties, timefix = timefix)$coef_nc
+  }
+
   if (cores == 1) {
     res1 <- apply(
       trtmat,
@@ -175,7 +165,8 @@ rtloghr <- function(time, event, trt, covdf,
       stat_rtloghr,
       beta0 = 0,
       input = ccdata,
-      config = config
+      config = config,
+      coef_nc = coef_nc
     )
 
   } else {
@@ -189,7 +180,8 @@ rtloghr <- function(time, event, trt, covdf,
       FUN = stat_rtloghr,
       beta0 = 0,
       input = ccdata,
-      config = config
+      config = config,
+      coef_nc = coef_nc
     )
   }
 

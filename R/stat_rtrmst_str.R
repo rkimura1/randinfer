@@ -4,7 +4,6 @@ stat_rtrmst_str <- function(arm, beta0, input, config, tail) {
     arm = arm,
     time = input$time,
     event = input$event,
-    beta0 = if (config$test == "score") beta0 else NULL,
     strata = config$strata,
     ns = config$nstrata,
     tau = config$tau,
@@ -16,13 +15,14 @@ stat_rtrmst_str <- function(arm, beta0, input, config, tail) {
 
   if (all(fit$nlos > 0)) {
     cli::cli_abort(
-      "No strata are available when constructing the randomization distribution."
+      paste(
+        "No strata are available when constructing the randomization",
+        "distribution."
+      )
     )
   }
 
-  if (config$test == "score") {
-    stat <- fit$zscore
-  } else if (config$test == "wald") {
+  if (config$test == "wald") {
     stat <- (fit$est - beta0) / fit$se
   } else if (config$test == "naive") {
     stat <- fit$est - beta0

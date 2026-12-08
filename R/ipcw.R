@@ -18,8 +18,8 @@ ipcw <- function(time, event, arm, beta0 = NULL, covdf = NULL,
   }
 
   y_tau <- pmin(time, tau)
-  data$y_tau <- y_tau
-  data$arm <- arm
+  data$.y_tau <- y_tau
+  data$.arm <- arm
   dtilde <- as.integer(event == 1 | time >= tau)
 
   if (by_arm) {
@@ -55,25 +55,25 @@ ipcw <- function(time, event, arm, beta0 = NULL, covdf = NULL,
   }
 
   weight <- dtilde / ghat
-  data$weight <- weight
+  data$.weight <- weight
 
   if (is.null(beta0)) {
     form <- stats::update(
       cform,
-      y_tau ~ arm + .
+      .y_tau ~ .arm + .
     )
   } else {
-    data$off0 <- beta0 * arm
+    data$.off0 <- beta0 * arm
     form <- stats::update(
       cform,
-      y_tau ~ . + offset(off0)
+      .y_tau ~ . + offset(.off0)
     )
   }
 
   if (effect == "dRMST") {
     fit <- stats::lm(
       form,
-      weights = weight,
+      weights = .weight,
       na.action = stats::na.fail,
       data = data
     )
@@ -81,7 +81,7 @@ ipcw <- function(time, event, arm, beta0 = NULL, covdf = NULL,
     fit <- stats::glm(
       form,
       family = stats::quasipoisson(link = "log"),
-      weights = weight,
+      weights = .weight,
       na.action = stats::na.fail,
       data = data
     )
@@ -135,7 +135,7 @@ ipcw <- function(time, event, arm, beta0 = NULL, covdf = NULL,
   }
 
   vcov <- bread %*% meat %*% t(bread)
-  est <- unname(stats::coef(fit)["arm"])
+  est <- unname(stats::coef(fit)[".arm"])
 
   if (is.na(est)) {
     se_robust <- NA_real_

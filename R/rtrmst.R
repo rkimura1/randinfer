@@ -12,7 +12,7 @@
 #' @param trt A numeric vector indicating the treatment assignment
 #'   (`1` = test group, `0` = control group).
 #' @param covdf A data.frame containing variables used for randomization
-#'   and/or analysis. Randomization stratification factors specified in
+#'   and/or analysis. Randomization adjustment factors specified in
 #'   `rform` may be supplied as a factor, character, integer, or
 #'   integer-valued numeric variable.
 #' @param tau A numeric value specifying the truncation time for RMST
@@ -21,7 +21,7 @@
 #'   Options include:
 #'   * `"dRMST"`: difference in RMSTs (test group minus control group).
 #'   * `"log-rRMST"`: log ratio of RMSTs (test group divided by control group).
-#' @param rform A formula specifying the randomization factors
+#' @param rform A formula specifying the randomization adjustment factors
 #'   (e.g., `~ c1 + c2`). This argument is not used for
 #'   `rand = "simple"` or `"permutation"` and defaults to `NULL`.
 #'   For `rand = "strblock"`, `~ 1` specifies unstratified
@@ -31,8 +31,8 @@
 #'   Interaction terms are not supported.
 #' @param cform A formula specifying variables used in the regression model
 #'   (e.g., `~ c1 + c2 + c3`). Use `~ 1` for no covariate adjustment.
-#' @param rand A character string specifying the randomization method used to
-#'   generate treatment assignments for the randomization distribution.
+#' @param rand A character string specifying the randomization procedure
+#'   used to generate treatment assignments for the randomization distribution.
 #'   Options include:
 #'   `"simple"` (default), `"permutation"`, `"strblock"`, and `"minimization"`.
 #' @param p A numeric value in the interval (0, 1] specifying the allocation
@@ -53,8 +53,9 @@
 #' @param m An integer specifying the number of treatment assignments generated
 #'   to construct the randomization distribution (default is `10000`).
 #'   If `trtmat` is passed, `m` is set to `ncol(trtmat)`.
-#' @param test A character string specifying the test statistic. Options include:
-#'   `"score"`, `"wald"`, and `"naive"`.
+#' @param test A character string specifying the test statistic.
+#'   Options include `"score"` (default), `"wald"`, and `"naive"`.
+#'   See `vignette("randinfer")` for details.
 #' @param beta0 A numeric value specifying the null value of the
 #'   effect measure (default is `0`).
 #' @param alternative A character string specifying the alternative hypothesis.
@@ -68,7 +69,7 @@
 #'   a named vector `c(case1 = ..., case2 = ...)` can specify separate rules.
 #'   The cases are defined separately for each arm:
 #'   * Case 1: the largest observed time in an arm is censored before `tau`,
-#'     with at least one observed event. RMST estimation using IPCW
+#'     with at least one event. RMST estimation using IPCW
 #'     regression is possible without tail handling.
 #'   * Case 2: all observations in an arm are censored before `tau`.
 #'     RMST estimation using IPCW regression is not possible without
@@ -92,28 +93,28 @@
 #'   throughout the analysis. Use `FALSE` for continuously generated
 #'   simulation times that should remain distinct.
 #' @param trtmat An optional \eqn{n \times m} numeric matrix of treatment
-#'   assignments, with one row per subject and one column per
+#'   assignments (0 or 1), with one row per participant and one column per
 #'   re-randomization. If passed, treatment assignments for the randomization
 #'   distribution are not generated internally, and `m` is set to
 #'   `ncol(trtmat)`.
-#' @param seed An integer seed for reproducibility (default is `123`).
 #' @param cores Number of CPU cores used to compute the `m` test statistics
 #'   that form the randomization distribution. The default is `1`, for which
 #'   parallel computation is not used.
 #'
 #' @section Missing data:
 #'   Missing values are not allowed in `trt`, `trtmat`, or randomization
-#'   factors used to generate treatment assignments internally.
-#'   Subjects with missing outcomes (`response`, or either `time` or `event`)
-#'   or analysis variables specified by `cform` (`sform` for [rtrmst_str()])
-#'   are excluded from the calculation of test statistics.
+#'   adjustment factors used to generate treatment assignments internally.
+#'   Participants with missing outcomes (`response`, or either `time`
+#'   or `event`) or analysis variables specified by `cform` (`sform` for
+#'   [rtrmst_str()]) are excluded from the calculation of test statistics.
 #'
 #'   Treatment assignments used to construct the randomization distribution
-#'   are generated for all subjects, including those excluded from the analysis.
+#'   are generated for all participants, including those excluded from the
+#'   analysis.
 #'   Test statistics are then calculated using only complete cases.
-#'   If `trtmat` is supplied, it must include all subjects.
+#'   If `trtmat` is supplied, it must include all participants.
 #'
-#' @return An object of class \code{rtrmst} containing the observed analysis
+#' @return An object of class `rtrmst` containing the observed analysis
 #'   results, randomization test results, analysis configuration, and input
 #'   data restricted to complete cases, and a complete-case indicator.
 #'
@@ -123,20 +124,21 @@
 #' covariates in survival analysis.
 #' \emph{Biostatistics.}
 #' \strong{15}(2): 222-233.
-#' \url{https://doi.org/10.1093/biostatistics/kxt050}
+#' \doi{10.1093/biostatistics/kxt050}
 #'
 #' Horiguchi M and Uno H (2020).
 #' On permutation tests for comparing restricted mean survival time
 #' with small sample from randomized trials.
 #' \emph{Statistics in Medicine.}
 #' \strong{39}(20): 2655-2670.
-#' \url{https://doi.org/10.1002/sim.8565}
+#' \doi{10.1002/sim.8565}
 #'
 #' @examples
 #' data(ex_surv)
 #' covdf <- ex_surv[, c("c1", "c2", "c3")]
 #'
 #' # Randomization test for IPCW-based dRMST.
+#' set.seed(123)
 #' fit <- rtrmst(
 #'   time = ex_surv$time,
 #'   event = ex_surv$event,
@@ -175,7 +177,6 @@ rtrmst <- function(time, event, trt, covdf,
                    ),
                    by_arm = TRUE, timefix = TRUE,
                    trtmat = NULL,
-                   seed = 123,
                    cores = 1) {
   effect <- match.arg(effect)
   rand <- match.arg(rand)
@@ -183,20 +184,14 @@ rtrmst <- function(time, event, trt, covdf,
   alternative <- match.arg(alternative)
 
   check_missing(trt = trt, trtmat = trtmat)
-
-  if (!is.numeric(tau) || length(tau) != 1) {
-    cli::cli_abort("`tau` must be a single numeric value.")
-  }
-
-  if (length(cores) != 1L ||
-      is.na(cores) ||
-      cores < 1 ||
-      cores != as.integer(cores)) {
-    cli::cli_abort("{.arg cores} must be a positive integer.")
-  }
-  cores <- as.integer(cores)
-
-  rform <- check_rform(rform, rand)
+  check_args(
+    trt = trt, covdf = covdf, time = time, event = event,
+    trtmat = trtmat, rand = rand, p = p, bsize = bsize,
+    tau = tau, m = m, beta0 = beta0, cores = cores
+  )
+  rform <- check_formula(
+    rform = rform, cform = cform, covdf = covdf, rand = rand, trtmat = trtmat
+  )
 
   tail_obs <- check_tail_args(tail_obs, "tail_obs")
   tail_rerand <- check_tail_args(tail_rerand, "tail_rerand")
@@ -212,28 +207,24 @@ rtrmst <- function(time, event, trt, covdf,
   ccdata <- prep_cc$ccdata
   ccflag <- prep_cc$ccflag
 
+  if (!any(ccdata$event == 1 & ccdata$time < tau)) {
+    cli::cli_abort(c(
+      "No events occurred before `tau`.",
+      "i" = "Consider using a larger `tau`."
+    ))
+  }
+
   check0 <- prepare_rmst(
     time = ccdata$time, event = ccdata$event, arm = ccdata$trt,
     tau = tau, tail = tail_obs, timefix = timefix
   )
 
-  if (check0$case[1] == 4) {
-    cli::cli_abort("No subjects are included in arm=0.")
-  } else if (check0$case[2] == 4) {
-    cli::cli_abort("No subjects are included in arm=1.")
-  }
   if (tail_obs["case2"] == "none" && any(check0$case == 2)) {
-    arm_txt <- if (all(check0$case == 2)) {
-      "both arms"
-    } else if (check0$case[1] == 2) {
-      "arm=0"
-    } else {
-      "arm=1"
-    }
+    arm_txt <- if (check0$case[1] == 2) "arm 0" else "arm 1"
 
     cli::cli_abort(c(
-      paste("All subjects in", arm_txt, "are censored before `tau`."),
-      "i" = "Consider using a smaller `tau` or specifying `tail_obs`."
+      paste("All observations in", arm_txt, "are censored before `tau`."),
+      "i" = "Consider using a smaller `tau`."
     ))
   }
 
@@ -243,43 +234,23 @@ rtrmst <- function(time, event, trt, covdf,
       "i" = "Consider using a smaller `tau`."
     ))
   } else if (any(check0$case == 1) && tail_obs["case1"] == "none") {
-    arm_txt <- if (check0$case[1] == 1) "arm=0" else "arm=1"
+    arm_txt <- if (check0$case[1] == 1) "arm 0" else "arm 1"
 
     cli::cli_warn(c(
       paste(
-        "The largest observed time in", arm_txt,
-        "is censored and smaller than `tau`."
+        "The largest observed time in", arm_txt, "is censored before `tau`."
       ),
-      "i" = "Consider using a smaller `tau` or specifying `tail_obs`."
+      "i" = "Consider using a smaller `tau`."
     ))
   }
 
-  if (is.null(trtmat)) {
-    set.seed(seed)
-  }
-
-  n <- length(time)
-
   if (!is.null(trtmat)) {
-    if (!is.matrix(trtmat)) {
-      cli::cli_abort("`trtmat` must be a matrix.")
-    }
-    if (nrow(trtmat) != n) {
-      cli::cli_abort(
-        "`trtmat` must have the same number of rows as subjects."
-      )
-    }
-
     m <- ncol(trtmat)
   }
 
   config <- list(
     effect = effect,
     rand = if (is.null(trtmat)) rand else "trtmat",
-    p = if (!is.null(p)) p else NA_real_,
-    maxdiff = if (!is.null(maxdiff)) maxdiff else NA_real_,
-    pmaxdiff = if (!is.null(pmaxdiff)) pmaxdiff else NA_real_,
-    bsize = if (!is.null(bsize)) bsize else NA_real_,
     rform = rform,
     cform = cform,
     tau = tau,
@@ -291,10 +262,17 @@ rtrmst <- function(time, event, trt, covdf,
     timefix = timefix,
     alternative = alternative,
     beta0 = beta0,
-    seed = seed,
     cores = cores
   )
 
+  if (is.null(trtmat) && rand == "minimization") {
+    config$p <- p
+    config$maxdiff <- maxdiff
+    config$pmaxdiff <- pmaxdiff
+  }
+  if (is.null(trtmat) && rand == "strblock") {
+    config$bsize <- bsize
+  }
   if (is.null(trtmat)) {
     trtmat <- gentrtmat(
       rand = rand, trt = trt, covdf = covdf, rform = rform,

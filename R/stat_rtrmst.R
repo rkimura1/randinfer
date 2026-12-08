@@ -19,7 +19,7 @@ stat_rtrmst <- function(arm, beta0, input, config, tail) {
     cli::cli_abort(c(
       paste(
         "In the randomization distribution,",
-        "all subjects in at least one arm are censored before `tau`."
+        "all observations in at least one arm are censored before `tau`."
       ),
       "i" = "Consider using a smaller `tau` or specifying `tail_rerand`."
     ))

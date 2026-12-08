@@ -7,4 +7,6 @@ check_missing <- function(...) {
       cli::cli_abort("Missing values are not allowed in `{arg}`.")
     }
   }
+
+  invisible(NULL)
 }

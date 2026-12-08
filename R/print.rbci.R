@@ -23,7 +23,7 @@ print.rbci <- function(x, digits = 3, ...) {
     digits, x$ci["upper"]
   ))
 
-  ## test method
+  # test method
   if (x$test == "score") {
     method_txt <- "Score-based RBCI"
   } else if (x$test == "wald") {
@@ -32,27 +32,27 @@ print.rbci <- function(x, digits = 3, ...) {
     method_txt <- "Naive RBCI"
   }
 
-  ## technique
+  # technique
   if (x$tech == "grid") {
     tech_txt <- "Grid search"
     tech_info <- sprintf(
-      " Grid points: %d\n Search range: [%.*f, %.*f]\n",
+      " Grid points: %d\n Search range: [%g, %g]\n",
       length(x$search$grid),
-      digits, x$range[1],
-      digits, x$range[2]
+      x$range[1],
+      x$range[2]
     )
 
   } else if (x$tech == "bisection") {
     tech_txt <- "Bisection"
     tech_info <- sprintf(
       paste0(
-        " Tolerance: %.*f\n",
-        " Initial range: [%.*f, %.*f]\n",
+        " Tolerance: %g\n",
+        " Initial range: [%g, %g]\n",
         " Iterations: lower = %d, upper = %d\n"
       ),
-      digits, x$tol,
-      digits, x$range[1],
-      digits, x$range[2],
+      x$tol,
+      x$range[1],
+      x$range[2],
       x$search$iter_lower,
       x$search$iter_upper
     )
@@ -67,7 +67,7 @@ print.rbci <- function(x, digits = 3, ...) {
 
   cat("\nMethod:", method_txt, "\n")
   cat(" Technique:", tech_txt, "\n")
-  cat(sprintf(" Confidence level: %.2f\n", x$conf_level))
+  cat(sprintf(" Confidence level: %g\n", x$conf_level))
   cat(tech_info)
 
   if (x$tech == "grid" && length(x$conf_set) > 1) {

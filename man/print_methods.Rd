@@ -11,22 +11,25 @@
 \usage{
 \method{print}{rbci}(x, digits = 3, ...)
 
-\method{print}{rtloghr}(x, digits = 3, ...)
+\method{print}{rtloghr}(x, digits = 3, pdigits = 3, ...)
 
-\method{print}{rtrisk}(x, digits = 3, ...)
+\method{print}{rtrisk}(x, digits = 3, pdigits = 3, ...)
 
-\method{print}{rtrmst}(x, digits = 3, ...)
+\method{print}{rtrmst}(x, digits = 3, pdigits = 3, ...)
 
-\method{print}{rtrmst_str}(x, digits = 3, ...)
+\method{print}{rtrmst_str}(x, digits = 3, pdigits = 3, ...)
 }
 \arguments{
-\item{x}{An object returned by \code{rtloghr}, \code{rtrmst},
-\code{rtrmst_str}, \code{rtrisk}, or \code{rbci}.}
+\item{x}{An object returned by \code{\link[=rtloghr]{rtloghr()}}, \code{\link[=rtrmst]{rtrmst()}},
+\code{\link[=rtrmst_str]{rtrmst_str()}}, \code{\link[=rtrisk]{rtrisk()}}, or \code{\link[=rbci]{rbci()}}.}
 
-\item{digits}{Number of digits after the decimal point for printing
-p-values.}
+\item{digits}{Number of digits after the decimal point used for the
+estimate, test statistic, stratum-specific results, and confidence limits.}
 
 \item{...}{Additional arguments, currently unused.}
+
+\item{pdigits}{Number of digits after the decimal point used for the
+p-value of randomization tests. Not used for \code{rbci} objects.}
 }
 \description{
 Print methods for objects returned by functions in the \code{randinfer}

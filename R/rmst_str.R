@@ -1,14 +1,13 @@
 #' Internal function to perform stratified dRMST
 #' @keywords internal
-rmst_str <- function(time, event, arm, beta0,
+rmst_str <- function(time, event, arm,
                      strata, ns, tau, weight,
                      tail, timefix, method) {
   drmst <- rep(NA_real_, ns)
-  score <- rep(NA_real_, ns)
-  vscore <- rep(NA_real_, ns)
   vdrmst <- rep(NA_real_, ns)
   case <- matrix(NA_integer_, nrow = ns, ncol = 2)
   nlos <- rep(0, ns)
+  zerovar <- rep(FALSE, ns)
 
   for (k in seq_len(ns)) {
     check <- prepare_rmst(
@@ -28,6 +27,14 @@ rmst_str <- function(time, event, arm, beta0,
       next
     }
 
+    # no events before tau implies zero variance
+    if (weight == "invvar" &&
+        !any(event[strata == k] == 1 & time[strata == k] < tau)) {
+      zerovar[k] <- TRUE
+      nlos[k] <- sum(strata == k)
+      next
+    }
+
     if (method == "km") {
       fit <- compare_rmst_km(
         time = tmp_time, event = tmp_event, arm = arm[strata == k],
@@ -38,64 +45,38 @@ rmst_str <- function(time, event, arm, beta0,
       vdrmst[k] <- fit$var
 
     } else if (method == "ipcw") {
-      if (is.null(beta0)) {
-        fit <- ipcw(
-          time = tmp_time, event = tmp_event, arm = arm[strata == k],
-          beta0 = NULL, covdf = NULL, tau = tmp_tau,
-          effect = "dRMST",
-          by_arm = TRUE, cform = ~ 1
-        )
+      fit <- ipcw(
+        time = tmp_time, event = tmp_event, arm = arm[strata == k],
+        beta0 = NULL, covdf = NULL, tau = tmp_tau,
+        effect = "dRMST",
+        by_arm = TRUE, cform = ~ 1
+      )
 
-        drmst[k] <- fit$est
-        vdrmst[k] <- fit$se_robust**2
+      drmst[k] <- fit$est
+      vdrmst[k] <- fit$se_robust**2
+    }
 
-      } else {
-        fit_nc <- ipcw(
-          time = tmp_time, event = tmp_event, arm = arm[strata == k],
-          beta0 = beta0, covdf = NULL, tau = tmp_tau,
-          effect = "dRMST",
-          by_arm = TRUE, cform = ~ 1
-        )
-
-        tmp <- robust_score(fit_nc)
-        score[k] <- tmp$score
-        vscore[k] <- tmp$vscore
-      }
+    if (weight == "invvar" && isTRUE(vdrmst[k] == 0)) {
+      drmst[k] <- NA_real_
+      vdrmst[k] <- NA_real_
+      zerovar[k] <- TRUE
+      nlos[k] <- sum(strata == k)
     }
   }
 
-  if (is.null(beta0)) {
-    pooled <- pool_strata(
-      est = drmst, var = vdrmst, strata = strata, arm = arm,
-      ns = ns, weight = weight
-    )
+  pooled <- pool_strata(
+    est = drmst, var = vdrmst, strata = strata, arm = arm,
+    ns = ns, weight = weight
+  )
 
-    out <- list(
-      est = pooled$est,
-      se = pooled$se,
-      sub_est = drmst,
-      sub_se = sqrt(vdrmst),
-      ws = pooled$ws,
-      nlos = nlos,
-      case = case
-    )
-
-  } else {
-    # pooled score (under common-effect)
-    sscore <- sum(score, na.rm = TRUE)
-    v_sscore <- sum(vscore, na.rm = TRUE)
-    zscore <- sscore / sqrt(v_sscore)
-
-    out <- list(
-      score = sscore,
-      vscore = v_sscore,
-      zscore = zscore,
-      sub_score = score,
-      sub_vscore = vscore,
-      nlos = nlos,
-      case = case
-    )
-  }
-
-  out
+  list(
+    est = pooled$est,
+    se = pooled$se,
+    sub_est = drmst,
+    sub_se = sqrt(vdrmst),
+    ws = pooled$ws,
+    nlos = nlos,
+    zerovar = zerovar,
+    case = case
+  )
 }

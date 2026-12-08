@@ -1,13 +1,14 @@
-#' Stratified block randomization for simulation
+#' Generate Treatment Assignment Based on Stratified Permuted Block
+#' Randomization
 #'
-#' This function generates treatment assignments based on stratified
-#' block randomization, intended for use in simulation studies.
+#' This function generates treatment assignments using stratified
+#' permuted block randomization.
 #'
 #' @param formula A formula specifying the categorical variables used as
-#'   randomization stratification factors (e.g., \code{~ c1 + c2 + c3}).
+#'   randomization adjustment factors (e.g., `~ c1 + c2 + c3`).
 #'   Use `~ 1` for unstratified permuted block randomization.
 #'   Interaction terms are not supported.
-#' @param data A data.frame containing the randomization stratification
+#' @param data A data.frame containing the randomization adjustment
 #'   factors. Each factor may be supplied as a factor, character, integer,
 #'   or integer-valued numeric variable. Continuous numeric variables are
 #'   not allowed.
@@ -15,7 +16,8 @@
 #'   the block size(s). If a vector is provided, the block size for each block
 #'   is randomly chosen from the vector. The actual block size is calculated as
 #'   `narm * bsize`.
-#' @param narm An integer specifying the number of treatment arms.
+#' @param narm An integer of at least 2 specifying the number of treatment
+#'   arms.
 #' @return A list containing the treatment assignments (`trt`), block sizes
 #'   (`bsize`), stratum indicators (`stratum`), and the variables in `data`.
 #' @examples
@@ -38,35 +40,42 @@
 #'
 #' @export
 sbrand <- function(formula, data, bsize, narm) {
-  if (!is.data.frame(data)) {
-    cli::cli_abort("`data` must be a data.frame.")
-  }
   if (any(attr(stats::terms(formula), "order") > 1)) {
     cli::cli_abort(
       "Interaction terms are not supported in `formula`."
     )
   }
 
+  if (!is.data.frame(data)) {
+    cli::cli_abort("`data` must be a data.frame.")
+  }
+
+  if (!is.numeric(bsize) || length(bsize) == 0 || any(!is.finite(bsize)) ||
+      any(bsize < 1) || any(bsize != round(bsize))) {
+    cli::cli_abort("`bsize` must contain positive integers.")
+  }
+
+  if (!is.numeric(narm) || length(narm) != 1 || !is.finite(narm) ||
+      narm < 2 || narm != round(narm)) {
+    cli::cli_abort("`narm` must be a single integer > 1.")
+  }
+
   covmf <- stats::model.frame(formula, data = data, na.action = stats::na.pass)
 
   if (anyNA(covmf)) {
-    cli::cli_abort("Missing values are not allowed in randomization factors.")
+    cli::cli_abort(
+      "Missing values are not allowed in randomization adjustment factors."
+    )
   }
 
   for (i in seq_along(covmf)) {
     if (is.numeric(covmf[[i]])) {
-      if (any(covmf[[i]] != as.integer(covmf[[i]]))) {
+      if (any(covmf[[i]] != round(covmf[[i]]))) {
         cli::cli_abort(
-          "Continuous randomization factors are not allowed."
+          "Continuous randomization adjustment factors are not allowed."
         )
       }
     }
-  }
-
-  if (!is.numeric(bsize) ||
-      any(bsize <= 0) ||
-      any(bsize %% 1 != 0)) {
-    cli::cli_abort("`bsize` must contain positive integers.")
   }
 
   if (ncol(covmf) == 0) {

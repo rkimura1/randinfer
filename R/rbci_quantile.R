@@ -2,7 +2,7 @@
 rbci_quantile <- function(x, conf_level) {
   if (x$config$test != "wald") {
     cli::cli_abort(
-      "`tech = \"quantile\"` is available only when `test = \"wald\"`."
+      '`tech = "quantile"` is available only when `test = "wald"`.'
     )
   }
 

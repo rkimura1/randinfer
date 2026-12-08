@@ -1,10 +1,10 @@
 ^randinfer\.Rproj$
 ^\.Rproj\.user$
 ^src/.*\\.dll$
-^dev$
 ^_pkgdown\.yml$
 ^docs$
 ^pkgdown$
 ^data-raw$
 ^doc$
 ^Meta$
+^cran-comments\.md$

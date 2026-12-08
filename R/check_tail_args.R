@@ -3,7 +3,9 @@ check_tail_args <- function(tail, arg) {
   rules <- c("none", "extend_to_tau", "switch_to_event")
 
   if (is.null(names(tail))) {
-    tail <- match.arg(tail, rules)
+    if (identical(tail, rules)) {
+      tail <- rules[1]
+    }
     tail <- c(case1 = tail, case2 = tail)
   }
 
@@ -13,8 +15,8 @@ check_tail_args <- function(tail, arg) {
 
   if (!all(tail %in% rules)) {
     cli::cli_abort(paste(
-      "`{arg}` must be one of 'none', 'extend_to_tau',",
-      "or 'switch_to_event'."
+      '`{arg}` must be one of `"none"`, `"extend_to_tau"`,',
+      'or `"switch_to_event"`.'
     ))
   }
 

@@ -2,17 +2,18 @@
 % Please edit documentation in R/sbrand.R
 \name{sbrand}
 \alias{sbrand}
-\title{Stratified block randomization for simulation}
+\title{Generate Treatment Assignment Based on Stratified Permuted Block
+Randomization}
 \usage{
 sbrand(formula, data, bsize, narm)
 }
 \arguments{
 \item{formula}{A formula specifying the categorical variables used as
-randomization stratification factors (e.g., \code{~ c1 + c2 + c3}).
+randomization adjustment factors (e.g., \code{~ c1 + c2 + c3}).
 Use \code{~ 1} for unstratified permuted block randomization.
 Interaction terms are not supported.}
 
-\item{data}{A data.frame containing the randomization stratification
+\item{data}{A data.frame containing the randomization adjustment
 factors. Each factor may be supplied as a factor, character, integer,
 or integer-valued numeric variable. Continuous numeric variables are
 not allowed.}
@@ -22,15 +23,16 @@ the block size(s). If a vector is provided, the block size for each block
 is randomly chosen from the vector. The actual block size is calculated as
 \code{narm * bsize}.}
 
-\item{narm}{An integer specifying the number of treatment arms.}
+\item{narm}{An integer of at least 2 specifying the number of treatment
+arms.}
 }
 \value{
 A list containing the treatment assignments (\code{trt}), block sizes
 (\code{bsize}), stratum indicators (\code{stratum}), and the variables in \code{data}.
 }
 \description{
-This function generates treatment assignments based on stratified
-block randomization, intended for use in simulation studies.
+This function generates treatment assignments using stratified
+permuted block randomization.
 }
 \examples{
 set.seed(123)

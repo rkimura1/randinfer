@@ -1,18 +1,18 @@
 #' @keywords internal
 cox <- function(arm, beta0 = NULL, time, event, covdf, cform,
-                ties, timefix) {
+                ties, timefix, coef_nc = NULL) {
   ccov <- covdf[, all.vars(cform), drop = FALSE]
 
   data <- data.frame(
-    time = time,
-    event = event,
-    arm = arm,
+    .time = time,
+    .event = event,
+    .arm = arm,
     ccov
   )
 
   form <- stats::update(
     cform,
-    Surv(time, event) ~ arm + .
+    Surv(.time, .event) ~ .arm + .
   )
 
   if (is.null(beta0)) {
@@ -23,20 +23,24 @@ cox <- function(arm, beta0 = NULL, time, event, covdf, cform,
                            control = survival::coxph.control(timefix = timefix),
                            x = TRUE, y = TRUE)
   } else {
-    form_nc <- stats::update(
-      form,
-      substitute(. ~ . - arm + offset(b0 * arm), list(b0 = beta0))
-    )
+    if (is.null(coef_nc)) {
+      form_nc <- stats::update(
+        form,
+        substitute(. ~ . - .arm + offset(b0 * .arm), list(b0 = beta0))
+      )
 
-    fit_nc <- survival::coxph(
-      form_nc,
-      data = data,
-      na.action = stats::na.fail,
-      ties = ties,
-      control = survival::coxph.control(timefix = timefix)
-    )
+      fit_nc <- survival::coxph(
+        form_nc,
+        data = data,
+        na.action = stats::na.fail,
+        ties = ties,
+        control = survival::coxph.control(timefix = timefix)
+      )
 
-    init <- c(beta0, stats::coef(fit_nc))
+      coef_nc <- stats::coef(fit_nc)
+    }
+
+    init <- c(beta0, coef_nc)
 
     fit <- survival::coxph(
       form,
@@ -64,7 +68,7 @@ cox <- function(arm, beta0 = NULL, time, event, covdf, cform,
   vcov <- bread %*% meat %*% t(bread)
   se_robust <- sqrt(vcov[1, 1])
   se_model <- sqrt(bread[1, 1])
-  est <- unname(stats::coef(fit)["arm"])
+  est <- unname(stats::coef(fit)[".arm"])
 
   # sample scale
   list(
@@ -74,6 +78,7 @@ cox <- function(arm, beta0 = NULL, time, event, covdf, cform,
     se_model = se_model,
     score_contrib = sres,
     bread = bread,
-    meat = meat
+    meat = meat,
+    coef_nc = coef_nc
   )
 }

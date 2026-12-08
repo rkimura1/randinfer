@@ -1,5 +1,5 @@
 #' @keywords internal
-risk <- function(arm, beta0, effect, response, covdf, cform) {
+risk <- function(arm, beta0, effect, response, covdf, cform, pred_nc = NULL) {
   if (effect == "RD") {
     family <- "gaussian"
   } else if (effect == "log-RR") {
@@ -11,24 +11,29 @@ risk <- function(arm, beta0, effect, response, covdf, cform) {
   ccov <- covdf[, all.vars(cform), drop = FALSE]
 
   data <- data.frame(
-    response = response,
-    arm = arm,
+    .response = response,
+    .arm = arm,
     ccov
   )
 
   if (is.null(beta0)){
-    form <- stats::update(cform, response ~ arm + .)
+    form <- stats::update(cform, .response ~ .arm + .)
   } else {
-    data$off <- beta0 * data$arm
-    form <- stats::update(cform, response ~ . + offset(off))
+    data$.off <- beta0 * data$.arm
+    form <- stats::update(cform, .response ~ . + offset(.off))
   }
 
-  fit <- stats::glm(formula = form,
-                    family = family, data = data,
-                    na.action = stats::na.fail,
-                    x = TRUE, y = TRUE)
+  if (is.null(pred_nc)) {
+    fit <- stats::glm(formula = form,
+                      family = family, data = data,
+                      na.action = stats::na.fail,
+                      x = TRUE, y = TRUE)
 
-  pred <- stats::fitted(fit)
+    pred <- stats::fitted(fit)
+  } else {
+    fit <- NULL
+    pred <- pred_nc
+  }
 
   xmat <- cbind(
     arm = arm,
@@ -51,8 +56,14 @@ risk <- function(arm, beta0, effect, response, covdf, cform) {
 
   vcov <- bread %*% meat %*% t(bread)
   se_robust <- sqrt(vcov[1, 1])
-  se_model <- sqrt(bread[1, 1] * summary(fit)$dispersion)
-  est <- unname(stats::coef(fit)["arm"])
+
+  if (is.null(fit)) {
+    est <- NA_real_
+    se_model <- NA_real_
+  } else {
+    se_model <- sqrt(bread[1, 1] * summary(fit)$dispersion)
+    est <- unname(stats::coef(fit)[".arm"])
+  }
 
   # sample scale
   list(
@@ -62,6 +73,7 @@ risk <- function(arm, beta0, effect, response, covdf, cform) {
     se_model = se_model,
     score_contrib = sres,
     bread = bread,
-    meat = meat
+    meat = meat,
+    pred = pred
   )
 }

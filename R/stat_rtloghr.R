@@ -1,5 +1,5 @@
 #' @keywords internal
-stat_rtloghr <- function(arm, beta0, input, config) {
+stat_rtloghr <- function(arm, beta0, input, config, coef_nc = NULL) {
   fit <- cox(
     arm = arm,
     beta0 = if (config$test == "score") beta0 else NULL,
@@ -8,7 +8,8 @@ stat_rtloghr <- function(arm, beta0, input, config) {
     covdf = input$covdf,
     cform = config$cform,
     ties = config$ties,
-    timefix = config$timefix
+    timefix = config$timefix,
+    coef_nc = coef_nc
   )
 
   if (config$test == "score") {

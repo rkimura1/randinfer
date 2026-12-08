@@ -1,30 +1,30 @@
 #' @keywords internal
-print_rt <- function(x, digits = 3, analysis, extra_txt = NULL) {
-  ## p-value and alternative hypothesis
+print_rt <- function(x, digits = 3, pdigits = 3, analysis, extra_txt = NULL) {
+  # p-value and alternative hypothesis
   if (x$config$alternative == "greater") {
     pval <- x$rt$u_pval
     alt_txt <- sprintf(
-      "%s > %.3f",
+      "%s > %g",
       x$effect,
       x$config$beta0
     )
   } else if (x$config$alternative == "less") {
     pval <- x$rt$l_pval
     alt_txt <- sprintf(
-      "%s < %.3f",
+      "%s < %g",
       x$effect,
       x$config$beta0
     )
   } else if (x$config$alternative == "two_sided") {
     pval <- x$rt$two_pval
     alt_txt <- sprintf(
-      "%s \u2260 %.3f",
+      "%s \u2260 %g",
       x$effect,
       x$config$beta0
     )
   }
 
-  ## test method
+  # test method
   if (x$config$test == "score") {
     stat_txt <- "z.score"
     method_txt <- "Score-based randomization test"
@@ -36,7 +36,7 @@ print_rt <- function(x, digits = 3, analysis, extra_txt = NULL) {
     method_txt <- "Naive randomization test"
   }
 
-  ## randomization procedure
+  # randomization procedure
   if (x$config$rand == "simple") {
     rand_txt <- "Simple 1:1"
   } else if (x$config$rand == "permutation") {
@@ -49,14 +49,14 @@ print_rt <- function(x, digits = 3, analysis, extra_txt = NULL) {
   } else if (x$config$rand == "trtmat") {
     rand_txt <- "User-supplied (trtmat)"
   } else if (x$config$rand == "minimization") {
-    if (is.na(x$config$maxdiff)) {
+    if (is.null(x$config$maxdiff)) {
       rand_txt <- sprintf(
-        "Minimization (p = %.3f)",
+        "Minimization (p = %g)",
         x$config$p
       )
     } else {
       rand_txt <- sprintf(
-        "Minimization (p = %.3f, maxdiff = %.0f, pmaxdiff = %.3f)",
+        "Minimization (p = %g, maxdiff = %g, pmaxdiff = %g)",
         x$config$p,
         x$config$maxdiff,
         x$config$pmaxdiff
@@ -64,7 +64,7 @@ print_rt <- function(x, digits = 3, analysis, extra_txt = NULL) {
     }
   }
 
-  ## result table
+  # result table
   est_width <- max(
     nchar("effect"),
     nchar(x$effect)
@@ -80,26 +80,25 @@ print_rt <- function(x, digits = 3, analysis, extra_txt = NULL) {
   ))
 
   cat(sprintf(
-    " %-*s %10.3f %10.3f %10.*f\n",
+    " %-*s %10.*f %10.*f %10.*f\n",
     est_width,
     x$effect,
-    x$res0$est,
-    x$res0$stat,
-    digits,
-    pval
+    digits, x$res0$est,
+    digits, x$res0$stat,
+    pdigits, pval
   ))
 
-  ## class-specific information
+  # class-specific information
   if (!is.null(extra_txt)) {
     cat(extra_txt)
   }
 
-  ## method
+  # method
   cat("\n")
   cat("Method:", method_txt, "\n")
   cat(" Alternative hypothesis:", alt_txt, "\n")
 
-  ## analysis
+  # analysis
   cat(sprintf(" Complete cases: %d", sum(x$ccflag)))
   if (any(!x$ccflag)) {
     cat(sprintf(
@@ -125,7 +124,7 @@ print_rt <- function(x, digits = 3, analysis, extra_txt = NULL) {
     )
   }
 
-  ## randomization
+  # randomization
   cat(
     " Re-randomizations:",
     format(x$config$m, big.mark = ","),
