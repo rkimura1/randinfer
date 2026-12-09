@@ -36,6 +36,17 @@ print_rt <- function(x, digits = 3, pdigits = 3, analysis, extra_txt = NULL) {
     method_txt <- "Naive randomization test"
   }
 
+  if (x$config$test != "naive") {
+    if (x$config$se_type == "robust") {
+      se_txt <- "robust SE"
+    } else if (x$config$se_type == "model") {
+      se_txt <- "model-based SE"
+    } else if (x$config$se_type == "greenwood") {
+      se_txt <- "Greenwood SE"
+    }
+    method_txt <- sprintf("%s (%s)", method_txt, se_txt)
+  }
+
   # randomization procedure
   if (x$config$rand == "simple") {
     rand_txt <- "Simple 1:1"

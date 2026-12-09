@@ -11,6 +11,8 @@
 #'   p-value of randomization tests. Not used for `rbci` objects.
 #' @param ... Additional arguments, currently unused.
 #'
+#' @return The input object `x`, invisibly.
+#'
 #' @rdname print_methods
 #' @exportS3Method
 print.rtrmst <- function(x, digits = 3, pdigits = 3, ...) {

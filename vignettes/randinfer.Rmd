@@ -71,7 +71,8 @@ Three test statistics are available through the `test` argument:
 - `"wald"`: a Wald statistic.
 - `"score"`: a score statistic evaluated under the null hypothesis (not available for `rtrmst_str()`).
 
-For the Wald and score statistics, variances are estimated using sandwich variance estimators, except for `rtrmst_str()` with `method = "km"`, which uses the Greenwood-type variance (see [KM integration](rmst.html#km-integration)).
+For the Wald and score statistics, variances are estimated using sandwich variance estimators by default, except for `rtrmst_str()` with `method = "km"`, which uses the Greenwood-type variance (see [KM integration](rmst.html#km-integration)).
+For `rtloghr()` and `rtrisk()`, model-based variances can be used instead by setting `se_type = "model"`.
 
 The naive and Wald statistics are
 
@@ -94,7 +95,7 @@ $$T_{\mathrm{obs}}^{\mathrm{wald}}(\beta_0)
 }
 }.$$
 
-For the score statistic, nuisance parameters are estimated under $H_0:\beta=\beta_0$, and the score for the treatment parameter is then evaluated using these nuisance parameter estimates [@boos1992].
+For the score statistic, nuisance parameters are estimated under $H_0:\beta=\beta_0$, and the score for the treatment parameter is then evaluated using these nuisance parameter estimates.
 Let $U_{\beta,\mathrm{obs}}(\beta_0)$ denote the resulting score.
 Then,
 
@@ -110,6 +111,8 @@ U_{\beta,\mathrm{obs}}(\beta_0)
 \right)
 }
 }.$$
+
+With `se_type = "robust"` (default), the variance of the score is estimated by a sandwich estimator, which yields the generalized score statistic [@boos1992].
 
 ## Randomization distribution
 

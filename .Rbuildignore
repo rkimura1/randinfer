@@ -1,6 +1,5 @@
 ^randinfer\.Rproj$
 ^\.Rproj\.user$
-^src/.*\\.dll$
 ^_pkgdown\.yml$
 ^docs$
 ^pkgdown$

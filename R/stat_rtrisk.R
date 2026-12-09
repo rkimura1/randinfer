@@ -11,9 +11,10 @@ stat_rtrisk <- function(arm, beta0, input, config, pred_nc = NULL) {
   )
 
   if (config$test == "score") {
-    robust_score(fit)$zscore
+    s <- score(fit)
+    s$score / s[[paste0("se_", config$se_type)]]
   } else if (config$test == "wald") {
-    (fit$est - beta0) / fit$se_robust
+    (fit$est - beta0) / fit[[paste0("se_", config$se_type)]]
   } else if (config$test == "naive") {
     fit$est - beta0
   } else {

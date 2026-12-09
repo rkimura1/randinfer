@@ -38,7 +38,8 @@ stat_rtrmst <- function(arm, beta0, input, config, tail) {
   )
 
   if (config$test == "score") {
-    robust_score(fit)$zscore
+    s <- score(fit)
+    s$score / s[[paste0("se_", config$se_type)]]
   } else if (config$test == "wald") {
     (fit$est - beta0) / fit$se_robust
   } else if (config$test == "naive") {

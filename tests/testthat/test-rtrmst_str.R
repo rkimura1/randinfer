@@ -87,8 +87,11 @@ test_that("invvar excludes strata with no events before tau", {
   x <- str_data(time2 = 15 + 1:20, event2 = rep(1, 20), trt2 = rep(0:1, 10))
   for (method in c("ipcw", "km")) {
     expect_warning(
-      fit <- fit_str(x, method = method, weight = "invvar"),
-      "zero variance estimate"
+      expect_warning(
+        fit <- fit_str(x, method = method, weight = "invvar"),
+        "zero variance estimate"
+      ),
+      "excluded in 100%"
     )
     expect_equal(fit$fit_by_stratum$ws_obs[[2]], 0)
     expect_equal(fit$res0$est, fit$fit_by_stratum$sub_estimate[1])

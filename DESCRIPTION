@@ -2,12 +2,15 @@ Package: randinfer
 Title: Randomization-Based Inference for Randomized Controlled Trials
 Version: 0.8.0
 Authors@R:
-    c(person("Ryusei", "Kimura", , "kimura.ryusei1@gmail.com", role = c("aut", "cre")),
+    c(person("Ryusei", "Kimura", , "kimura.ryusei1@gmail.com", role = c("aut", "cre", "cph")),
     person("Kengo", "Nagashima", role = "aut"),
     person("Shogo", "Nomura", role = "aut"))
 Description: Performs randomization tests and constructs randomization-based
-    confidence intervals in randomized controlled trials (Rosenberger and
+    confidence intervals for randomized controlled trials (Rosenberger and
     Lachin (2016) <doi:10.1002/9781118742112>).
+    Test statistics include the naive estimator, the Wald statistic, and the
+    generalized score statistic (Boos (1992)
+    <doi:10.1080/00031305.1992.10475921>).
     Supported treatment effect measures are the log hazard ratio,
     the difference and log ratio of
     restricted mean survival times (including a stratified pooled difference),

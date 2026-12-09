@@ -12,6 +12,10 @@
 #' @param ties A character string specifying the method for handling tied
 #'   event times, passed to `survival::coxph()`.
 #'   Options are `"efron"` (default) and `"breslow"`.
+#' @param se_type A character string specifying the type of standard error
+#'   used for the Wald and score statistics: `"robust"` (sandwich; default)
+#'   or `"model"` (model-based).
+#'   Ignored for `test = "naive"`. See `vignette("randinfer")` for details.
 #' @param timefix A logical value indicating whether to correct for
 #'   near ties in survival times due to floating-point rounding errors
 #'   in `survival::coxph()`. Defaults to `TRUE`.
@@ -53,6 +57,7 @@ rtloghr <- function(time, event, trt, covdf,
                     bsize = NULL,
                     m = 10000,
                     test = c("score", "wald", "naive"),
+                    se_type = c("robust", "model"),
                     beta0 = 0,
                     alternative = c("two_sided", "greater", "less"),
                     timefix = TRUE,
@@ -60,6 +65,7 @@ rtloghr <- function(time, event, trt, covdf,
                     cores = 1) {
   rand <- match.arg(rand)
   test <- match.arg(test)
+  se_type <- match.arg(se_type)
   alternative <- match.arg(alternative)
   ties <- match.arg(ties)
 
@@ -94,6 +100,7 @@ rtloghr <- function(time, event, trt, covdf,
     ties = ties,
     m = m,
     test = test,
+    se_type = se_type,
     alternative = alternative,
     timefix = timefix,
     beta0 = beta0,
@@ -130,9 +137,10 @@ rtloghr <- function(time, event, trt, covdf,
                    covdf = ccdata$covdf, cform = cform,
                    ties = ties, timefix = timefix)
 
-    stat <- robust_score(fit0_nc)$zscore
+    s <- score(fit0_nc)
+    stat <- s$score / s[[paste0("se_", se_type)]]
   } else if (test == "wald") {
-    stat <- (fit0$est - beta0) / fit0$se_robust
+    stat <- (fit0$est - beta0) / fit0[[paste0("se_", se_type)]]
   } else if (test == "naive") {
     stat <- fit0$est - beta0
   }
