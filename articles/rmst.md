@@ -220,7 +220,7 @@ print(fit_rmst)
 #>  effect     estimate    z.score    p.value
 #>  dRMST         2.697      1.671      0.060
 #> 
-#> Method: Score-based randomization test 
+#> Method: Score-based randomization test (robust SE) 
 #>  Alternative hypothesis: dRMST ≠ 0 
 #>  Complete cases: 100
 #>  Analysis method: IPCW adjustment
@@ -242,7 +242,7 @@ rbci(
 #>  effect     estimate   lower.CL   upper.CL
 #>  dRMST         2.697     -0.040      6.960
 #> 
-#> Method: Score-based RBCI 
+#> Method: Score-based RBCI (robust SE) 
 #>  Technique: Grid search 
 #>  Confidence level: 0.95
 #>  Grid points: 501
@@ -281,7 +281,7 @@ print(fit_tail)
 #>  effect     estimate     z.wald    p.value
 #>  dRMST         0.250      0.103      0.980
 #> 
-#> Method: Wald-based randomization test 
+#> Method: Wald-based randomization test (robust SE) 
 #>  Alternative hypothesis: dRMST ≠ 0 
 #>  Complete cases: 8
 #>  Analysis method: IPCW adjustment
@@ -344,7 +344,7 @@ print(fit_pooled)
 #>   3 = the largest observed time is an event before tau
 #>   4 = no observations in the arm
 #> 
-#> Method: Wald-based randomization test 
+#> Method: Wald-based randomization test (robust SE) 
 #>  Alternative hypothesis: pooled dRMST ≠ 0 
 #>  Complete cases: 100
 #>  Analysis method: Stratified pooled dRMST
@@ -368,7 +368,7 @@ rbci(
 #>  effect           estimate   lower.CL   upper.CL
 #>  pooled dRMST        1.087     -0.640      2.640
 #> 
-#> Method: Wald-based RBCI 
+#> Method: Wald-based RBCI (robust SE) 
 #>  Technique: Grid search 
 #>  Confidence level: 0.95
 #>  Grid points: 501
@@ -414,7 +414,7 @@ print(fit_pooled_km)
 #>   3 = the largest observed time is an event before tau
 #>   4 = no observations in the arm
 #> 
-#> Method: Wald-based randomization test 
+#> Method: Wald-based randomization test (Greenwood SE) 
 #>  Alternative hypothesis: pooled dRMST ≠ 0 
 #>  Complete cases: 100
 #>  Analysis method: Stratified pooled dRMST
@@ -438,7 +438,7 @@ rbci(
 #>  effect           estimate   lower.CL   upper.CL
 #>  pooled dRMST        1.087     -0.640      2.640
 #> 
-#> Method: Wald-based RBCI 
+#> Method: Wald-based RBCI (Greenwood SE) 
 #>  Technique: Grid search 
 #>  Confidence level: 0.95
 #>  Grid points: 501

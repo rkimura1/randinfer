@@ -23,6 +23,7 @@ rtrisk(
   bsize = NULL,
   m = 10000,
   test = c("score", "wald", "naive"),
+  se_type = c("robust", "model"),
   beta0 = 0,
   alternative = c("two_sided", "greater", "less"),
   trtmat = NULL,
@@ -121,6 +122,14 @@ rtrisk(
   [`vignette("randinfer")`](https://rkimura1.github.io/randinfer/articles/randinfer.md)
   for details.
 
+- se_type:
+
+  A character string specifying the type of standard error used for the
+  Wald and score statistics: `"robust"` (sandwich; default) or `"model"`
+  (model-based). Ignored for `test = "naive"`. See
+  [`vignette("randinfer")`](https://rkimura1.github.io/randinfer/articles/randinfer.md)
+  for details.
+
 - beta0:
 
   A numeric value specifying the null value of the effect measure
@@ -193,7 +202,7 @@ print(fit)
 #>  effect     estimate    z.score    p.value
 #>  log-RR        0.175      0.821      0.420
 #> 
-#> Method: Score-based randomization test 
+#> Method: Score-based randomization test (robust SE) 
 #>  Alternative hypothesis: log-RR ≠ 0 
 #>  Complete cases: 100
 #>  Analysis method: Poisson regression 

@@ -46,3 +46,7 @@ print(x, digits = 3, pdigits = 3, ...)
 
   Number of digits after the decimal point used for the p-value of
   randomization tests. Not used for `rbci` objects.
+
+## Value
+
+The input object `x`, invisibly.

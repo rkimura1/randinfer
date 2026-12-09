@@ -185,9 +185,12 @@ argument:</p>
 hypothesis (not available for <code><a href="../reference/rtrmst_str.html">rtrmst_str()</a></code>).</li>
 </ul>
 <p>For the Wald and score statistics, variances are estimated using
-sandwich variance estimators, except for <code><a href="../reference/rtrmst_str.html">rtrmst_str()</a></code> with
-<code>method = "km"</code>, which uses the Greenwood-type variance (see
-<a href="rmst.html#km-integration">KM integration</a>).</p>
+sandwich variance estimators by default, except for
+<code><a href="../reference/rtrmst_str.html">rtrmst_str()</a></code> with <code>method = "km"</code>, which uses
+the Greenwood-type variance (see <a href="rmst.html#km-integration">KM
+integration</a>). For <code><a href="../reference/rtloghr.html">rtloghr()</a></code> and <code><a href="../reference/rtrisk.html">rtrisk()</a></code>,
+model-based variances can be used instead by setting
+<code>se_type = "model"</code>.</p>
 <p>The naive and Wald statistics are</p>
 <p><span class="math display">T_{\mathrm{obs}}^{\mathrm{naive}}(\beta_0)
 =
@@ -208,8 +211,7 @@ sandwich variance estimators, except for <code><a href="../reference/rtrmst_str.
 <p>For the score statistic, nuisance parameters are estimated under
 <span class="math inline">H_0:\beta=\beta_0</span>, and the score for
 the treatment parameter is then evaluated using these nuisance parameter
-estimates <span class="citation">(<a href="#ref-boos1992">Boos,
-1992</a>)</span>. Let <span class="math inline">U_{\beta,\mathrm{obs}}(\beta_0)</span> denote the
+estimates. Let <span class="math inline">U_{\beta,\mathrm{obs}}(\beta_0)</span> denote the
 resulting score. Then,</p>
 <p><span class="math display">T_{\mathrm{obs}}^{\mathrm{score}}(\beta_0)
 =
@@ -223,6 +225,10 @@ U_{\beta,\mathrm{obs}}(\beta_0)
 \right)
 }
 }.</span></p>
+<p>With <code>se_type = "robust"</code> (default), the variance of the
+score is estimated by a sandwich estimator, which yields the generalized
+score statistic <span class="citation">(<a href="#ref-boos1992">Boos,
+1992</a>)</span>.</p>
 </div>
 <div class="section level3">
 <h3 id="randomization-distribution">Randomization distribution<a class="anchor" aria-label="anchor" href="#randomization-distribution"></a>
@@ -410,7 +416,7 @@ generated using the same randomization procedure and settings.</p>
 <span><span class="co">#&gt;  effect     estimate    z.score    p.value</span></span>
 <span><span class="co">#&gt;  log-HR       -0.581     -2.561      0.020</span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; Method: Score-based randomization test </span></span>
+<span><span class="co">#&gt; Method: Score-based randomization test (robust SE) </span></span>
 <span><span class="co">#&gt;  Alternative hypothesis: log-HR ≠ 0 </span></span>
 <span><span class="co">#&gt;  Complete cases: 100</span></span>
 <span><span class="co">#&gt;  Analysis method: Cox model </span></span>
@@ -439,7 +445,7 @@ the Cox model includes treatment, <code>c1</code>, <code>c2</code>, and
 <span><span class="co">#&gt;  effect     estimate   lower.CL   upper.CL</span></span>
 <span><span class="co">#&gt;  log-HR       -0.581     -1.460     -0.100</span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; Method: Score-based RBCI </span></span>
+<span><span class="co">#&gt; Method: Score-based RBCI (robust SE) </span></span>
 <span><span class="co">#&gt;  Technique: Grid search </span></span>
 <span><span class="co">#&gt;  Confidence level: 0.95</span></span>
 <span><span class="co">#&gt;  Grid points: 501</span></span>
@@ -470,7 +476,7 @@ of HR = 1.3.</p>
 <span><span class="co">#&gt;  effect     estimate    z.score    p.value</span></span>
 <span><span class="co">#&gt;  log-HR       -0.581     -3.685      0.000</span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; Method: Score-based randomization test </span></span>
+<span><span class="co">#&gt; Method: Score-based randomization test (robust SE) </span></span>
 <span><span class="co">#&gt;  Alternative hypothesis: log-HR &lt; 0.262364 </span></span>
 <span><span class="co">#&gt;  Complete cases: 100</span></span>
 <span><span class="co">#&gt;  Analysis method: Cox model </span></span>
@@ -517,7 +523,7 @@ ratio.</p>
 <span><span class="co">#&gt;  effect     estimate    z.score    p.value</span></span>
 <span><span class="co">#&gt;  log-RR        0.175      0.821      0.420</span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; Method: Score-based randomization test </span></span>
+<span><span class="co">#&gt; Method: Score-based randomization test (robust SE) </span></span>
 <span><span class="co">#&gt;  Alternative hypothesis: log-RR ≠ 0 </span></span>
 <span><span class="co">#&gt;  Complete cases: 100</span></span>
 <span><span class="co">#&gt;  Analysis method: Poisson regression </span></span>
@@ -535,7 +541,7 @@ ratio.</p>
 <span><span class="co">#&gt;  effect     estimate   lower.CL   upper.CL</span></span>
 <span><span class="co">#&gt;  log-RR        0.175     -0.240      0.620</span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; Method: Score-based RBCI </span></span>
+<span><span class="co">#&gt; Method: Score-based RBCI (robust SE) </span></span>
 <span><span class="co">#&gt;  Technique: Grid search </span></span>
 <span><span class="co">#&gt;  Confidence level: 0.95</span></span>
 <span><span class="co">#&gt;  Grid points: 501</span></span>

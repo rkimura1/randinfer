@@ -237,7 +237,7 @@ print(fit_hr)
 #>  effect     estimate    z.score    p.value
 #>  log-HR       -0.581     -2.561      0.030
 #> 
-#> Method: Score-based randomization test 
+#> Method: Score-based randomization test (robust SE) 
 #>  Alternative hypothesis: log-HR ≠ 0 
 #>  Complete cases: 100
 #>  Analysis method: Cox model 

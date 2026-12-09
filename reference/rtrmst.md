@@ -267,7 +267,7 @@ print(fit)
 #>  effect     estimate    z.score    p.value
 #>  dRMST         2.697      1.671      0.060
 #> 
-#> Method: Score-based randomization test 
+#> Method: Score-based randomization test (robust SE) 
 #>  Alternative hypothesis: dRMST ≠ 0 
 #>  Complete cases: 100
 #>  Analysis method: IPCW adjustment

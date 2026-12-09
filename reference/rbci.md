@@ -52,7 +52,7 @@ rbci(
     range.
 
   - `"quantile"`: construct the confidence interval using a quantile of
-    the studentized re-randomization distribution, extending the
+    the studentized randomization distribution, extending the
     permutation-based RMST confidence interval of Ditzhaus et al. (2023)
     to other effect measures supported by this package. This option is
     available only for Wald-based inference.
@@ -87,10 +87,11 @@ rbci(
 ## Value
 
 An object of class `rbci` containing the point estimate, confidence
-limits, confidence level, test and search methods, and information from
-the confidence interval search. For `tech = "grid"`, `conf_set` is a
-list of `lower` and `upper` endpoint pairs, one per run of consecutive
-accepted grid points. For other methods, `conf_set` is `NULL`.
+limits, confidence level, test, standard error type, search methods, and
+information from the confidence interval search. For `tech = "grid"`,
+`conf_set` is a list of `lower` and `upper` endpoint pairs, one per run
+of consecutive accepted grid points. For other methods, `conf_set` is
+`NULL`.
 
 ## References
 
@@ -128,7 +129,7 @@ print(fit)
 #>  effect     estimate    z.score    p.value
 #>  log-HR       -0.581     -2.561      0.020
 #> 
-#> Method: Score-based randomization test 
+#> Method: Score-based randomization test (robust SE) 
 #>  Alternative hypothesis: log-HR ≠ 0 
 #>  Complete cases: 100
 #>  Analysis method: Cox model 
@@ -142,7 +143,7 @@ rbci(fit, range = c(-5, 5))
 #>  effect     estimate   lower.CL   upper.CL
 #>  log-HR       -0.581     -1.460     -0.100
 #> 
-#> Method: Score-based RBCI 
+#> Method: Score-based RBCI (robust SE) 
 #>  Technique: Grid search 
 #>  Confidence level: 0.95
 #>  Grid points: 501

@@ -2,7 +2,7 @@
 
 ## Authors
 
-- **Ryusei Kimura**. Author, maintainer.
+- **Ryusei Kimura**. Author, maintainer, copyright holder.
 
 - **Kengo Nagashima**. Author.
 

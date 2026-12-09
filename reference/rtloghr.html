@@ -69,6 +69,7 @@ with optional covariate adjustment and stratification.</p>
 <span>  bsize <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  m <span class="op">=</span> <span class="fl">10000</span>,</span>
 <span>  test <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"score"</span>, <span class="st">"wald"</span>, <span class="st">"naive"</span><span class="op">)</span>,</span>
+<span>  se_type <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"robust"</span>, <span class="st">"model"</span><span class="op">)</span>,</span>
 <span>  beta0 <span class="op">=</span> <span class="fl">0</span>,</span>
 <span>  alternative <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"two_sided"</span>, <span class="st">"greater"</span>, <span class="st">"less"</span><span class="op">)</span>,</span>
 <span>  timefix <span class="op">=</span> <span class="cn">TRUE</span>,</span>
@@ -172,6 +173,13 @@ Options include <code>"score"</code> (default), <code>"wald"</code>, and <code>"
 See <code><a href="../articles/randinfer.html">vignette("randinfer")</a></code> for details.</p></dd>
 
 
+<dt id="arg-se-type">se_type<a class="anchor" aria-label="anchor" href="#arg-se-type"></a></dt>
+<dd><p>A character string specifying the type of standard error
+used for the Wald and score statistics: <code>"robust"</code> (sandwich; default)
+or <code>"model"</code> (model-based).
+Ignored for <code>test = "naive"</code>. See <code><a href="../articles/randinfer.html">vignette("randinfer")</a></code> for details.</p></dd>
+
+
 <dt id="arg-beta-">beta0<a class="anchor" aria-label="anchor" href="#arg-beta-"></a></dt>
 <dd><p>A numeric value specifying the null value of the
 effect measure (default is <code>0</code>).</p></dd>
@@ -249,7 +257,7 @@ If <code>trtmat</code> is supplied, it must include all participants.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  effect     estimate    z.score    p.value</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  log-HR       -0.581     -2.561      0.020</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Method: Score-based randomization test </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Method: Score-based randomization test (robust SE) </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  Alternative hypothesis: log-HR ≠ 0 </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  Complete cases: 100</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  Analysis method: Cox model </span>

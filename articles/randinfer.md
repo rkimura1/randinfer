@@ -89,10 +89,16 @@ Three test statistics are available through the `test` argument:
   [`rtrmst_str()`](https://rkimura1.github.io/randinfer/reference/rtrmst_str.md)).
 
 For the Wald and score statistics, variances are estimated using
-sandwich variance estimators, except for
+sandwich variance estimators by default, except for
 [`rtrmst_str()`](https://rkimura1.github.io/randinfer/reference/rtrmst_str.md)
 with `method = "km"`, which uses the Greenwood-type variance (see [KM
 integration](https://rkimura1.github.io/randinfer/articles/rmst.html#km-integration)).
+For
+[`rtloghr()`](https://rkimura1.github.io/randinfer/reference/rtloghr.md)
+and
+[`rtrisk()`](https://rkimura1.github.io/randinfer/reference/rtrisk.md),
+model-based variances can be used instead by setting
+`se_type = "model"`.
 
 The naive and Wald statistics are
 
@@ -106,13 +112,16 @@ T\_{\mathrm{obs}}^{\mathrm{wald}}(\beta_0) = \frac{
 
 For the score statistic, nuisance parameters are estimated under
 H_0:\beta=\beta_0, and the score for the treatment parameter is then
-evaluated using these nuisance parameter estimates ([Boos,
-1992](#ref-boos1992)). Let U\_{\beta,\mathrm{obs}}(\beta_0) denote the
-resulting score. Then,
+evaluated using these nuisance parameter estimates. Let
+U\_{\beta,\mathrm{obs}}(\beta_0) denote the resulting score. Then,
 
 T\_{\mathrm{obs}}^{\mathrm{score}}(\beta_0) = \frac{
 U\_{\beta,\mathrm{obs}}(\beta_0) }{ \sqrt{ \widehat{\mathrm{Var}} \left(
 U\_{\beta,\mathrm{obs}}(\beta_0) \right) } }.
+
+With `se_type = "robust"` (default), the variance of the score is
+estimated by a sandwich estimator, which yields the generalized score
+statistic ([Boos, 1992](#ref-boos1992)).
 
 ### Randomization distribution
 
@@ -277,7 +286,7 @@ print(fit_hr)
 #>  effect     estimate    z.score    p.value
 #>  log-HR       -0.581     -2.561      0.020
 #> 
-#> Method: Score-based randomization test 
+#> Method: Score-based randomization test (robust SE) 
 #>  Alternative hypothesis: log-HR ≠ 0 
 #>  Complete cases: 100
 #>  Analysis method: Cox model 
@@ -310,7 +319,7 @@ rbci(
 #>  effect     estimate   lower.CL   upper.CL
 #>  log-HR       -0.581     -1.460     -0.100
 #> 
-#> Method: Score-based RBCI 
+#> Method: Score-based RBCI (robust SE) 
 #>  Technique: Grid search 
 #>  Confidence level: 0.95
 #>  Grid points: 501
@@ -346,7 +355,7 @@ print(fit_hr_ni)
 #>  effect     estimate    z.score    p.value
 #>  log-HR       -0.581     -3.685      0.000
 #> 
-#> Method: Score-based randomization test 
+#> Method: Score-based randomization test (robust SE) 
 #>  Alternative hypothesis: log-HR < 0.262364 
 #>  Complete cases: 100
 #>  Analysis method: Cox model 
@@ -397,7 +406,7 @@ print(fit_rr)
 #>  effect     estimate    z.score    p.value
 #>  log-RR        0.175      0.821      0.420
 #> 
-#> Method: Score-based randomization test 
+#> Method: Score-based randomization test (robust SE) 
 #>  Alternative hypothesis: log-RR ≠ 0 
 #>  Complete cases: 100
 #>  Analysis method: Poisson regression 
@@ -415,7 +424,7 @@ rbci(
 #>  effect     estimate   lower.CL   upper.CL
 #>  log-RR        0.175     -0.240      0.620
 #> 
-#> Method: Score-based RBCI 
+#> Method: Score-based RBCI (robust SE) 
 #>  Technique: Grid search 
 #>  Confidence level: 0.95
 #>  Grid points: 501

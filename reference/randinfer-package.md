@@ -1,10 +1,13 @@
 # randinfer: Randomization-Based Inference for Randomized Controlled Trials
 
 Performs randomization tests and constructs randomization-based
-confidence intervals in randomized controlled trials (Rosenberger and
+confidence intervals for randomized controlled trials (Rosenberger and
 Lachin (2016)
 [doi:10.1002/9781118742112](https://doi.org/10.1002/9781118742112) ).
-Supported treatment effect measures are the log hazard ratio, the
+Test statistics include the naive estimator, the Wald statistic, and the
+generalized score statistic (Boos (1992)
+[doi:10.1080/00031305.1992.10475921](https://doi.org/10.1080/00031305.1992.10475921)
+). Supported treatment effect measures are the log hazard ratio, the
 difference and log ratio of restricted mean survival times (including a
 stratified pooled difference), and the risk difference, log risk ratio,
 and log odds ratio for binary outcomes, with optional covariate
@@ -54,11 +57,12 @@ Useful links:
 
 ## Author
 
-**Maintainer**: Ryusei Kimura <kimura.ryusei1@gmail.com>
+**Maintainer**: Ryusei Kimura <kimura.ryusei1@gmail.com> \[copyright
+holder\]
 
 Authors:
 
-- Ryusei Kimura <kimura.ryusei1@gmail.com>
+- Ryusei Kimura <kimura.ryusei1@gmail.com> \[copyright holder\]
 
 - Kengo Nagashima
 

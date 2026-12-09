@@ -310,7 +310,7 @@ print(fit_ipcw)
 #>   3 = the largest observed time is an event before tau
 #>   4 = no observations in the arm
 #> 
-#> Method: Wald-based randomization test 
+#> Method: Wald-based randomization test (robust SE) 
 #>  Alternative hypothesis: pooled dRMST ≠ 0 
 #>  Complete cases: 100
 #>  Analysis method: Stratified pooled dRMST
@@ -360,7 +360,7 @@ print(fit_km)
 #>   3 = the largest observed time is an event before tau
 #>   4 = no observations in the arm
 #> 
-#> Method: Wald-based randomization test 
+#> Method: Wald-based randomization test (Greenwood SE) 
 #>  Alternative hypothesis: pooled dRMST ≠ 0 
 #>  Complete cases: 100
 #>  Analysis method: Stratified pooled dRMST
