@@ -79,6 +79,7 @@ cox <- function(arm, beta0 = NULL, time, event, covdf, cform,
     score_contrib = sres,
     bread = bread,
     meat = meat,
+    dispersion = 1,
     coef_nc = coef_nc
   )
 }

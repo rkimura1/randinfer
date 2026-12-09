@@ -45,10 +45,14 @@ risk <- function(arm, beta0, effect, response, covdf, cform, pred_nc = NULL) {
 
   if (family == "poisson") {
     info <- crossprod(xmat, pred * xmat)
+    dispersion <- 1
   } else if (family == "gaussian") {
     info <- crossprod(xmat)
+    npar <- if (is.null(beta0)) ncol(xmat) else ncol(xmat) - 1
+    dispersion <- sum((response - pred)**2) / (length(response) - npar)
   } else if (family == "binomial") {
     info <- crossprod(xmat, pred * (1 - pred) * xmat)
+    dispersion <- 1
   }
 
   bread <- solve(info)
@@ -61,7 +65,7 @@ risk <- function(arm, beta0, effect, response, covdf, cform, pred_nc = NULL) {
     est <- NA_real_
     se_model <- NA_real_
   } else {
-    se_model <- sqrt(bread[1, 1] * summary(fit)$dispersion)
+    se_model <- sqrt(bread[1, 1] * dispersion)
     est <- unname(stats::coef(fit)[".arm"])
   }
 
@@ -74,6 +78,7 @@ risk <- function(arm, beta0, effect, response, covdf, cform, pred_nc = NULL) {
     score_contrib = sres,
     bread = bread,
     meat = meat,
+    dispersion = dispersion,
     pred = pred
   )
 }

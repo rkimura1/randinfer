@@ -18,6 +18,7 @@ rtrisk(
   bsize = NULL,
   m = 10000,
   test = c("score", "wald", "naive"),
+  se_type = c("robust", "model"),
   beta0 = 0,
   alternative = c("two_sided", "greater", "less"),
   trtmat = NULL,
@@ -87,6 +88,11 @@ If \code{trtmat} is passed, \code{m} is set to \code{ncol(trtmat)}.}
 \item{test}{A character string specifying the test statistic.
 Options include \code{"score"} (default), \code{"wald"}, and \code{"naive"}.
 See \code{vignette("randinfer")} for details.}
+
+\item{se_type}{A character string specifying the type of standard error
+used for the Wald and score statistics: \code{"robust"} (sandwich; default)
+or \code{"model"} (model-based).
+Ignored for \code{test = "naive"}. See \code{vignette("randinfer")} for details.}
 
 \item{beta0}{A numeric value specifying the null value of the
 effect measure (default is \code{0}).}

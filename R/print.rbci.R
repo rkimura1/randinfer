@@ -32,6 +32,17 @@ print.rbci <- function(x, digits = 3, ...) {
     method_txt <- "Naive RBCI"
   }
 
+  if (x$test != "naive") {
+    if (x$se_type == "robust") {
+      se_txt <- "robust SE"
+    } else if (x$se_type == "model") {
+      se_txt <- "model-based SE"
+    } else if (x$se_type == "greenwood") {
+      se_txt <- "Greenwood SE"
+    }
+    method_txt <- sprintf("%s (%s)", method_txt, se_txt)
+  }
+
   # technique
   if (x$tech == "grid") {
     tech_txt <- "Grid search"

@@ -258,6 +258,7 @@ rtrmst <- function(time, event, trt, covdf,
     tail_rerand = tail_rerand,
     m = m,
     test = test,
+    se_type = "robust",
     by_arm = by_arm,
     timefix = timefix,
     alternative = alternative,
@@ -302,7 +303,8 @@ rtrmst <- function(time, event, trt, covdf,
       effect = effect,
       by_arm = by_arm, cform = cform
     )
-    stat <- robust_score(fit0_nc)$zscore
+    s <- score(fit0_nc)
+    stat <- s$score / s[[paste0("se_", config$se_type)]]
   } else if (test == "wald") {
     stat <- (fit0$est - beta0) / fit0$se_robust
   } else if (test == "naive") {

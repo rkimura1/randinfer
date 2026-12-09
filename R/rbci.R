@@ -19,7 +19,7 @@
 #'     method, following Luo et al. (2021). This method assumes monotonicity
 #'     of the one-sided p-value functions within the search range.
 #'   * `"quantile"`: construct the confidence interval using a quantile of the
-#'     studentized re-randomization distribution, extending
+#'     studentized randomization distribution, extending
 #'     the permutation-based RMST confidence interval of Ditzhaus et al.
 #'     (2023) to other effect measures supported by this package.
 #'     This option is available only for Wald-based inference.
@@ -38,8 +38,8 @@
 #'   Ignored for `tech = "quantile"`.
 #'
 #' @return An object of class `rbci` containing the point estimate,
-#'   confidence limits, confidence level, test and search methods, and
-#'   information from the confidence interval search.
+#'   confidence limits, confidence level, test, standard error type,
+#'   search methods, and information from the confidence interval search.
 #'   For `tech = "grid"`, `conf_set` is a list of `lower` and `upper`
 #'   endpoint pairs, one per run of consecutive accepted grid points.
 #'   For other methods, `conf_set` is `NULL`.
@@ -164,6 +164,7 @@ rbci <- function(data,
     warn_only = warn_only,
     tech = tech,
     test = data$config$test,
+    se_type = data$config$se_type,
     search = tmp,
     call = match.call()
   )

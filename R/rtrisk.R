@@ -7,6 +7,7 @@
 #' identity, log, and logit links, respectively.
 #'
 #' @inheritParams rtrmst
+#' @inheritParams rtloghr se_type
 #' @param response A numeric vector indicating the binary outcome
 #'   (`1` = event, `0` = no event).
 #' @param effect A character string specifying the effect measure.
@@ -52,6 +53,7 @@ rtrisk <- function(response, trt, covdf,
                    bsize = NULL,
                    m = 10000,
                    test = c("score", "wald", "naive"),
+                   se_type = c("robust", "model"),
                    beta0 = 0,
                    alternative = c("two_sided", "greater", "less"),
                    trtmat = NULL,
@@ -59,6 +61,7 @@ rtrisk <- function(response, trt, covdf,
   rand <- match.arg(rand)
   effect <- match.arg(effect)
   test <- match.arg(test)
+  se_type <- match.arg(se_type)
   alternative <- match.arg(alternative)
 
   check_missing(trt = trt, trtmat = trtmat)
@@ -92,6 +95,7 @@ rtrisk <- function(response, trt, covdf,
     cform = cform,
     m = m,
     test = test,
+    se_type = se_type,
     alternative = alternative,
     beta0 = beta0,
     cores = cores
@@ -135,10 +139,11 @@ rtrisk <- function(response, trt, covdf,
       cform = cform
     )
 
-    stat <- robust_score(fit0_nc)$zscore
+    s <- score(fit0_nc)
+    stat <- s$score / s[[paste0("se_", se_type)]]
 
   } else if (test == "wald") {
-    stat <- (fit0$est - beta0) / fit0$se_robust
+    stat <- (fit0$est - beta0) / fit0[[paste0("se_", se_type)]]
 
   } else if (test == "naive") {
     stat <- fit0$est - beta0

@@ -27,7 +27,7 @@ values (default).
 method, following Luo et al. (2021). This method assumes monotonicity
 of the one-sided p-value functions within the search range.
 \item \code{"quantile"}: construct the confidence interval using a quantile of the
-studentized re-randomization distribution, extending
+studentized randomization distribution, extending
 the permutation-based RMST confidence interval of Ditzhaus et al.
 (2023) to other effect measures supported by this package.
 This option is available only for Wald-based inference.
@@ -53,8 +53,8 @@ Ignored for \code{tech = "quantile"}.}
 }
 \value{
 An object of class \code{rbci} containing the point estimate,
-confidence limits, confidence level, test and search methods, and
-information from the confidence interval search.
+confidence limits, confidence level, test, standard error type,
+search methods, and information from the confidence interval search.
 For \code{tech = "grid"}, \code{conf_set} is a list of \code{lower} and \code{upper}
 endpoint pairs, one per run of consecutive accepted grid points.
 For other methods, \code{conf_set} is \code{NULL}.

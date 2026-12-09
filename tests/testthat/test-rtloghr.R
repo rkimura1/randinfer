@@ -45,3 +45,27 @@ test_that("rtloghr() agrees with coxph() with robust variance", {
                tolerance = 1e-10)
   expect_equal(fit$res0$se_robust, sqrt(cx$var[1, 1]), tolerance = 1e-10)
 })
+
+test_that("rtloghr() with model-based SE", {
+  set.seed(1)
+  fit <- rtloghr(
+    time = d$time, event = d$event, trt = d$trt, covdf = covdf,
+    cform = ~ c1 + c2 + c3, m = 20, test = "wald", se_type = "model"
+  )
+  cx <- survival::coxph(
+    survival::Surv(time, event) ~ trt + c1 + c2 + c3, data = d
+  )
+  expect_equal(fit$config$se_type, "model")
+  expect_equal(fit$res0$stat,
+               unname(stats::coef(cx)["trt"] / sqrt(cx$var[1, 1])),
+               tolerance = 1e-10)
+
+  set.seed(1)
+  fit <- rtloghr(
+    time = d$time, event = d$event, trt = d$trt, covdf = covdf,
+    cform = ~ 1, m = 20, test = "score", se_type = "model"
+  )
+  cx <- survival::coxph(survival::Surv(time, event) ~ trt, data = d)
+  expect_equal(unname(fit$res0$stat^2), cx$score, tolerance = 1e-10)
+  expect_rt_result(fit, "rtloghr")
+})

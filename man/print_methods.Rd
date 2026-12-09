@@ -31,6 +31,9 @@ estimate, test statistic, stratum-specific results, and confidence limits.}
 \item{pdigits}{Number of digits after the decimal point used for the
 p-value of randomization tests. Not used for \code{rbci} objects.}
 }
+\value{
+The input object \code{x}, invisibly.
+}
 \description{
 Print methods for objects returned by functions in the \code{randinfer}
 package.
