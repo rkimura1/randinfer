@@ -20,7 +20,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">randinfer</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.8.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.8.1</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -440,7 +440,7 @@ stratum-specific results, <code>weight</code> denotes <span class="math inline">
 <span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/print.html" class="external-link">print</a></span><span class="op">(</span><span class="va">fit_pooled</span><span class="op">)</span></span>
 <span><span class="co">#&gt;  effect           estimate     z.wald    p.value</span></span>
-<span><span class="co">#&gt;  pooled dRMST        1.087      1.402      0.160</span></span>
+<span><span class="co">#&gt;  pooled_dRMST        1.087      1.402      0.160</span></span>
 <span><span class="co">#&gt;  By stratum:</span></span>
 <span><span class="co">#&gt;  c1 c2  n weight estimate  case</span></span>
 <span><span class="co">#&gt;   0  0 26  0.260    0.626 (0,0)</span></span>
@@ -455,7 +455,7 @@ stratum-specific results, <code>weight</code> denotes <span class="math inline">
 <span><span class="co">#&gt;   4 = no observations in the arm</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; Method: Wald-based randomization test (robust SE) </span></span>
-<span><span class="co">#&gt;  Alternative hypothesis: pooled dRMST ≠ 0 </span></span>
+<span><span class="co">#&gt;  Alternative hypothesis: pooled_dRMST ≠ 0 </span></span>
 <span><span class="co">#&gt;  Complete cases: 100</span></span>
 <span><span class="co">#&gt;  Analysis method: Stratified pooled dRMST</span></span>
 <span><span class="co">#&gt;  Estimation method: IPCW regression</span></span>
@@ -476,7 +476,7 @@ stratum-specific results, <code>weight</code> denotes <span class="math inline">
 <span>  conf_level <span class="op">=</span> <span class="fl">0.95</span></span>
 <span><span class="op">)</span></span>
 <span><span class="co">#&gt;  effect           estimate   lower.CL   upper.CL</span></span>
-<span><span class="co">#&gt;  pooled dRMST        1.087     -0.640      2.640</span></span>
+<span><span class="co">#&gt;  pooled_dRMST        1.087     -0.640      2.640</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; Method: Wald-based RBCI (robust SE) </span></span>
 <span><span class="co">#&gt;  Technique: Grid search </span></span>
@@ -507,7 +507,7 @@ stratum-specific results, <code>weight</code> denotes <span class="math inline">
 <span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> See `fit_by_stratum` in the returned object for details.</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/print.html" class="external-link">print</a></span><span class="op">(</span><span class="va">fit_pooled_km</span><span class="op">)</span></span>
 <span><span class="co">#&gt;  effect           estimate     z.wald    p.value</span></span>
-<span><span class="co">#&gt;  pooled dRMST        1.087      1.404      0.160</span></span>
+<span><span class="co">#&gt;  pooled_dRMST        1.087      1.404      0.160</span></span>
 <span><span class="co">#&gt;  By stratum:</span></span>
 <span><span class="co">#&gt;  c1 c2  n weight estimate  case</span></span>
 <span><span class="co">#&gt;   0  0 26  0.260    0.626 (0,0)</span></span>
@@ -522,7 +522,7 @@ stratum-specific results, <code>weight</code> denotes <span class="math inline">
 <span><span class="co">#&gt;   4 = no observations in the arm</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; Method: Wald-based randomization test (Greenwood SE) </span></span>
-<span><span class="co">#&gt;  Alternative hypothesis: pooled dRMST ≠ 0 </span></span>
+<span><span class="co">#&gt;  Alternative hypothesis: pooled_dRMST ≠ 0 </span></span>
 <span><span class="co">#&gt;  Complete cases: 100</span></span>
 <span><span class="co">#&gt;  Analysis method: Stratified pooled dRMST</span></span>
 <span><span class="co">#&gt;  Estimation method: Kaplan-Meier integration</span></span>
@@ -543,7 +543,7 @@ stratum-specific results, <code>weight</code> denotes <span class="math inline">
 <span>  conf_level <span class="op">=</span> <span class="fl">0.95</span></span>
 <span><span class="op">)</span></span>
 <span><span class="co">#&gt;  effect           estimate   lower.CL   upper.CL</span></span>
-<span><span class="co">#&gt;  pooled dRMST        1.087     -0.640      2.640</span></span>
+<span><span class="co">#&gt;  pooled_dRMST        1.087     -0.640      2.640</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; Method: Wald-based RBCI (Greenwood SE) </span></span>
 <span><span class="co">#&gt;  Technique: Grid search </span></span>

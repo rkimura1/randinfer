@@ -15,7 +15,7 @@ using the specified weighting method."></head><body>
 
     <a class="navbar-brand me-2" href="../index.html">randinfer</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.8.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.8.1</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -332,7 +332,7 @@ study.
 <span class="r-in"><span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/print.html" class="external-link">print</a></span><span class="op">(</span><span class="va">fit_ipcw</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  effect           estimate     z.wald    p.value</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  pooled dRMST        1.087      1.402      0.160</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  pooled_dRMST        1.087      1.402      0.160</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  By stratum:</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  c1 c2  n weight estimate  case</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   0  0 26  0.260    0.626 (0,0)</span>
@@ -347,7 +347,7 @@ study.
 <span class="r-out co"><span class="r-pr">#&gt;</span>   4 = no observations in the arm</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Method: Wald-based randomization test (robust SE) </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  Alternative hypothesis: pooled dRMST ≠ 0 </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  Alternative hypothesis: pooled_dRMST ≠ 0 </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  Complete cases: 100</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  Analysis method: Stratified pooled dRMST</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  Estimation method: IPCW regression</span>
@@ -382,7 +382,7 @@ study.
 <span class="r-wrn co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">ℹ</span> See `fit_by_stratum` in the returned object for details.</span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/print.html" class="external-link">print</a></span><span class="op">(</span><span class="va">fit_km</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  effect           estimate     z.wald    p.value</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  pooled dRMST        1.087      1.404      0.160</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  pooled_dRMST        1.087      1.404      0.160</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  By stratum:</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  c1 c2  n weight estimate  case</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   0  0 26  0.260    0.626 (0,0)</span>
@@ -397,7 +397,7 @@ study.
 <span class="r-out co"><span class="r-pr">#&gt;</span>   4 = no observations in the arm</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Method: Wald-based randomization test (Greenwood SE) </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  Alternative hypothesis: pooled dRMST ≠ 0 </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  Alternative hypothesis: pooled_dRMST ≠ 0 </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  Complete cases: 100</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  Analysis method: Stratified pooled dRMST</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  Estimation method: Kaplan-Meier integration</span>
