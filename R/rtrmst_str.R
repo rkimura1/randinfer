@@ -273,7 +273,10 @@ rtrmst_str <- function(time, event, trt, covdf,
     ))
   }
 
+  effect <- "pooled_dRMST"
+
   config <- list(
+    effect = effect,
     rand = if (is.null(trtmat)) rand else "trtmat",
     rform = rform,
     sform = sform,
@@ -376,7 +379,10 @@ rtrmst_str <- function(time, event, trt, covdf,
 
   rt <- calcpval(
     stat_obs = res0$stat,
-    stat_rdist = stat_rdist
+    stat_rdist = stat_rdist,
+    test = test,
+    effect = effect,
+    tau = tau
   )
 
   fit_by_stratum <- list(
@@ -390,7 +396,7 @@ rtrmst_str <- function(time, event, trt, covdf,
   )
 
   out <- list(
-    effect = "pooled dRMST",
+    effect = effect,
     res0 = res0,
     rt = rt,
     fit_by_stratum = fit_by_stratum,

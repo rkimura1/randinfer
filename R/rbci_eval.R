@@ -41,7 +41,10 @@ rbci_eval <- function(x, beta0) {
 
   pval <- calcpval(
     stat_obs = stat,
-    stat_rdist = x$rt$stat_rdist
+    stat_rdist = x$rt$stat_rdist,
+    test = x$config$test,
+    effect = x$effect,
+    tau = x$config$tau
   )
 
   list(

@@ -1,6 +1,6 @@
 Package: randinfer
 Title: Randomization-Based Inference for Randomized Controlled Trials
-Version: 0.8.0
+Version: 0.8.1
 Authors@R:
     c(person("Ryusei", "Kimura", , "kimura.ryusei1@gmail.com", role = c("aut", "cre", "cph")),
     person("Kengo", "Nagashima", role = "aut"),

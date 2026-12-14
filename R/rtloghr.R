@@ -93,7 +93,10 @@ rtloghr <- function(time, event, trt, covdf,
     m <- ncol(trtmat)
   }
 
+  effect <- "log-HR"
+
   config <- list(
+    effect = effect,
     rand = if (is.null(trtmat)) rand else "trtmat",
     rform = rform,
     cform = cform,
@@ -195,11 +198,13 @@ rtloghr <- function(time, event, trt, covdf,
 
   rt <- calcpval(
     stat_obs = res0$stat,
-    stat_rdist = res1
+    stat_rdist = res1,
+    test = test,
+    effect = effect
   )
 
   out <- list(
-    effect = "log-HR",
+    effect = effect,
     res0 = res0,
     rt = rt,
     config = config,
