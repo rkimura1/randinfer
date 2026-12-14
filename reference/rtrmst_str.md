@@ -296,7 +296,7 @@ fit_ipcw <- rtrmst_str(
 )
 print(fit_ipcw)
 #>  effect           estimate     z.wald    p.value
-#>  pooled_dRMST        1.087      1.402      0.160
+#>  pooled dRMST        1.087      1.402      0.160
 #>  By stratum:
 #>  c1 c2  n weight estimate  case
 #>   0  0 26  0.260    0.626 (0,0)
@@ -311,7 +311,7 @@ print(fit_ipcw)
 #>   4 = no observations in the arm
 #> 
 #> Method: Wald-based randomization test (robust SE) 
-#>  Alternative hypothesis: pooled_dRMST ≠ 0 
+#>  Alternative hypothesis: pooled dRMST ≠ 0 
 #>  Complete cases: 100
 #>  Analysis method: Stratified pooled dRMST
 #>  Estimation method: IPCW regression
@@ -346,7 +346,7 @@ fit_km <- rtrmst_str(
 #> ℹ See `fit_by_stratum` in the returned object for details.
 print(fit_km)
 #>  effect           estimate     z.wald    p.value
-#>  pooled_dRMST        1.087      1.404      0.160
+#>  pooled dRMST        1.087      1.404      0.160
 #>  By stratum:
 #>  c1 c2  n weight estimate  case
 #>   0  0 26  0.260    0.626 (0,0)
@@ -361,7 +361,7 @@ print(fit_km)
 #>   4 = no observations in the arm
 #> 
 #> Method: Wald-based randomization test (Greenwood SE) 
-#>  Alternative hypothesis: pooled_dRMST ≠ 0 
+#>  Alternative hypothesis: pooled dRMST ≠ 0 
 #>  Complete cases: 100
 #>  Analysis method: Stratified pooled dRMST
 #>  Estimation method: Kaplan-Meier integration
