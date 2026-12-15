@@ -10,9 +10,10 @@ rmst_str <- function(time, event, arm,
   zerovar <- rep(FALSE, ns)
 
   for (k in seq_len(ns)) {
+    idx <- which(strata == k)
     check <- prepare_rmst(
-      time = time[strata == k], event = event[strata == k],
-      arm = arm[strata == k], tau = tau, tail = tail, timefix = timefix
+      time = time[idx], event = event[idx], arm = arm[idx],
+      tau = tau, tail = tail, timefix = timefix
     )
 
     case[k, ] <- check$case
@@ -23,21 +24,26 @@ rmst_str <- function(time, event, arm,
     if (any(check$case == 4) ||
         (tail["case2"] == "none" && any(check$case == 2)) ||
         (method == "km" && tail["case1"] == "none" && any(check$case == 1))) {
-      nlos[k] <- sum(strata == k)
+      nlos[k] <- length(idx)
       next
     }
 
-    # no events before tau implies zero variance
-    if (weight == "invvar" &&
-        !any(event[strata == k] == 1 & time[strata == k] < tau)) {
-      zerovar[k] <- TRUE
-      nlos[k] <- sum(strata == k)
-      next
+    # zero variance
+    if (weight == "invvar") {
+      y_tau <- pmin(tmp_time, tmp_tau)
+      dtilde <- tmp_event == 1 | tmp_time >= tmp_tau
+
+      if (length(unique(y_tau[dtilde & arm[idx] == 0])) == 1 &&
+          length(unique(y_tau[dtilde & arm[idx] == 1])) == 1) {
+          zerovar[k] <- TRUE
+          nlos[k] <- length(idx)
+          next
+      }
     }
 
     if (method == "km") {
       fit <- compare_rmst_km(
-        time = tmp_time, event = tmp_event, arm = arm[strata == k],
+        time = tmp_time, event = tmp_event, arm = arm[idx],
         tau = tmp_tau
       )
 
@@ -46,7 +52,7 @@ rmst_str <- function(time, event, arm,
 
     } else if (method == "ipcw") {
       fit <- ipcw(
-        time = tmp_time, event = tmp_event, arm = arm[strata == k],
+        time = tmp_time, event = tmp_event, arm = arm[idx],
         beta0 = NULL, covdf = NULL, tau = tmp_tau,
         effect = "dRMST",
         by_arm = TRUE, cform = ~ 1
@@ -60,7 +66,7 @@ rmst_str <- function(time, event, arm,
       drmst[k] <- NA_real_
       vdrmst[k] <- NA_real_
       zerovar[k] <- TRUE
-      nlos[k] <- sum(strata == k)
+      nlos[k] <- length(idx)
     }
   }
 

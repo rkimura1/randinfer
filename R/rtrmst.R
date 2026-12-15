@@ -347,7 +347,10 @@ rtrmst <- function(time, event, trt, covdf,
 
   rt <- calcpval(
     stat_obs = res0$stat,
-    stat_rdist = res1
+    stat_rdist = res1,
+    test = test,
+    effect = effect,
+    tau = tau
   )
 
   out <- list(

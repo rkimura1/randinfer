@@ -14,6 +14,9 @@ check_args <- function(trt, covdf, time = NULL, event = NULL,
     if (nrow(trtmat) != length(trt)) {
       cli::cli_abort("`nrow(trtmat)` must equal `length(trt)`.")
     }
+    if (ncol(trtmat) < 1) {
+      cli::cli_abort("`trtmat` must have at least one column.")
+    }
   } else {
     if (identical(rand, "minimization") && is.null(p)) {
       cli::cli_abort('`p` must be specified for `rand = "minimization"`.')

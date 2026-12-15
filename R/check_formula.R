@@ -17,8 +17,11 @@ check_formula <- function(rform, cform = NULL, sform = NULL,
     }
   }
 
-  if (!is.null(cform) && is.null(trtmat) &&
-      rand %in% c("strblock", "minimization")) {
+  if (!is.null(trtmat)) {
+    return(NULL)
+  }
+
+  if (!is.null(cform) && rand %in% c("strblock", "minimization")) {
     cterms <- attr(stats::terms(cform), "term.labels")
     vars <- intersect(all.vars(rform), cterms)
 

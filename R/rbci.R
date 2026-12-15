@@ -91,6 +91,11 @@ rbci <- function(data,
   tech <- match.arg(tech)
   estimate <- data$res0$est
 
+  if (tech == "bisection" &&
+      (!is.numeric(tol) || length(tol) != 1 || !is.finite(tol) || tol <= 0)) {
+    cli::cli_abort("`tol` must be a single positive finite number.")
+  }
+
   if (tech %in% c("grid", "bisection")) {
     if (is.null(range)) {
       cli::cli_abort(
