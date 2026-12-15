@@ -21,7 +21,7 @@ rbci_grid <- function(x, range, ngrid, conf_level, warn_only = FALSE) {
     pval[i] <- tmp$two_pval
   }
 
-  alpha <- 1 - conf_level
+  alpha <- 1 - conf_level + .Machine$double.eps
   accept <- pval > alpha
   ci <- c(lower = NA_real_, upper = NA_real_)
 

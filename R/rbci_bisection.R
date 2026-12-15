@@ -1,7 +1,7 @@
 #' @keywords internal
 rbci_bisection <- function(x, range, conf_level,
                            tol = 0.001, warn_only = FALSE) {
-  alpha <- 1 - conf_level
+  alpha <- 1 - conf_level + .Machine$double.eps
   min_u_pval <- rbci_eval(x = x, beta0 = range[1])$u_pval
   max_l_pval <- rbci_eval(x = x, beta0 = range[2])$l_pval
 
