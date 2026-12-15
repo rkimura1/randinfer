@@ -330,7 +330,7 @@ fit_pooled <- rtrmst_str(
 )
 print(fit_pooled)
 #>  effect           estimate     z.wald    p.value
-#>  pooled dRMST        1.087      1.402      0.160
+#>  pooled_dRMST        1.087      1.402      0.160
 #>  By stratum:
 #>  c1 c2  n weight estimate  case
 #>   0  0 26  0.260    0.626 (0,0)
@@ -345,7 +345,7 @@ print(fit_pooled)
 #>   4 = no observations in the arm
 #> 
 #> Method: Wald-based randomization test (robust SE) 
-#>  Alternative hypothesis: pooled dRMST ≠ 0 
+#>  Alternative hypothesis: pooled_dRMST ≠ 0 
 #>  Complete cases: 100
 #>  Analysis method: Stratified pooled dRMST
 #>  Estimation method: IPCW regression
@@ -366,7 +366,7 @@ rbci(
   conf_level = 0.95
 )
 #>  effect           estimate   lower.CL   upper.CL
-#>  pooled dRMST        1.087     -0.640      2.640
+#>  pooled_dRMST        1.087     -0.640      2.640
 #> 
 #> Method: Wald-based RBCI (robust SE) 
 #>  Technique: Grid search 
@@ -400,7 +400,7 @@ fit_pooled_km <- rtrmst_str(
 #> ℹ See `fit_by_stratum` in the returned object for details.
 print(fit_pooled_km)
 #>  effect           estimate     z.wald    p.value
-#>  pooled dRMST        1.087      1.404      0.160
+#>  pooled_dRMST        1.087      1.404      0.160
 #>  By stratum:
 #>  c1 c2  n weight estimate  case
 #>   0  0 26  0.260    0.626 (0,0)
@@ -415,7 +415,7 @@ print(fit_pooled_km)
 #>   4 = no observations in the arm
 #> 
 #> Method: Wald-based randomization test (Greenwood SE) 
-#>  Alternative hypothesis: pooled dRMST ≠ 0 
+#>  Alternative hypothesis: pooled_dRMST ≠ 0 
 #>  Complete cases: 100
 #>  Analysis method: Stratified pooled dRMST
 #>  Estimation method: Kaplan-Meier integration
@@ -436,7 +436,7 @@ rbci(
   conf_level = 0.95
 )
 #>  effect           estimate   lower.CL   upper.CL
-#>  pooled dRMST        1.087     -0.640      2.640
+#>  pooled_dRMST        1.087     -0.640      2.640
 #> 
 #> Method: Wald-based RBCI (Greenwood SE) 
 #>  Technique: Grid search 
